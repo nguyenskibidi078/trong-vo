@@ -12,8 +12,8 @@ import { buildEffects } from './view/effects.js';
 import { REACH, createChase } from './view/chase.js';
 import { ABOUT, buildHud, COLOR } from './view/hud.js';
 import * as sound from './view/sound.js';
-import { VER, createRoll } from './net/roll.js';
-import { newCode, openRoom } from './net/room.js';
+import { VER, createRoll, holdFor } from './net/roll.js';
+import { findCode, newCode, openRoom } from './net/room.js';
 
 const $ = (id) => document.getElementById(id), DT = 1 / TICK, PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -35,7 +35,7 @@ function about() {
   $('about').innerHTML = `<h2 style="color:${COLOR[pick.me]};font-size:32px">${k.name}</h2><p>${intro}</p><p>Máu ${k.hp}, tốc độ ${Math.round(k.speed * 100)}%</p><dl>${[...'zxcvf'].map((q, i) => `<dt>${q.toUpperCase()}</dt><dd><b>${k[q].name}</b><span>${t[i]}</span></dd>`).join('')}</dl>`;
 }
 $('menu').onchange = (e) => { if (e.target.name === 'calm') OPT.calm = calm.checked; else { pick[e.target.name] = e.target.value; about(); if (state === 'menu') showcase(); if (room) tell(); } };
-$('menu').onsubmit = (e) => { e.preventDefault(); if (!$('go').disabled) { sound.wake(); if (room) ready(); else begin(); } };
+$('menu').onsubmit = (e) => { e.preventDefault(); if (!$('go').disabled) { sound.wake(); if (room) ready(); else if (document.activeElement === $('code')) join(); else begin(); } };
 
 // ---------- Nhân vật trên sân ----------
 const cast = [{}, {}]; let men = [null, null];
@@ -80,7 +80,7 @@ const jolt = (k, r = 0) => { if (OPT.calm) return; kick += k; roll += r; };
 const impact = (x, y, z, blur, pop) => { if (OPT.calm) return; hit.at.set(x, y, z); hit.blur = Math.max(hit.blur, blur); if (pop) hit.pop = 0.075; };
 function begin() {
   ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
-  if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => room?.send({ g, ...p }), clamp(Math.ceil(room.ping / 33) + 1, 2, 5)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
+  if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else { net = null; m = createMatch(...ids); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
   dress(...ids); fx.clear(); stage.clearPost(); hud.begin(m, ME); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = false; blend = 1; aimAtFoe();
   $('menu').hidden = $('panel').hidden = true; hud.show(true); state = 'play'; hud.say('Hiệp 1', 1.2); grab(); if (net) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
@@ -106,10 +106,11 @@ let room = null, net = null, wait = 0, aside = false; // wait: số giây đứn
 const setFoe = (id) => { pick.foe = id; const r = document.querySelector(`input[name=foe][value=${id}]`); if (r) r.checked = true; if (state === 'menu') showcase(); };
 const note = (t) => { $('rstat').textContent = t; if (state === 'result') { let p = $('pnote'); if (!p) { p = document.createElement('p'); p.id = 'pnote'; p.className = 'note'; p.setAttribute('role', 'status'); $('pbody').append(p); } p.textContent = t; } };
 const tell = () => room.send({ v: VER, id: pick.me, go: room.go });
-function lobby() { const on = !!room; for (const id of ['foe', 'level', 'invite']) $(id).hidden = on; $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('mine').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('mine').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('mine').disabled); }
+function lobby() { const on = !!room; for (const id of ['foe', 'level', 'online']) $(id).hidden = on; $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('mine').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('mine').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('mine').disabled); }
 function enter(code, host) {
-  room?.close(); room = Object.assign(openRoom(code, host, {
-    open() { note('Gửi link này cho bạn của bạn, rồi chờ họ vào:'); },
+  room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
+    open() { note('Đọc mã này hoặc gửi link cho bạn của bạn, rồi chờ họ vào:'); },
+    taken() { enter(newCode(), true); }, // mã trùng với phòng khác đang mở thì đổi mã
     link() { room.linked = true; room.go = room.foeGo = room.game = 0; tell(); note(host ? 'Bạn của bạn đã vào phòng.' : 'Đã vào phòng. Chọn nhân vật rồi bấm Sẵn sàng.'); document.title = '● Có người vào phòng'; sound.play('ready', 1); lobby(); },
     msg(p) {
       if (p.g !== undefined) { if (net && p.g === room.game) net.recv(p); else if (p.g > room.game && room.early.length < 600) room.early.push(p); return; }
@@ -119,7 +120,7 @@ function enter(code, host) {
     gone() { room.linked = false; room.go = room.foeGo = room.game = 0; room.early = []; const live = m && state !== 'menu', t = 'Bạn của bạn đã rời phòng.'; if (!host) return leave(t, live, code); if (live) stopMatch(t, ['Về phòng chờ', toMenu]); lobby(); note(live ? 'Link cũ vẫn dùng được, họ mở lại là vào.' : `${t} Link vẫn dùng được:`); },
     fail(t) { leave(t, m && state !== 'menu', code); },
   }), { linked: false, go: 0, foeGo: 0, game: 0, early: [] }); // go và foeGo: số thứ tự trận mà mỗi bên đã bấm sẵn sàng
-  $('link').value = `${location.href.split('#')[0]}#phong=${code}`; note(host ? 'Đang mở phòng…' : 'Đang vào phòng…'); lobby();
+  $('rcode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`; note(host ? 'Đang mở phòng…' : 'Đang vào phòng…'); lobby();
 }
 function ready() { sound.wake(); if (!room.linked) return; room.go = room.game + 1; if (state === 'result') { $('pgo').disabled = true; $('pgo').textContent = 'Đang chờ bạn của bạn…'; } tell(); lobby(); both(); }
 function both() { if (room.go > room.game && room.foeGo > room.game) { room.game++; document.title = 'Trống Vỡ'; begin(); lobby(); } }
@@ -127,8 +128,10 @@ function stopMatch(t, go) { state = 'result'; aside = false; document.exitPointe
 function leave(t, live, code) { room?.close(); room = null; document.title = 'Trống Vỡ'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
 function quitRoom() { leave(); history.replaceState(null, '', location.pathname + location.search); toMenu(); }
 $('invite').onclick = () => { sound.wake(); enter(newCode(), true); }; $('leave').onclick = quitRoom;
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('link').value); } catch { $('link').select(); document.execCommand('copy'); } $('copy').textContent = 'Đã chép'; setTimeout(() => { $('copy').textContent = 'Chép link'; }, 1500); };
-const invited = () => { const c = /^#phong=([a-z0-9]{8})$/.exec(location.hash)?.[1]; if (c && state === 'menu') enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => room?.close());
+function join() { sound.wake(); const c = findCode($('code').value); if (c) return enter(c, false); $('room').hidden = false; $('share').hidden = true; note('Mã phòng gồm 6 chữ số, ví dụ 472 918.'); $('code').focus(); }
+$('join').onclick = join;
+$('copy').onclick = async () => { const link = `${location.href.split('#')[0]}#phong=${room.code}`; try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = 'Chép link'; }, 1500); };
+const invited = () => { const c = findCode(location.hash); if (c && state === 'menu') enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => room?.close());
 $('touch').hidden = !matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 // ---------- Phím và chuột ----------
@@ -187,7 +190,7 @@ function tick() {
   if (net) {
     const P = m.f.map((f) => [f.x, f.y, f.z]); net.settle(); // tua lại xong mà chỗ đứng đổi thì giữ phần lệch cho hình trượt về từ từ
     m.f.forEach((f, i) => { const M = men[i], dx = P[i][0] - f.x, dy = P[i][1] - f.y, dz = P[i][2] - f.z; if (Math.hypot(dx, dy, dz) < 3) { M.ox += dx; M.oy += dy; M.oz += dz; } Object.assign(M, { px: f.x, py: f.y, pz: f.z }); });
-    if (net.ready) net.advance(readInput()); E = net.take();
+    if (was === 'over' && room) net.delay = holdFor(room.ping); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
   } else { m.f.forEach((f, i) => Object.assign(men[i], { px: f.x, py: f.y, pz: f.z })); step(m, [readInput(), bot(m, 1 - ME)]); E = m.events; }
   for (const e of E) handle(e);
   if (inCut && m.phase !== 'cut') leaveCut();
@@ -224,7 +227,8 @@ function frame(ms) {
   const raw = Math.min(100, ms - last), dt = raw / 1000; last = ms; if (state === 'pause') return;
   if (state === 'play') { frames.push(raw); if (frames.length > 900) frames.shift(); }
   let pace = net?.pace ?? 1; if (slow > 0) { slow -= dt; pace *= 0.35; }
-  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; $('net').textContent = `Trễ mạng ${Math.round(net.ping)} ms`; if (wait > 20) { const c = room.code; return leave('Mất kết nối với bạn của bạn.', true, c); } if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
+  if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
+  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; $('net').textContent = `Trễ mạng ${Math.round(room.ping)} ms`; if (wait > 20) { const c = room.code; return leave('Mất kết nối với bạn của bạn.', true, c); } if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   const now = (U.uTime.value += dt * pace);
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
@@ -245,7 +249,7 @@ about(); for (const id in FIGURES) { cast[0][id] = FIGURES[id](); scene.add(cast
 setTimeout(async () => {
   const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); await Promise.all([stage.renderer.compileAsync(scene, cam), ...cuts.scenes.map((s) => stage.renderer.compileAsync(s, cam))]);
   stage.render(); cool(); const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.3, 1.8, 2.4, 2.8]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); } cuts.end(); cuts.after(9); stage.clearPost(); }
-  for (const id in C) C[id].root.visible = false; state = 'menu'; showcase(); $('go').disabled = $('invite').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame);
+  for (const id in C) C[id].root.visible = false; state = 'menu'; showcase(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame);
 }, 60);
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ

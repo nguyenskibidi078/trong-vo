@@ -20,7 +20,9 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-botto
 .row span { display: block; text-align: center; padding: 9px 4px; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; white-space: nowrap; }
 .row input:checked + span { background: var(--gold); color: #1b0d05; border-color: var(--gold); font-weight: 600; }
 .calm { display: flex; gap: 9px; align-items: center; color: var(--dim); cursor: pointer; } .calm input { width: 17px; height: 17px; accent-color: #b5341f; }
-.note { margin: 0; color: var(--paper); } .share { display: flex; gap: 8px; margin-top: 10px; } .share input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--paper); background: #0009; border: 1px solid var(--line); border-radius: 3px; padding: 0 10px; user-select: text; } .share button { white-space: nowrap; padding: 10px 14px; }
+.note { margin: 0; color: var(--paper); } .share { display: flex; gap: 8px; margin-top: 10px; } .share input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--paper); background: #0009; border: 1px solid var(--line); border-radius: 3px; padding: 0 10px; user-select: text; }
+.share input { font-size: 15px; } .share input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } #online { display: grid; gap: 0; }
+#rcode { flex: 1; text-align: center; font: 700 30px/44px "Palatino Linotype", Cambria, serif; letter-spacing: 3px; color: var(--gold); background: #0009; border: 1px solid var(--line); border-radius: 3px; user-select: text; } .share button { white-space: nowrap; padding: 10px 14px; }
 #mine:disabled { opacity: .6; } #mine:disabled span { cursor: default; }
 #net { position: absolute; right: 14px; bottom: 12px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
 #about p { margin: 0; color: var(--dim); }

@@ -2,32 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBot } from '../src/bot.js';
 import { createMatch } from '../src/sim/match.js';
-import { createRoll, MAX } from '../src/net/roll.js';
+import { MAX, createRoll, decode, encode, holdFor } from '../src/net/roll.js';
+import { findCode, newCode } from '../src/net/room.js';
 
 const rng = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 2 ** 32;
-// Hai máy, mỗi máy một bot, nối qua mạng giả: trễ một chiều lag nhịp, dao động jit, rớt gói loss (kênh thật gửi lại gói rớt nên ở đây gói rớt đến muộn)
-function duel(a, b, { lag = 2, jit = 0, loss = 0, seed = 1, sec = 400, hook } = {}) {
+// Hai máy, mỗi máy một bot, nối qua mạng giả: trễ một chiều lag nhịp, dao động jit, rớt gói loss. Gói phím rớt là mất hẳn, gói trạng thái đến muộn, như hai đường truyền thật
+function duel(a, b, { lag = 2, jit = 0, loss = 0, seed = 1, sec = 400, hold = holdFor((lag * 2 + jit) * 16.67), hook } = {}) {
   const R = rng(seed), wire = [[], []], seen = [[], []], S = [0, 1].map((me) => ({ me, bot: createBot('kho', seed * 7 + me), acc: 0, late: 0, stall: 0 })); let now = 0;
-  const post = (to) => (p) => wire[to].push({ at: now + lag + R() * jit + (R() < loss ? 12 + lag * 2 : 0), p: JSON.stringify(p) });
-  S.forEach((s) => { s.roll = createRoll(a, b, s.me, post(1 - s.me), 3); });
+  const post = (to) => (p) => { const lost = R() < loss; if (!p.i) wire[to].push({ at: now + lag + R() * jit + (lost ? 12 + lag * 2 : 0), p: JSON.stringify(p) }); else if (!lost) wire[to].push({ at: now + lag + R() * jit, b: encode(1, p) }); };
+  S.forEach((s) => { s.roll = createRoll(a, b, s.me, post(1 - s.me), hold); });
   for (; now < sec * 60 && !S.every((s) => s.end); now++) for (const s of S) {
-    wire[s.me] = wire[s.me].filter((w) => { if (w.at > now) return true; s.roll.recv(JSON.parse(w.p)); return false; });
-    if (s.end) continue; hook?.(s, now); s.roll.settle(); s.acc += s.roll.pace; while (s.acc >= 1) { s.acc--; if (s.roll.ready) s.roll.advance(s.bot(s.roll.m, s.me)); else s.stall++; }
-    for (const e of s.roll.take()) { if (['hit', 'cut', 'round', 'done'].includes(e.t)) seen[s.me].push(`${e.t} ${e.by ?? ''} ${e.key ?? ''} ${e.win ?? ''} ${e.dmg ?? ''}`); if (e.t === 'done') s.end = true; }
+    wire[s.me] = wire[s.me].filter((w) => { if (w.at > now) return true; s.roll.recv(w.b ? decode(w.b) : JSON.parse(w.p)); return false; });
+    if (s.end) { s.roll.nudge(); continue; } hook?.(s, now); s.roll.settle(); s.acc += s.roll.pace; while (s.acc >= 1) { s.acc--; if (s.roll.ready) s.roll.advance(s.bot(s.roll.m, s.me)); else { s.stall++; s.roll.nudge(); } }
+    for (const e of s.roll.take()) { if (e.t === 'hit') s.shown = (s.shown ?? 0) + e.dmg; if (['cut', 'round', 'done'].includes(e.t)) seen[s.me].push(`${e.t} ${e.by ?? ''} ${e.key ?? ''} ${e.win ?? ''} ${e.dmg ?? ''}`); if (e.t === 'done') s.end = true; }
   }
   return { S, seen, now };
 }
-const same = ({ S, seen }, name) => { assert.ok(S.every((s) => s.end), `${name}: trận không kết thúc`); assert.deepEqual(seen[0], seen[1], name); assert.ok(seen[0].length > 10, name); assert.deepEqual(S.map((s) => s.roll.m.winner)[0], S[1].roll.m.winner, name); };
+const same = ({ S, seen }, name) => { assert.ok(S.every((s) => s.end), `${name}: trận không kết thúc`); assert.deepEqual(seen[0], seen[1], name); assert.ok(seen[0].length > 2, name); const real = S.map((s) => s.roll.m.f[0].stats.dealt + s.roll.m.f[1].stats.dealt); assert.equal(real[0], real[1], name);
+  S.forEach((s, i) => assert.ok(Math.abs(s.shown / real[i] - 1) < 0.08, `${name}: số sát thương hiện trên máy ${i} lệch ${((s.shown / real[i] - 1) * 100).toFixed(1)}%`)); }; // đòn báo ngay nên có thể đoán sai, nhưng phải hiếm: đo 72 trận, trễ 250 ms thì trận tệ nhất lệch 7%
 
 test('mạng êm, mạng trễ và mạng rớt gói: hai máy thấy cùng một trận', () => {
-  for (const [name, a, b, o] of [['êm', 'thuy', 'hoa', { lag: 1 }], ['trễ 100 ms', 'hoa', 'ho', { lag: 6, jit: 3 }], ['rớt 8%', 'ho', 'thuy', { lag: 3, jit: 4, loss: 0.08 }], ['cùng nhân vật', 'ho', 'ho', { lag: 3, jit: 2 }]]) { const r = duel(a, b, o); same(r, name); assert.equal(r.S[1].roll.fixes, 0, `${name}: phải khớp mà không cần sửa`); }
+  for (const [name, a, b, o] of [['êm', 'thuy', 'hoa', { lag: 1 }], ['trễ 100 ms', 'hoa', 'ho', { lag: 6, jit: 3 }], ['rớt 8%', 'ho', 'thuy', { lag: 3, jit: 4, loss: 0.08 }], ['rớt 25%', 'hoa', 'thuy', { lag: 2, jit: 3, loss: 0.25 }], ['cùng nhân vật', 'ho', 'ho', { lag: 3, jit: 2 }]]) { const r = duel(a, b, o); same(r, name); assert.equal(r.S[1].roll.fixes, 0, `${name}: phải khớp mà không cần sửa`); }
 });
 test('một máy tính lệch thì được kéo về theo chủ phòng trong hai giây', () => {
-  let at = 0, back = 0; duel('thuy', 'ho', { lag: 3, sec: 12, hook: (s, now) => { if (s.me !== 1) return; if (now === 300) { s.roll.m.f[0].hp -= 50; s.roll.m.f[0].x += 0.5; at = now; } if (at && !back && s.roll.fixes) back = now; } });
+  let at = 0, back = 0; duel('thuy', 'ho', { lag: 3, hold: 6, sec: 12, hook: (s, now) => { if (s.me !== 1) return; if (now === 300) { s.roll.m.f[0].hp -= 50; s.roll.m.f[0].x += 0.5; at = now; } if (at && !back && s.roll.fixes) back = now; } });
   assert.ok(back && back - at < 120, `sửa sau ${back - at} nhịp`);
 });
 test('mất mạng thì đứng chờ, có lại thì đánh tiếp', () => {
-  const box = []; const A = createRoll('thuy', 'hoa', 0, (p) => box.push(p), 3), B = createRoll('thuy', 'hoa', 1, (p) => A.recv(p), 3), press = { fwd: 1, side: 0, yaw: 0, aim: { x: 0, y: 1, z: 0 } };
+  const box = []; const A = createRoll('thuy', 'hoa', 0, (p) => box.push(p), 1), B = createRoll('thuy', 'hoa', 1, (p) => A.recv(p), 1), press = { fwd: 1, side: 0, yaw: 0, aim: { x: 0, y: 1, z: 0 } };
   for (let i = 0; i < 200; i++) { A.settle(); if (A.ready) A.advance(press); } assert.equal(A.m.tick, MAX);
   for (let i = 0; i < 300; i++) { box.splice(0).forEach((p) => B.recv(p)); for (const s of [A, B]) { s.settle(); if (s.ready) s.advance(press); } } assert.ok(A.m.tick > 250 && B.m.tick > 250);
 });
@@ -35,5 +37,21 @@ test('gói tin hỏng từ máy kia không làm vỡ trận', () => {
   const A = createRoll('thuy', 'hoa', 1, () => {}, 3), bad = [{}, { i: 'x' }, { i: [null, [NaN, 'a', {}, Infinity]], k: 0, n: 0 }, { s: '{', n: 1 }, { s: '{"tick":1}', n: 1 }, { i: [[255, 9e9, -9e9, 1, 1, 1, 1]], k: 2, a: 1e9, d: 'z' }];
   for (let i = 0; i < 40; i++) { A.recv(bad[i % bad.length]); A.settle(); if (A.ready) A.advance({ fwd: 0, side: 0, yaw: 0, aim: null }); }
   assert.ok(A.m.f.every((f) => Number.isFinite(f.x + f.y + f.z + f.hp)) && Number.isFinite(A.ping));
+});
+test('gói phím đóng rồi mở ra y nguyên, gói lạ thì bỏ', () => {
+  const p = { n: 70000, k: 69990, a: 69991, d: 2.5, i: [[129, -1, 1, Math.fround(1.25), Math.fround(-3.3), Math.fround(1.1), 29], [0, 0, 0, 0, 0, 1, 0]] }; assert.deepEqual(decode(encode(7, p)), { g: 7, ...p });
+  for (const b of [null, 'x', new ArrayBuffer(3), new ArrayBuffer(40)]) assert.equal(decode(b), null);
+});
+test('quay mặt đúng 180 độ thì hai máy vẫn hiểu một góc, xong trận không dội gói qua lại', () => {
+  for (const yaw of [Math.PI, -Math.PI, 3 * Math.PI, 1e3, Math.fround(Math.PI)]) { // máy B nhận phím trước khi tính nên không được lệch một số lẻ nào
+    let B; const A = createRoll('thuy', 'hoa', 0, (p) => B.recv(p.i ? decode(encode(1, p)) : p)), box = []; B = createRoll('thuy', 'hoa', 1, (p) => box.push(p), 1);
+    for (let t = 0; t < 130; t++) { A.advance({ fwd: 0, side: 0, yaw, aim: { ...A.m.f[0] } }); B.settle(); B.advance({ fwd: 0, side: 0, yaw: 0, aim: null }); box.splice(0).forEach((p) => A.recv(p)); A.settle(); } assert.equal(JSON.stringify(B.m.f[0]), JSON.stringify(A.m.f[0]), `góc ${yaw}`);
+  }
+  let sent = 0; const C = createRoll('thuy', 'hoa', 0, () => sent++);
+  C.m.phase = 'done'; for (let i = 0; i < 20; i++) C.recv({ n: 0, k: 0, i: [], a: 0, d: 0 }); assert.equal(sent, 0);
+});
+test('mã phòng: gõ tay, có khoảng trắng hay dán cả link đều nhận', () => {
+  for (const t of ['472918', ' 472 918 ', '472-918', 'https://a.b/trong-vo/#phong=472918', '#phong=472918']) assert.equal(findCode(t), '472918', t);
+  for (const t of ['', '47291', '4729181', 'abc', 'https://a.b/123456/x']) assert.equal(findCode(t), null, t); for (let i = 0; i < 200; i++) { const c = newCode(); assert.equal(findCode(c), c); }
 });
 test('hai người cùng nhân vật thì xuất phát ở hai phía', () => { const [p, q] = createMatch('ho', 'ho').f; assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 15); });

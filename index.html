@@ -35,10 +35,13 @@
     <label class="calm"><input type="checkbox" name="calm"> Giảm chớp và rung màn hình</label>
     <div id="room" hidden>
       <p class="note" id="rstat" role="status"></p>
-      <div class="share" id="share"><input id="link" readonly aria-label="Link mời bạn bè"><button type="button" id="copy">Chép link</button></div>
+      <div class="share" id="share"><output id="rcode" aria-label="Mã phòng"></output><button type="button" id="copy">Chép link</button></div>
     </div>
     <button class="go" id="go" disabled>Đang dựng sân…</button>
-    <button type="button" id="invite" disabled>Chơi với bạn bè</button>
+    <div id="online">
+      <button type="button" id="invite" disabled>Tạo phòng chơi với bạn bè</button>
+      <div class="share"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Nhập mã phòng" aria-label="Mã phòng của bạn bè"><button type="button" id="join" disabled>Vào phòng</button></div>
+    </div>
     <button type="button" id="leave" hidden>Rời phòng</button>
   </div>
   <div class="right" id="about"></div>
