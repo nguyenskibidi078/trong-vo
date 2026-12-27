@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+import { KITS, RULES, TICK } from '../sim/data.js';
+
+const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new THREE.Vector3();
+export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)' };
+export const ABOUT = {
+  thuy: ['Siêu đao nước, khống chế tầm trung. Kéo địch vào xoáy rồi gọi thuồng luồng.', 'Vung ba nhát, mỗi nhát phóng ra một lưỡi sóng.', 'Kéo địch vào tâm, cắt liên tục rồi nổ choáng. Giữ phím để xoáy rộng hơn.', 'Lướt sóng chém xuyên qua địch và qua cả đạn.', 'Cắm đao gọi thuồng luồng trồi lên, hất tung.', 'Sóng thấp quét rộng. Nhảy qua được.'],
+  hoa: ['Bút làm đao, nhanh và áp sát. Rải vũng mực rồi trồi lên chém từ sau lưng.', 'Hai nét mực rộng bắt chéo trước mặt.', 'Vẩy ra vũng mực làm chậm, tối đa ba vũng.', 'Lặn xuống, trồi lên chém xoáy ở vũng mực gần tâm ngắm.', 'Ấn đá khổng lồ giáng từ trời, nứt cả mặt trống.', 'Một nét chém thẳng xuyên sân.'],
+  ho: ['Đại kiếm đá đen, chậm mà nặng. Bẻ cong đường đòn, áp sát rồi nổ.', 'Bổ dọc, phóng một lưỡi nhật thực xẻ sân, đẩy lùi.', 'Vùng hút địch, cắt liên tục và bẻ cong mọi đòn bay.', 'Rạch không gian, chém xuyên qua địch và hiện ra sau lưng.', 'Gồng rồi bung chém khắp bốn phía, khó bị ngắt.', 'Thả một điểm kỳ dị bay thẳng.'],
+};
+
+export function buildHud() {
+  const side = [$('p0'), $('p1')], bar = side.map((s) => s.querySelectorAll('.hp i, .hp b')), wins = side.map((s) => s.querySelector('.wins'));
+  let slots = {}, sayT = 0, comboT = 0, me = 0;
+  const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  return {
+    show(on) { $('hud').hidden = !on; if (!on) this.edge(0, 0, 0); },
+    begin(m, i) {
+      me = i;
+      [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; });
+      const K = KITS[m.f[i].id]; $('skills').innerHTML = [['q', 'Né'], ...'zxcvf'.split('').map((k) => [k, K[k].name])].map(([k, n]) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${k.toUpperCase()}</b>${n}</div>`).join('');
+      slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]])); $('nums').textContent = ''; $('combo').className = '';
+    },
+    say(t, sec = 1.1) { text($('say'), t); $('say').className = 'on'; sayT = sec; },
+    frame(m, dt) {
+      if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = '';
+      if (comboT > 0 && (comboT -= dt) <= 0) $('combo').className = '';
+      text($('clock'), String(Math.ceil(m.clock / TICK)));
+      [me, 1 - me].forEach((k, s) => { const f = m.f[k]; bar[s].forEach((b) => (b.style.transform = `scaleX(${f.hp / f.max})`)); const w = '<u class="on"></u>'.repeat(f.wins) + '<u></u>'.repeat(RULES.wins - f.wins); if (wins[s].dataset.w !== String(f.wins)) { wins[s].innerHTML = w; wins[s].dataset.w = f.wins; } });
+      const f = m.f[me], K = KITS[f.id];
+      for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', c / K[k].cd); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; }
+      const [qd, qb] = slots.q; qb.dataset.t = f.dashes; qb.style.setProperty('--k', f.dashes ? 0 : f.dashCd / RULES.dash.regen); qd.className = f.dashes ? '' : 'off';
+      const [fd, fb] = slots.f; fb.style.setProperty('--r', f.rage / RULES.rageMax); fb.dataset.t = f.rage >= RULES.rageMax ? '' : Math.floor(f.rage); fd.className = `ult${f.rage >= RULES.rageMax ? ' full' : ''}`;
+    },
+    hit(e, m, cam) {
+      if (e.dmg <= 0) return; p.set(e.x, e.y + 0.7, e.z).project(cam);
+      if (p.z < 1) { const b = document.createElement('b'); b.textContent = Math.round(e.dmg); b.className = (e.dmg >= 90 ? 'big ' : '') + (e.by === me ? '' : 'me'); b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth + (Math.random() - 0.5) * 46}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); }
+      if (e.by === me && e.n > 1) { $('combo').innerHTML = `${e.n} đòn<small>${Math.round(m.f[1 - me].combo.dmg)} sát thương${e.capped ? ', chạm trần' : ''}</small>`; $('combo').className = 'on'; comboT = 1.3; }
+    },
+    edge(l, r, b) { const e = $('edges').children; [l, r, b].forEach((v, i) => (e[i].style.opacity = v)); },
+    // Mũi tên chỉ địch ngoài khung nhìn, mép màn hình báo đòn đang tới từ chỗ không thấy
+    awareness(m, cam) {
+      const a = m.f[me], d = m.f[1 - me], A = $('arrow'); p.set(d.x, d.y + 1, d.z); q.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
+      const off = q.z > 0 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1; A.hidden = !off;
+      if (off) { const an = Math.atan2(q.y * 0.35, q.x), rx = innerWidth / 2 - 60, ry = innerHeight / 2 - 90, k = Math.min(rx / Math.max(1e-3, Math.abs(Math.cos(an))), ry / Math.max(1e-3, Math.abs(Math.sin(an)))); A.style.transform = `translate(${innerWidth / 2 + Math.cos(an) * k}px, ${innerHeight / 2 - Math.sin(an) * k}px) rotate(${-an}rad)`; }
+      const e = [0, 0, 0];
+      const warn = (x, y, z, w) => { q.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); p.set(x, y, z).project(cam); if (q.z < 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) return; const s = Math.abs(q.x) > Math.abs(q.z) * 0.6 ? (q.x < 0 ? 0 : 1) : 2; e[s] = Math.max(e[s], w); };
+      for (const s of m.shots) if (s.by !== me && s.kind !== 'lob') { const dx = a.x - s.x, dz = a.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, t = (dx * s.vx + dz * s.vz) / (v * v), miss = Math.abs(dx * -s.vz + dz * s.vx) / v; if (t > -0.05 && t < 0.9 && miss < s.r + 1.6) warn(s.x, s.y, s.z, 1 - t * 0.6); }
+      for (const z of m.zones) if (z.by !== me && z.t < z.delay && Math.hypot(a.x - z.x, a.z - z.z) < z.r + 0.5) warn(z.x, z.y, z.z, 0.9);
+      if (d.act && ((d.act.key === 'v' && d.id === 'ho' && Math.hypot(a.x - d.x, a.z - d.z) < KITS.ho.v.r + 1) || d.act.key === 'f')) warn(d.x, d.y + 1, d.z, 0.9);
+      this.edge(...e);
+    },
+  };
+}

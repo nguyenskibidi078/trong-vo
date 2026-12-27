@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trống Vỡ</title>
+<link rel="stylesheet" href="./src/view/style.css">
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="edges" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i></div>
+<div id="hud" hidden>
+  <div class="top">
+    <section class="who" id="p0"><h2></h2><div class="hp"><i></i><b></b></div><div class="wins"></div></section>
+    <div id="clock">90</div>
+    <section class="who foe" id="p1"><h2></h2><div class="hp"><i></i><b></b></div><div class="wins"></div></section>
+  </div>
+  <div id="combo" aria-hidden="true"></div>
+  <div id="aim"></div>
+  <div id="arrow" aria-hidden="true"></div>
+  <div id="nums" aria-hidden="true"></div>
+  <div id="say" role="status"></div>
+  <div class="skills" id="skills"></div>
+  <div id="net"></div>
+</div>
+<form id="menu">
+  <div class="left">
+    <h1>Trống Vỡ</h1>
+    <p class="note" id="touch" hidden>Game cần máy tính có bàn phím và chuột. Hãy mở link này trên máy tính.</p>
+    <fieldset id="mine"><legend>Bạn</legend><div class="row" data-pick="me"></div></fieldset>
+    <fieldset id="foe"><legend>Đối thủ</legend><div class="row" data-pick="foe"></div></fieldset>
+    <fieldset id="level"><legend>Độ khó</legend><div class="row" data-pick="level"></div></fieldset>
+    <label class="calm"><input type="checkbox" name="calm"> Giảm chớp và rung màn hình</label>
+    <div id="room" hidden>
+      <p class="note" id="rstat" role="status"></p>
+      <div class="share" id="share"><input id="link" readonly aria-label="Link mời bạn bè"><button type="button" id="copy">Chép link</button></div>
+    </div>
+    <button class="go" id="go" disabled>Đang dựng sân…</button>
+    <button type="button" id="invite" disabled>Chơi với bạn bè</button>
+    <button type="button" id="leave" hidden>Rời phòng</button>
+  </div>
+  <div class="right" id="about"></div>
+</form>
+<div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
+<noscript>Game cần JavaScript để chạy.</noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "trong-vo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test",
+    "balance": "node tools/balance.mjs"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5",
+    "three": "0.188.0"
+  }
+}

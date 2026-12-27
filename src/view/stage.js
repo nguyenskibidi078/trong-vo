@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { NOISE, U } from './glsl.js';
+import { buildDrum } from './drum.js';
+import { buildSky } from './sky.js';
+
+const FINAL = NOISE + /* glsl */`
+uniform sampler2D tDiffuse,uPage; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
+// ---------- Trang giấy của Nhất Bút ----------
+float cutY(float x){ return uCut.x+uCut.y*x+.016*sin(x*6.+1.); } // đường chém: cao độ theo x trên trang
+vec3 penned(vec2 p,vec3 c){ // nét chém, p là toạ độ trang
+  float s=(p.y-cutY(p.x))/length(vec2(1.,uCut.y/uAsp)), head=smoothstep(uStroke*1.2,uStroke*1.2-.05,p.x+.06*vn(vec2(s*60.,2.)));
+  if(uStroke>.001){ float w=.112*(.34+.66*smoothstep(-.05,.40,p.x))*(1.-.30*smoothstep(.70,1.1,p.x))+.014*(vn(vec2(p.x*9.,1.))-.5)+.009*(vn(vec2(p.x*46.,sign(s)*7.))-.5), d=w-abs(s);
+    float dry=smoothstep(.20,.40,fbm3(vec2(p.x*2.6,s*62.+3.))+.62*(1.-smoothstep(.22,.92,p.x))-.10*smoothstep(.75,1.,p.x)); // cuối nét khô mực, lộ thớ giấy
+    vec2 g=vec2(p.x*uAsp,p.y)*15.,i=floor(g),h=h22(i); float drop=step(.50,h21(i+4.))*smoothstep(.0,.05,.34*h.x*exp(-max(abs(s)-w,0.)*13.)-length(fract(g)-.35-.3*h));
+    float s2=s+w*.92,d2=w*.42-abs(s2); c=mix(c,vec3(.80,.034,.016),smoothstep(0.,.006,d2)*smoothstep(.30,.48,fbm3(vec2(p.x*3.1+5.,s*70.))+.40*(1.-smoothstep(.1,.8,p.x)))*head); // vệt son kéo theo dưới nét mực
+    c=mix(c,vec3(.010,.011,.016),max(smoothstep(0.,.005,d)*dry,drop)*head); }
+  return c; }
+void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
+  // không gian méo quanh hố đen: xy là tâm trên màn hình, z bán kính, w độ mạnh
+  for(int i=0;i<3;i++){ if(uLens[i].w>0.){ vec2 d=(uv-uLens[i].xy)*vec2(uAsp,1.); float r=length(d)/uLens[i].z; if(r<1.){ float k=uLens[i].w*(1.-r)*(1.-r)/(r+.18); uv-=d/vec2(uAsp,1.)*k; } } }
+  uv+=uUnder*vec2(sin(uv.y*17.+uTime*2.6),cos(uv.x*13.+uTime*2.1))*.0035;
+  float line=uFlood*1.3-.12+.035*sin(q.x*5.+uTime*7.)+.09*(fbm3(vec2(q.x*3.+uTime,uTime*2.))-.5), dep=line-uv.y;
+  if(uFlood>.001&&dep>0.) uv+=vec2(vn(q*7.+uTime*3.)-.5,vn(q*7.+9.-uTime*3.)-.5)*.05*smoothstep(0.,.1,dep);
+  vec3 c;
+  if(uHit.z>.002){ // nhoè toả ra từ điểm va, ba màu lệch nhau
+    vec2 d=uv-uHit.xy; c=vec3(0.); float w=0.,j=h21(vT*vec2(1733.,1301.)); for(int i=0;i<7;i++){ float f=(float(i)+j)/7.,k=1.-.6*f; vec2 p=uv-d*uHit.z*f,o=d*uHit.z*.30; c+=k*vec3(texture2D(tDiffuse,p-o).r,texture2D(tDiffuse,p).g,texture2D(tDiffuse,p+o).b); w+=k; } c/=w;
+  } else c=texture2D(tDiffuse,uv).rgb;
+  if(uHit.w>.001){ // khung hình nhấn: nền đen, chỉ còn đường viền và tia chém màu giấy. Nền trắng sẽ loé cả màn hình, hại mắt
+    vec2 d=(vT-uHit.xy)*vec2(uAsp,1.); float l=dot(texture2D(tDiffuse,vT).rgb,vec3(.3,.55,.15)),r=length(d),ray=smoothstep(.70,.76,vn(vec2(atan(d.y,d.x)*24.,3.)))*smoothstep(.14,.5,r); vec2 o=vec2(.0022/uAsp,.0022); float g=abs(l-dot(texture2D(tDiffuse,vT+o).rgb,vec3(.3,.55,.15)))+abs(l-dot(texture2D(tDiffuse,vT+vec2(o.x,-o.y)).rgb,vec3(.3,.55,.15))); c=mix(c,mix(vec3(.010,.008,.012),vec3(.86,.80,.70),max(smoothstep(.25,.6,g),ray)),uHit.w); }
+  c=mix(c,c*vec3(.62,.88,.86)+vec3(0.,.004,.006),uUnder*.7);
+  if(uFlood>.001){ float body=smoothstep(0.,mix(.42,1.6,uClear),dep); vec3 w=mix(vec3(.008,.13,.125),vec3(.001,.022,.026),smoothstep(0.,.8,dep));
+    if(dep>0.) c=mix(c*mix(vec3(.35,.85,.80),vec3(.86,.97,.95),uClear),w,body*mix(1.,.32,uClear));
+    vec3 v=voro(q*vec2(26.,30.)+vec2(0.,uTime*4.)); float fo=smoothstep(.055,.0,abs(dep-.012)-.035*vn(vec2(q.x*9.,uTime*3.)))*step(.28,v.z); c=mix(c,mix(vec3(1.05,.92,.68),vec3(1.1,.62,.2),v.z),fo*smoothstep(.02,.09,v.y)*min(1.,uFlood*6.)); }
+  c=mix(c,vec3(.001,.022,.026),uTeal);
+  c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(1.055,1.,.89),uDrain); // rút hết màu, còn sắc giấy ngà
+  if(uTear>0.){ // trang giấy chụp lại, rách đôi theo nét bút, sau lưng là sân đấu thật
+    float L=length(vec2(1.,uCut.y/uAsp)),G=.95*pow(uTear,1.6),sh=0.,got=0.; vec2 n=vec2(-uCut.y/uAsp,1.)/L,mid=vec2(.5,cutY(.5)),z=mid+(vT-mid)/(1.+1.9*uTear*uTear); vec3 pg=vec3(0.);
+    for(int k=0;k<2;k++){ float s=k==0?1.:-1.,g=G*smoothstep(0.,.8,uTear*4.2-z.x); vec2 q=vec2(z.x*uAsp,z.y)-s*(n*g-vec2(n.y,-n.x)*.11*smoothstep(0.,.16,uTear)),p=vec2(q.x/uAsp,q.y);
+      float jag=.022*(vn(vec2(p.x*7.,1.))-.5)+.011*(vn(vec2(p.x*37.,5.))-.5)+.005*(vn(vec2(p.x*150.,9.))-.5), e=s*((p.y-cutY(p.x))/L-jag);
+      if(e>0.&&got<.5){ got=1.; pg=penned(p,texture2D(uPage,p).rgb); float open=smoothstep(0.,.03,g);
+        pg=mix(pg,vec3(.90,.865,.78)*(.86+.2*vn(p*vec2(260.,90.))),open*smoothstep(.004,.0,e-.015*vn(vec2(p.x*80.,s*3.))));  // xơ giấy trắng ở mép rách
+        pg*=1.-.40*open*exp(-e*13.); }                                                                                       // mép cong lên nên tối
+      else sh=max(sh,exp(-max(-e,0.)*13.)); }
+    c=mix(c*(1.-.65*sh*(1.-uTear))+vec3(2.2,.16,.05)*sh*pow(1.-uTear,3.),pg,got); // ánh son hắt ra từ vết rách
+  } else if(uStroke>.001) c=penned(vT,c);
+  if(uNeg>0.) c=mix(vec3(.92,.875,.78)*smoothstep(.34,.05,dot(c,vec3(.3,.55,.15))),vec3(1.1,.05,.02),smoothstep(.12,.34,c.r-c.g)); // âm bản, giữ nguyên màu son
+  c=c*(1.+7.*uFlash)+uFlash*uFlash*vec3(1.6,1.5,1.36); // loé như máy ảnh dư sáng, tan nhanh và không để lại sương
+  c*=1.-uBlack;
+  c*=1.-.34*dot(vT-.5,vT-.5)*1.7;
+  c=mix(c,.80+.22*(1.-exp(-(c-.80)/.42)),step(.80,c));                       // cuộn vùng sáng
+  c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));  // sang sRGB
+  c=mix(c,c*c*(3.-2.*c),.42);
+  c+=(h21(vT*vec2(1931.,1097.)+fract(uTime))-.5)*.012;
+  float bar=uBars*.105; if(vT.y<bar||vT.y>1.-bar) c=vec3(0.);
+  gl_FragColor=vec4(c,1.); }`;
+
+export function buildStage() {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000); document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1000);
+  buildSky(scene); buildDrum(renderer, scene, [1024, 576]);
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  const main = new RenderPass(scene, cam); composer.addPass(main);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.5, 1.05));
+  const ev = Object.fromEntries(['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uBars', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear'].map((k) => [k, { value: 0 }]));
+  const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uPage: { value: null }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
+  composer.addPass(final); const post = final.uniforms;
+
+  let scale = Math.min(devicePixelRatio, 1.5);
+  function size(w = innerWidth, h = innerHeight, s = scale) {
+    renderer.setPixelRatio(s); renderer.setSize(w, h, s === scale); composer.setPixelRatio(s); composer.setSize(w, h);
+    cam.aspect = w / h; post.uAsp.value = w / h; cam.updateProjectionMatrix();
+  }
+  addEventListener('resize', () => size()); size();
+  const p = new THREE.Vector3(); let page = null;
+  return {
+    renderer, scene, cam, main, post, size,
+    // px mỗi mét ở khoảng cách 1 m, để hạt giữ đúng cỡ khi đổi độ phân giải
+    px: () => (innerHeight * scale) / (2 * Math.tan((cam.fov * Math.PI) / 360)),
+    quality(k) { scale = Math.min(Math.min(devicePixelRatio, 1.5), Math.max(0.6, scale * k)); size(); return scale; },
+    // chụp cảnh đang dựng thành trang giấy để xé
+    snap() {
+      const q = renderer.getDrawingBufferSize(new THREE.Vector2()); page ??= new THREE.WebGLRenderTarget(q.x, q.y, { type: THREE.HalfFloatType, samples: 4 });
+      renderer.setRenderTarget(page); renderer.render(scene, cam); renderer.setRenderTarget(null); post.uPage.value = page.texture;
+    },
+    clearPost() { for (const k in ev) ev[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); post.uPage.value = null; page?.dispose(); page = null; main.scene = scene; },
+    lens(list) {
+      post.uLens.value.forEach((q, i) => {
+        q.w = 0; if (!list[i]) return; const [at, r] = list[i], d = p.copy(at).sub(cam.position).length(); p.copy(at).project(cam); if (p.z > 1 || d < 1) return;
+        q.set(p.x / 2 + 0.5, p.y / 2 + 0.5, Math.min(0.75, r / (2 * d * Math.tan((cam.fov * Math.PI) / 360))), 0.30);
+      });
+    },
+    render: () => composer.render(),
+  };
+}
