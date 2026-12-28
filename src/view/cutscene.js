@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
+import { beast } from './beasts.js';
 import { mat } from './figures.js';
 import { pose } from './moves.js';
-import { CUT, FLAKE, V, buildBurst, lin, ss } from './cutkit.js';
+import { FLAKE, FLOOD, V, buildBurst, lin, ss } from './cutkit.js';
 import { buildBrush } from './cut-brush.js';
 import { buildHorizon } from './cut-horizon.js';
 
@@ -141,9 +142,60 @@ function buildDeep() {
   return { deep, uniforms, eye, mouth, up: jaw(1), low: jaw(-1) };
 }
 
+// Nạn nhân rơi xuống nước: độ cao sau q giây dưới nước. Vệt bọt trong shader dùng cùng công thức
+const SURF = 4.4, sink = (q) => -0.72 + 5.6 * Math.exp(-3.6 * q) - 0.12 * q, SINK = `float sink(float q){ return -.72+5.6*exp(-3.6*q)-.12*q; }`;
+// Mặt nước nhìn từ dưới lên, vệt bọt kéo theo nạn nhân và đàn cá xoáy quanh. uAge: giây kể từ lúc chìm
+function buildSchool(deep) {
+  const uniforms = shared({ uAge: { value: 0 }, uIn: { value: 0 }, uFlee: { value: 0 }, uDim: { value: 0 }, uPx: { value: 1000 } }), rnd4 = (n) => Float32Array.from({ length: n * 4 }, Math.random);
+  const roof = new THREE.Mesh(new THREE.CircleGeometry(70, 48).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: NOISE + /* glsl */`
+      uniform float uTime,uAge,uDim; varying vec3 vW;
+      void main(){ vec2 p=vW.xz; float r=length(p-vec2(.32,0.)), d=length(vW-cameraPosition); p+=normalize(p+.001)*.5*sin(r*2.6-uAge*15.)*exp(-abs(r-uAge*8.)*.55);
+        float a=fbm3(p*.42+uTime*.25), web=smoothstep(.16,.0,abs(vn(p*.85+a*2.6+uTime*.35)-.5)), hole=exp(-r*r*.05);
+        vec3 c=vec3(.03,.34,.33)*(.35+1.1*a)+vec3(.35,1.05,.92)*web*(.30+1.3*hole)+vec3(.55,1.5,1.3)*hole*.8;
+        float ring=smoothstep(.75,.0,abs(r-uAge*6.5-.3))*exp(-uAge*2.4); vec3 e=voro(p*3.2); c=mix(c,vec3(1.25,1.1,.8)*(.6+.7*e.z),clamp(ring*1.4+exp(-r*1.5-uAge*2.2)*1.6,0.,1.)*smoothstep(.02,.09,e.y));
+        gl_FragColor=vec4(c,exp(-d*.055)*(1.-uDim)); }` }));
+  roof.position.y = SURF; roof.renderOrder = -5; deep.add(roof);
+
+  const N = 900, bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); bg.setAttribute('aR', new THREE.BufferAttribute(rnd4(N), 4));
+  const plume = new THREE.Points(bg, new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: SINK + /* glsl */`
+      uniform float uAge,uPx; attribute vec4 aR; varying float vA;
+      void main(){ float b=aR.x*aR.x*.75, q=max(uAge-b,0.), a=aR.y*6.2832; vec3 p=vec3(.32,sink(b)+.5,0.)+vec3(cos(a),aR.z*1.4-.7,sin(a))*(.12+.45*aR.w)*(1.+q*1.5); p.y=min(p.y+(1.1+2.4*aR.z)*q,${SURF.toFixed(1)}); p.x+=sin(uAge*5.+aR.w*30.)*.08;
+        vA=step(b,uAge)*smoothstep(1.7,.4,q); vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=vA>0.?min((.05+.20*aR.w*aR.w)*uPx/-mv.z,80.):0.; }`,
+    fragmentShader: `varying float vA; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p)*2.; if(d>1.)discard; float ring=smoothstep(.5,.95,d)*smoothstep(1.,.92,d), hi=smoothstep(.28,.0,length(p-vec2(-.17,-.17))); gl_FragColor=vec4(vec3(.75,1.1,.95)*(ring*.6+hi*1.4+.06)*vA,1.); }` }));
+  plume.frustumCulled = false; deep.add(plume);
+
+  // Một con cá: thân hình thoi dẹt, đuôi chẻ; cả đàn vẽ một lượt
+  const P = [], I = [], R = [[0.5, 0, 0], [0.3, 0.05, 0.1], [0.05, 0.07, 0.16], [-0.2, 0.045, 0.11], [-0.4, 0.012, 0.03]], M = 6; for (const [z, w, h] of R) for (let i = 0; i < M; i++) { const a = (i / M) * Math.PI * 2; P.push(Math.cos(a) * w, Math.sin(a) * h, z); }
+  for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < M; i++) { const a = j * M + i, b = j * M + ((i + 1) % M); I.push(a, a + M, b, b, a + M, b + M); }
+  const n0 = P.length / 3; P.push(0, 0, -0.36, 0, 0.19, -0.66, 0, 0, -0.52, 0, -0.19, -0.66, 0, 0.14, 0.12, 0, 0.27, -0.08, 0, 0.11, -0.14); I.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3, n0 + 4, n0 + 5, n0 + 6);
+  const NF = 340, fg = new THREE.InstancedBufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setIndex(I); fg.computeVertexNormals(); fg.setAttribute('aS', new THREE.InstancedBufferAttribute(rnd4(NF), 4)); fg.instanceCount = NF;
+  const fish = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide,
+    vertexShader: SINK + /* glsl */`
+      uniform float uTime,uAge,uIn,uFlee; attribute vec4 aS; varying vec3 vN,vP,vW; varying float vK;
+      void main(){ float ph=(aS.z-.5)*2.5, r=mix(17.,2.8+2.8*aS.y,uIn)+uFlee*uFlee*26.*(.55+aS.w), a=aS.x*6.2832+(uAge*(2.5+.7*aS.w))*(1.-.3*aS.y)+(1.-uIn)*2.2, c=cos(ph), y=sin(ph)*mix(1.,.62,uIn)*r+.25*sin(uTime*3.+aS.w*20.);
+        vec3 o=vec3(cos(a)*c*r,y,sin(a)*c*r), out1=normalize(o), T=normalize(mix(vec3(-sin(a),.18*sin(uTime*2.+aS.w*9.),cos(a))-out1*(1.-uIn)*.8,out1,min(uFlee*3.,1.))), X=normalize(cross(vec3(0.,1.,0.),T)), Y=cross(T,X);
+        vec3 ey=normalize(cameraPosition-vec3(.2,sink(uAge)+.7,0.)), la=o-ey*dot(o,ey); o+=normalize(la+.001)*max(0.,2.3-length(la))*smoothstep(0.,1.2,dot(o,ey))*uIn; // dạt ra để người xem luôn thấy nạn nhân ở giữa đàn
+        vec3 p=position; float sz=.55+.5*aS.w; p.x+=sin(p.z*6.-uTime*(20.+uFlee*20.)+aS.x*40.)*.09*smoothstep(.35,-.6,p.z); vP=p; vK=aS.y; vN=X*normal.x+Y*normal.y+T*normal.z;
+        vec4 w=modelMatrix*vec4(o+vec3(.2,sink(uAge)+.7,0.)+(X*p.x+Y*p.y+T*p.z)*sz,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: /* glsl */`
+      uniform float uDim; uniform vec3 uL; varying vec3 vN,vP,vW; varying float vK;
+      void main(){ float d=distance(vW,cameraPosition); if(d<1.1) discard; vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; float top=smoothstep(-.03,.05,vP.y), fr=pow(1.-abs(dot(N,V)),2.5), sp=pow(max(dot(reflect(-V,N),normalize(vec3(.2,1.,.3))),0.),12.);
+        vec3 back=vK>.8?vec3(.75,.05,.02):vec3(.01,.20,.20), c=mix(vec3(.80,.74,.58),back,top)*(.35+.65*max(N.y,0.)); c+=vec3(1.45,.84,.26)*(smoothstep(.02,.005,abs(vP.y-.01))*.8+smoothstep(.55,.9,abs(fract(vP.z*9.)-.5)*2.)*top*.35+step(vP.z,-.4)*.5); c+=vec3(.9,1.3,1.1)*sp*1.2+vec3(.05,.7,.62)*fr;
+        c=mix(vec3(.004,.07,.075),c,exp(-max(d-5.,0.)*.09)); gl_FragColor=vec4(c*(1.-.72*uDim),1.); }` }));
+  fish.frustumCulled = false; deep.add(fish);
+  return { uniforms, roof, plume, fish };
+}
+
 // Dâng Nước
+// Đàn thủy quái phóng ra từ mặt tường sóng: [loài, chỗ dọc ngọn sóng, cao, to, giây bắt đầu]
+const POD = [['whale', -15, 10, 2.5, 0.74], ['shark', 9, 7, 3.4, 0.66], ['shark', 25, 12, 4, 0.84], ['shark', -36, 6, 4, 0.7], ['sword', -3, 5, 3.6, 0.62], ['sword', 1, 14, 4, 0.88], ['sword', 17, 4, 3.6, 0.78], ['sword', 36, 5, 4, 0.66], ['sword', -26, 15, 4, 0.92]];
 function buildFlood(scene) {
-  const wave = buildWave(), burst = buildBurst(FLAKE), D = buildDeep();
+  const wave = buildWave(), burst = buildBurst(FLAKE), D = buildDeep(), S = buildSchool(D.deep), F = FLOOD;
+  const add = (o, home, s) => { o.rotation.order = 'YXZ'; o.scale.setScalar(s); home.add(o); return o; };
+  const pod = POD.map((q) => add(beast(q[0]), wave.grp, q[3])), ring = [0, 1, 2].map(() => add(beast('shark', { low: -99 }), D.deep, 1.3));
   scene.add(wave.grp, burst.m);
   let hero, enemy;
   const E = V(), H = V(), f = V(), r = V(), a = V(), b = V();
@@ -152,7 +204,7 @@ function buildFlood(scene) {
 
   return {
     deep: D.deep,
-    setPx(px) { wave.uniforms.uPx.value = burst.uniforms.uPx.value = D.uniforms.uPx.value = px; },
+    setPx(px) { wave.uniforms.uPx.value = burst.uniforms.uPx.value = D.uniforms.uPx.value = S.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(enemy.root.position).setY(0); hero0.copy(hero.root.position); bias0.copy(U.uBias.value);
       f.copy(E).sub(hero0).setY(0); if (f.lengthSq() < 0.01) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x);
@@ -163,58 +215,65 @@ function buildFlood(scene) {
     },
     // Mọi thứ là hàm của t nên tua tới đâu cũng ra đúng hình đó.
     update(t, cam, post) {
-      const T = U.uTime.value, under = t >= CUT.under && t < CUT.out;
+      const T = U.uTime.value, under = t >= F.under && t < F.out, close = t >= F.near && t < F.under, back = t - F.out;
       const shake = (k) => (OPT.calm ? 0 : k * (Math.sin(t * 97) + Math.sin(t * 61 + 2)) * 0.5);
       U.uBias.value.lerpVectors(bias0, V(130, 0, 0), ss(0, 0.55, t));
-      U.uDark.value = t < CUT.under ? 0.8 * ss(0, 0.6, t) : 0.55 * (1 - ss(CUT.out, 3.4, t));
+      U.uDark.value = t < F.under ? 0.8 * ss(0, 0.6, t) : 0.55 * (1 - ss(0, 0.8, back));
       U.uRing.value.forEach((q, i) => { const g = t - i * 0.2; q.set(H.x, H.z, Math.max(0, g) * 30, g > 0 ? 2.6 * Math.exp(-g * 2.6) : 0); });
 
-      hero.root.position.copy(H).setY(0.7 * ss(0.05, 0.6, t) * (1 - ss(CUT.out, 3.2, t))); hero.root.rotation.set(0, Math.atan2(f.x, f.z), 0);
-      hero.cloakU.uSpeed.value = 3; hero.cloakU.uLift.value = ss(0, 0.5, t) * (1 - ss(2.7, 3.3, t)); hero.jade.uniforms.uGlow.value = ss(0.1, 0.5, t) * 2;
-      pose(hero, { raise: ss(0, 0.35, t) * (1 - ss(2.7, 3.2, t)), air: 0.35 * ss(0.05, 0.5, t) * (1 - ss(2.7, 3.2, t)) }, T);
+      hero.root.position.copy(H).setY(0.7 * ss(0.05, 0.6, t) * (1 - ss(0, 0.6, back))); hero.root.rotation.set(0, Math.atan2(f.x, f.z), 0); hero.root.visible = !close; // cảnh cận chỉ có nạn nhân trước con sóng
+      hero.cloakU.uSpeed.value = 3; hero.cloakU.uLift.value = ss(0, 0.5, t) * (1 - ss(0.1, 0.7, back)); hero.jade.uniforms.uGlow.value = ss(0.1, 0.5, t) * 2;
+      pose(hero, { raise: ss(0, 0.35, t) * (1 - ss(0.1, 0.6, back)), air: 0.35 * ss(0.05, 0.5, t) * (1 - ss(0.1, 0.6, back)) }, T);
 
-      const x = lin(0.55, 1.5, t); wave.grp.visible = t > 0.5 && t < CUT.under;
-      at(wave.grp.position, -58 + 66 * Math.pow(x, 1.7), 0, -0.4);
-      wave.uniforms.uRise.value = 0.12 + 0.98 * ss(0.5, 1.1, t); wave.uniforms.uCurl.value = ss(1.0, 1.45, t);
+      // Sóng: dựng lên ở cảnh xa, rồi ở cảnh cận trườn tới, chân sóng chạm nạn nhân đúng lúc F.hit
+      const c = lin(F.near, F.under, t), wx = close ? -22 + 13 * lin(F.near, F.hit, t) ** 1.25 + 10 * lin(F.hit, F.under, t) : -58 + 30 * Math.pow(lin(0.55, F.near, t), 1.5); wave.grp.visible = t > 0.5 && t < F.under;
+      at(wave.grp.position, wx, 0, -0.4); wave.uniforms.uRise.value = 0.12 + 0.98 * ss(0.5, 1.1, t); wave.uniforms.uCurl.value = close ? 0.35 + 0.65 * ss(0, 0.8, c) : 0.5 * ss(0.95, F.near, t);
+      pod.forEach((o, i) => { const [kind, z, y, s, t0] = POD[i], u = close ? lin(F.near - 0.1 + 0.05 * (i % 4), F.under + 0.1, t) : lin(t0, t0 + 0.8, t); o.visible = u > 0; o.position.set((kind === 'whale' ? 8 * u - 3.4 : 4.6 * u - 1.4) * s, y + 4 * Math.sin(u * 2.4), z); o.rotation.set(1.25 * u - 0.75, Math.PI / 2, 0); });
 
+      // Dưới nước: rơi xuống, đàn cá khép vòng, giật mình tan ra khi con mắt mở
+      const q = Math.max(0, t - F.under), gather = ss(0.3, 0.85, q), flee = lin(F.flee, F.flee + 0.5, t), dim = ss(F.flee - 0.35, F.flee + 0.15, t);
+      S.uniforms.uAge.value = q; S.uniforms.uIn.value = gather; S.uniforms.uFlee.value = flee; S.uniforms.uDim.value = dim; S.roof.visible = dim < 1; S.plume.visible = t < F.jaw; S.fish.visible = q > 0.25 && flee < 1;
+      ring.forEach((o, i) => { const g = i * 2.09 + t * 2.3, R = 6.2 /* lượn phía sau, không che nạn nhân */ + 10 * (1 - ss(0.5, 1, q)) + 34 * flee * flee; o.visible = q > 0.45 && flee < 1; o.position.set(R * Math.sin(g), 1.9 * Math.sin(i * 2.4 + 0.6) + 0.3 * Math.sin(t * 3 + i), -5.5 + R * Math.cos(g) * 0.6); o.rotation.set(0, g + Math.PI / 2 - 1.2 * Math.min(1, flee * 4), -0.35); });
       const home = under ? D.deep : scene; if (enemy.root.parent !== home) home.add(enemy.root);
-      D.mouth.visible = t >= CUT.jaw; D.eye.visible = t < CUT.jaw;
-      if (t < CUT.under) {
-        enemy.root.position.copy(E); enemy.root.rotation.set(0, Math.atan2(-f.x, -f.z), 0);
-        pose(enemy, { limp: 0.35 * ss(1.1, 1.4, t), raise: 0 }, T);
+      D.mouth.visible = t >= F.jaw; D.eye.visible = t >= F.flee && t < F.jaw;
+      if (t < F.under) { // sóng chạm người thì cuốn người lên mặt sóng, lộn nhào rồi mất hút vào trong
+        const g = lin(F.hit, F.under, t); at(enemy.root.position, g && wx + 9.3 - 1.6 * g - 6 * ss(0.62, 0.92, g), 0, 1.2 * ss(0, 0.25, g) + 4.5 * g * g); enemy.root.rotation.set(-5.2 * g, Math.atan2(-f.x, -f.z) + 1.4 * g, 0, 'YXZ');
+        pose(enemy, { hurt: 0.55 * ss(F.near, F.near + 0.25, t) * (1 - g), limp: ss(0, 0.25, g), raise: 0 }, T);
       } else if (under) {
-        const u = t - CUT.under; enemy.root.position.set(0.32, -0.72 - u * 0.35, t < CUT.jaw ? 0 : -0.6); enemy.root.rotation.set(-0.35 - u * 0.2, 0.35 + u * 0.5, 0.22, 'YXZ');
+        const k = 1 - Math.exp(-3 * q); enemy.root.position.set(0.32, sink(q), t < F.jaw ? 0 : -0.6); enemy.root.rotation.set(-2.7 + 2.2 * k - q * 0.12, -1.9 + 2.25 * k + q * 0.4, 0.22 + 0.5 * (1 - k), 'YXZ');
         pose(enemy, { limp: 1 }, T);
       } else {
-        const u = lin(CUT.out, 3.05, t); enemy.root.position.copy(E).setY(3.4 * (1 - u * u) + 0.2 * u); enemy.root.rotation.set(-0.4 - 1.12 * u, Math.atan2(-f.x, -f.z), 0, 'YXZ');
+        const u = lin(0, 0.45, back); enemy.root.position.copy(E).setY(3.4 * (1 - u * u) + 0.2 * u); enemy.root.rotation.set(-0.4 - 1.12 * u, Math.atan2(-f.x, -f.z), 0, 'YXZ');
         pose(enemy, { limp: 1 - 0.45 * u }, T);
       }
-      burst.m.visible = t >= CUT.out; burst.uniforms.uAge.value = Math.max(0, t - CUT.out);
-      D.uniforms.uOpen.value = ss(1.66, 1.92, t); D.uniforms.uSlit.value = 1 - ss(1.93, 2.06, t); D.uniforms.uMouth.value = t >= CUT.jaw ? 1 : 0;
-      const jaw = 0.52 * (1 - Math.pow(lin(CUT.jaw + 0.06, CUT.slam, t), 2.6)) + 0.05 * Math.sin(t * 9) * (1 - lin(CUT.jaw, CUT.slam, t));
+      burst.m.visible = back >= 0 || (close && t > F.hit); burst.uniforms.uAge.value = close ? Math.max(0, t - F.hit) : Math.max(0, back);
+      D.uniforms.uOpen.value = ss(F.flee + 0.1, F.flee + 0.36, t); D.uniforms.uSlit.value = 1 - ss(F.flee + 0.38, F.flee + 0.52, t); D.uniforms.uMouth.value = t >= F.jaw ? 1 : 0;
+      const jaw = 0.52 * (1 - Math.pow(lin(F.jaw + 0.06, F.slam, t), 2.6)) + 0.05 * Math.sin(t * 9) * (1 - lin(F.jaw, F.slam, t));
       D.up.rotation.x = -jaw; D.low.rotation.x = jaw * 0.8;
 
       cam.up.set(0, 1, 0);
       if (t < 0.6) {
         const k = ss(0, 0.6, t); at(cam.position, -9 + 3.9 - 0.7 * k, 1.7 - 0.5 * k, 0.30 + 0.10 * k); cam.lookAt(at(a, -9, 0, 1.32 + 0.75 * k)); cam.fov = 46;
-      } else if (t < CUT.under) {
-        const k = 1 - Math.pow(1 - lin(0.6, 1.45, t), 2.6); at(cam.position, 3.4 + 21 * k, 2.4 + 5 * k, 1.5 + 3.4 * k); at(a, -9, 0, 3 + 7.5 * k);
-        a.x += shake(0.25 * ss(0.8, 1.4, t)); a.y += shake(0.3 * ss(0.8, 1.4, t)); cam.lookAt(a); cam.fov = 58 + 10 * k;
-      } else if (t < CUT.jaw) {
-        const k = lin(CUT.under, CUT.jaw, t); cam.position.set(0.5 - 0.5 * k, -0.4 + 0.5 * k, 8.2 - 2.6 * k); cam.lookAt(b.set(0, 0.15, -3)); cam.fov = 50;
-      } else if (t < CUT.out) {
-        const k = lin(CUT.jaw, CUT.slam, t); cam.position.set(shake(0.06 * k), 0.1 + shake(0.08 * k), -11.2 - 0.7 * k); cam.lookAt(b.set(0, 0.1, 3)); cam.fov = 66;
+      } else if (t < F.near) {
+        const k = 1 - Math.pow(1 - lin(0.6, F.near + 0.1, t), 2.6); at(cam.position, 3.4 + 21 * k, 2.4 + 5 * k, 1.5 + 3.4 * k); at(a, -9, 0, 3 + 7.5 * k);
+        a.x += shake(0.25 * ss(0.8, 1.2, t)); a.y += shake(0.3 * ss(0.8, 1.2, t)); cam.lookAt(a); cam.fov = 58 + 10 * k;
+      } else if (close) {
+        at(cam.position, 5.4 + 7 * c * c, 2.2 - 0.5 * c, 0.75 + 0.9 * c); at(a, -3 + 4 * c, -0.5, 3 + 0.9 * c); a.x += shake(0.1 + 0.25 * c); a.y += shake(0.1 + 0.3 * c); cam.lookAt(a); cam.fov = 68;
+      } else if (t < F.jaw) { // một cú máy liền: chìm theo, lượn quanh rồi dừng trước con mắt
+        const k = ss(0.15, F.flee - F.under, q), z = lin(F.flee, F.jaw, t), g = 0.95 * (1 - k), R = 8.6 - 0.4 * k - 2.6 * z; cam.position.set(0.4 * k * (1 - z) + Math.sin(g) * R, -1.7 + 1.3 * k + 0.5 * z, Math.cos(g) * R); cam.lookAt(b.set(0.2 * (1 - k), 0.15 + 2.1 * Math.exp(-3.2 * q), -3 * k)); cam.fov = 58 - 8 * k;
+      } else if (t < F.out) {
+        const k = lin(F.jaw, F.slam, t); cam.position.set(shake(0.06 * k), 0.1 + shake(0.08 * k), -11.2 - 0.7 * k); cam.lookAt(b.set(0, 0.1, 3)); cam.fov = 66;
       } else {
-        const k = ss(CUT.out, CUT.end, t); at(cam.position, 6.4 + 0.8 * k, 4.2 + 0.6 * k, 1.1 + 1.6 * k); const q = OPT.calm ? 0 : Math.exp(-(t - CUT.out) * 7) * 0.35; at(a, -0.5, 0, 1.9 - 0.7 * k); a.y += Math.sin(t * 80) * q; cam.lookAt(a); cam.fov = 56;
+        const k = ss(F.out, F.end, t); at(cam.position, 6.4 + 0.8 * k, 4.2 + 0.6 * k, 1.1 + 1.6 * k); const j = OPT.calm ? 0 : Math.exp(-back * 7) * 0.35; at(a, -0.5, 0, 1.9 - 0.7 * k); a.y += Math.sin(t * 80) * j; cam.lookAt(a); cam.fov = 56;
       }
       cam.updateProjectionMatrix();
 
-      post.uFlood.value = t < CUT.under ? 1.7 * Math.pow(lin(CUT.flood, CUT.under, t), 1.4) : t < CUT.out ? 0 : 1.15 * (1 - ss(CUT.out, 3.1, t));
-      post.uClear.value = t < CUT.under ? 0 : 1; post.uUnder.value = under ? 1 : 0; post.uTeal.value = under ? 1 - lin(CUT.under, CUT.under + 0.14, t) : 0;
-      post.uBlack.value = t >= CUT.slam && t < CUT.out ? 1 : 0; post.uBars.value = ss(0, 0.18, t) * (1 - ss(3.05, CUT.end, t));
+      post.uFlood.value = t < F.under ? 1.7 * Math.pow(lin(F.under - 0.14, F.under, t), 1.4) : back < 0 ? 0 : 1.15 * (1 - ss(0, 0.5, back));
+      post.uClear.value = t < F.under ? 0 : 1; post.uUnder.value = under ? 1 : 0; post.uTeal.value = under ? 1 - lin(0, 0.14, q) : 0;
+      post.uBlack.value = t >= F.slam && back < 0 ? 1 : 0; post.uBars.value = ss(0, 0.18, t) * (1 - ss(0.45, 0.8, back));
       return under ? D.deep : scene;
     },
-    end() { burst.m.visible = false; wave.grp.visible = false; U.uDark.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); hero.jade.uniforms.uGlow.value = 0; hero.root.position.copy(hero0); if (enemy.root.parent !== scene) scene.add(enemy.root); },
+    end() { hero.root.visible = true; burst.m.visible = false; wave.grp.visible = false; U.uDark.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); hero.jade.uniforms.uGlow.value = 0; hero.root.position.copy(hero0); if (enemy.root.parent !== scene) scene.add(enemy.root); },
     after(age) { burst.uniforms.uAge.value = age; burst.m.visible = age < 3.4; }, // vụn vàng rơi nốt
   };
 }

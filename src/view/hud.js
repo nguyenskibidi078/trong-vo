@@ -7,9 +7,9 @@ import { PREFS, keyName } from './prefs.js';
 const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new THREE.Vector3();
 export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)' };
 export const ABOUT = {
-  thuy: ['Siêu đao nước, khống chế tầm trung. Kéo địch vào xoáy rồi gọi thuồng luồng.', 'Vung ba nhát, mỗi nhát phóng ra một lưỡi sóng.', 'Kéo địch vào tâm, cắt liên tục rồi nổ choáng. Giữ phím để xoáy rộng hơn.', 'Lướt sóng chém xuyên qua địch và qua cả đạn.', 'Cắm đao gọi thuồng luồng trồi lên, hất tung.', 'Sóng thấp quét rộng. Nhảy qua được.'],
-  hoa: ['Bút làm đao, nhanh và áp sát. Rải vũng mực rồi trồi lên chém từ sau lưng.', 'Hai nét mực rộng bắt chéo trước mặt.', 'Vẩy ra vũng mực làm chậm, tối đa ba vũng.', 'Lặn xuống, trồi lên chém xoáy ở vũng mực gần tâm ngắm.', 'Ấn đá khổng lồ giáng từ trời, nứt cả mặt trống.', 'Một nét chém thẳng xuyên sân.'],
-  ho: ['Đại kiếm đá đen, chậm mà nặng. Bẻ cong đường đòn, áp sát rồi nổ.', 'Bổ dọc, phóng một lưỡi nhật thực xẻ sân, đẩy lùi.', 'Vùng hút địch, cắt liên tục và bẻ cong mọi đòn bay.', 'Rạch không gian, chém xuyên qua địch và hiện ra sau lưng.', 'Gồng rồi bung chém khắp bốn phía, khó bị ngắt.', 'Thả một điểm kỳ dị bay thẳng.'],
+  thuy: ['Chúa biển, khống chế tầm trung. Trói địch bằng vòi bạch tuộc rồi gọi cá voi.', 'Vung ba nhát, mỗi nhát phóng ra một con cá kiếm.', 'Vòi bạch tuộc quây quanh xoáy nước, kéo địch vào tâm, quất liên tục rồi siết choáng. Giữ phím để rộng hơn.', 'Cưỡi cá mập húc xuyên qua địch và qua cả đạn.', 'Cắm đao gọi cá voi húc từ dưới mặt trống, cõng địch lên cao rồi đập xuống.', 'Sóng thấp chở theo cả đàn cá mập và cá kiếm. Nhảy qua được.'],
+  hoa: ['Vẽ gì sống nấy, nhanh và áp sát. Trồng trúc quanh sân rồi hóa hạc bay tới đánh úp.', 'Bạch hổ và hắc hổ từ hai bên vồ chéo trước mặt.', 'Bầu mực vỡ, trúc đâm lên hất tung địch, để lại vũng mực làm chậm. Tối đa ba khóm.', 'Hóa hạc bay tới khóm trúc gần tâm ngắm rồi chém xoáy. Chưa có trúc thì lướt thẳng.', 'Vẽ rồng cuộn dưới chân địch. Vẽ xong, rồng quấn địch nhấc lên cho ấn son nện xuống.', 'Một nét chém thẳng xuyên sân.'],
+  ho: ['Vua nhật thực, chậm mà nặng. Bẻ cong đường đòn, kéo địch lại gần rồi nổ sao.', 'Ném trăng khuyết bay đi rồi quay về tay, cắt hai lần và kéo địch theo.', 'Bốn hành tinh quay quanh lõi đen, hút địch, bẻ cong mọi đòn bay rồi đổ sập.', 'Mở lỗ sâu, chém xuyên qua địch và hiện ra sau lưng.', 'Nâng một ngôi sao trên đầu, cuốn địch quay quanh rồi cho nổ. Khó bị ngắt.', 'Thả một điểm kỳ dị bay thẳng.'],
 };
 
 export function buildHud() {

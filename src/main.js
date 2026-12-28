@@ -44,14 +44,17 @@ function names() { const r = document.documentElement.style; r.setProperty('--me
 function about() {
   names(); $('about').innerHTML = `<p>${ABOUT[pick.me][0]}</p>${stat(KITS[pick.me])}${moves()}`;
 }
-$('menu').onchange = (e) => { pick[e.target.name] = e.target.value; about(); if (state === 'menu') showcase(); if (room) tell(); };
+// Tiếng bấm chung cho mọi nút. Trình duyệt chỉ cho phát tiếng sau lần bấm đầu tiên
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button, input:not(#code)'); if (!b) return; sound.wake(); if (b.name !== 'me' && b.name !== 'foe') sound.play('tap'); }, true);
+$('menu').onchange = (e) => { if (KITS[e.target.value]) sound.play('pick_' + e.target.value); pick[e.target.name] = e.target.value; about(); if (state === 'menu') showcase(); if (room) tell(); };
 $('menu').onsubmit = (e) => { e.preventDefault(); if (!$('go').disabled) { sound.wake(); if (room) ready(); else if (document.activeElement === $('code')) join(); else begin(); } };
 
 // ---------- Nhân vật trên sân ----------
 const cast = [{}, {}]; let men = [null, null];
-const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, flow: createFlow() });
+const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, flow: createFlow() });
 function dress(a, b) { [a, b].forEach((id, i) => { if (men[i]) men[i].fig.root.visible = false; const fig = (cast[i][id] ??= FIGURES[id]()); if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); men[i] = { fig, ...fresh() }; }); }
-const POSE = { thuyz: ['cutR', 'cutL', 'cutV'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['inkR', 'inkL'], hoax: ['flick'], hoac: ['sink'], hoav: ['stamp'], hoaf: ['stroke'], hoz: ['cleave'], hox: ['grasp'], hoc: ['iai'], hov: ['burst'], hof: ['push'] };
+const POSE = { thuyz: ['cutR', 'cutL', 'cutV'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['inkR', 'inkL'], hoax: ['flick'], hoac: ['sink'], hoav: ['stamp'], hoaf: ['stroke'], hoz: ['reap'], hox: ['grasp'], hoc: ['iai'], hov: ['hoist'], hof: ['push'] };
+const TUNE = { thuyz: [1, 1.19, 0.79], hoaz: [1.14, 0.86] }; // cá thứ ba to nhất nên trầm nhất; bạch hổ gầm cao, hắc hổ gầm trầm
 const CHAIN = { thuy: ['cutR', 'cutL', 'spin', 'cutV'], hoa: ['inkR', 'inkL', 'spin', 'cutV'], ho: ['cutR', 'cutL', 'spin', 'cleave'] };
 // wu: giây lấy đà, go: đã vung
 const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24); }, swing = (M, key) => { M.g = { key, wu: 0, t: 0, go: true }; M.flow.cut(42); };
@@ -59,22 +62,25 @@ const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24
 const local = (f, x, z, face) => { const v = Math.hypot(x, z) || 1; return [(x * Math.cos(face) - z * Math.sin(face)) / v, (x * Math.sin(face) + z * Math.cos(face)) / v]; };
 function lunge(M, f) { if (!f.force) return; const [x, z] = local(f, f.force.vx, f.force.vz, f.yaw + PI); M.dash = { t: 0, x, z }; M.g = null; M.flow.cut(34); }
 
+const near = (x, z) => { const f = m.f[ME], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz); return [clamp(1.15 - d / 34), clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (5 + d), -0.75, 0.75)]; }; // độ to và bên trái phải so với người chơi
+const GAIT = { thuy: 1, hoa: 1.12, ho: 0.8 };
 function animate(M, f, back, dt, now) {
   const F = M.fig, r = F.root, jump = Math.hypot(f.x - M.px, f.y - M.py, f.z - M.pz) > 2, k = jump ? 0 : back, to = (q, goal, rate) => q + (goal - q) * (1 - Math.exp(-dt * rate)); // dịch chuyển tức thời thì không nội suy
   const ease2 = Math.exp(-dt * 14); M.ox *= ease2; M.oy *= ease2; M.oz *= ease2; // online: đoán sai chỗ đứng thì trượt dần về, không giật
   r.position.set(f.x + (M.px - f.x) * k + M.ox, Math.max(0, f.y + (M.py - f.y) * k + M.oy), f.z + (M.pz - f.z) * k + M.oz);
+  r.position.y += M.rise = to(M.rise, f.id === 'thuy' && f.act?.key === 'c' ? 0.6 : 0, 24); // đứng trên lưng cá mập
   const v = Math.hypot(f.vx, f.vz), dead = f.hp <= 0, stun = f.stun > 0;
   if (freeze > 0 && stun && !OPT.calm) { const s = Math.min(freeze, 6) * 0.014; r.position.x += Math.sin(now * 190) * s; r.position.z += Math.cos(now * 170) * s; } // người trúng đòn run bần bật lúc hình khựng
   if (M.dash && (M.dash.t += dt) > 0.36) M.dash = null;
   const busy = f.act || stun || M.g || M.dash, want = !busy && v > 1.5 ? Math.atan2(f.vx, f.vz) : f.yaw + PI; M.face ??= want; let d = want - M.face; d = Math.atan2(Math.sin(d), Math.cos(d)); M.face += d * (1 - Math.exp(-dt * (busy ? 26 : 13)));
   // bước chân theo đúng quãng đường và hướng đi so với mặt, nên đi ngang hay lùi đều ra dáng
-  M.run = to(M.run, clamp(stun || M.dash ? 0 : v / 7), M.g ? 5 : 11); if (v > 0.6) { const q = local(f, f.vx, f.vz, M.face); M.dir = M.dir.map((x, i) => to(x, q[i], 14)); } if (f.ground) M.walk += (dt * v * 2 * PI) / stride(M.run); M.lean = to(M.lean, busy ? 0 : clamp(d * 1.6, -1, 1) * 15 * M.run, 9);
-  if (f.ground && M.fall > 3) { M.land = clamp(M.fall / 13); M.flow.cut(26); } M.fall = f.ground ? 0 : Math.max(0, -f.vy); M.land *= Math.exp(-dt * 8.5); M.air = to(M.air, f.ground ? 0 : 1, f.ground ? 24 : 17); if (!f.ground) M.vy = f.vy;
+  M.run = to(M.run, clamp(stun || M.dash ? 0 : v / 7), M.g ? 5 : 11); if (v > 0.6) { const q = local(f, f.vx, f.vz, M.face); M.dir = M.dir.map((x, i) => to(x, q[i], 14)); } const foot = Math.floor(M.walk / PI); if (f.ground) M.walk += (dt * v * 2 * PI) / stride(M.run); if (M.run > 0.3 && Math.floor(M.walk / PI) !== foot) { const [vol, pan] = near(f.x, f.z); sound.play('step_' + f.id, vol * M.run, pan); } M.lean = to(M.lean, busy ? 0 : clamp(d * 1.6, -1, 1) * 15 * M.run, 9);
+  if (f.ground && M.fall > 3) { M.land = clamp(M.fall / 13); M.flow.cut(26); const [vol, pan] = near(f.x, f.z); sound.play('land', vol * (0.4 + 0.6 * M.land), pan, GAIT[f.id]); } M.fall = f.ground ? 0 : Math.max(0, -f.vy); M.land *= Math.exp(-dt * 8.5); M.air = to(M.air, f.ground ? 0 : 1, f.ground ? 24 : 17); if (!f.ground) M.vy = f.vy;
   if (M.flip && (M.flip += dt / (busy ? 0.2 : 0.44)) >= 1) M.flip = 0;
   M.hurt = to(M.hurt, stun ? 1 : 0, stun ? 30 : 12); M.jerk *= Math.exp(-dt * 9); M.down = to(M.down, dead ? 1 : 0, 7); M.tumble = to(M.tumble, stun && !f.ground ? 0.85 : 0, 10);
   let act = null; if (M.g) { const G = M.g; G.t += dt * (G.go && !f.act && v > 3 && G.t > 0.2 ? 1.7 : 1); // đã muốn chạy tiếp thì thu đòn nhanh hơn
-    if (!G.go) { act = { key: G.key, wu: clamp(G.t / G.wu), sw: 0, h: G.t }; if (!f.act) { M.g = null; M.flow.cut(16); } } else { const sw = clamp(G.t / lasts(G.key)); act = { key: G.key, wu: 1, sw: Math.max(sw, 1e-4), a: fade(G.key, sw) }; if (sw >= 1) M.g = null; } }
-  r.visible = !(f.id === 'hoa' && f.act?.key === 'c'); r.rotation.set(-1.45 * M.down, M.face, 0, 'YXZ'); if (M.down > 0.01) r.position.y += 0.15 * M.down;
+    if (!G.go) { act = { key: G.key, wu: clamp(G.t / G.wu), sw: 0, h: G.t }; if (!f.act) { M.g = null; M.flow.cut(16); } } else { const sw = clamp(G.t / lasts(G.key)); act = { key: G.key, wu: 1, sw: Math.max(sw, 1e-4), a: fade(G.key, sw) }; if (sw >= 1) M.g = null; else if (G.key === 'hoist' && !f.act && sw > 0.1 && sw < 0.62) { M.g = null; M.flow.cut(12); } } } // sao tắt giữa chừng thì hạ tay
+  r.visible = !(f.id === 'hoa' && f.act?.key === 'c'); M.pin = to(M.pin, f.force?.ride ? 0.35 + 1.1 * clamp(-f.vy / 12) : 0, 14); r.rotation.set(-Math.max(1.45 * M.down, M.pin), M.face, 0, 'YXZ'); r.position.y += 0.15 * M.down + 0.4 * M.pin * (1 - M.down); // pin: đang bị V giữ, lúc bị đập xuống thì nằm ngửa
   if (F.cloakU) { F.cloakU.uSpeed.value = to(F.cloakU.uSpeed.value, Math.min(v, 14), 9); F.cloakU.uLift.value = M.air * clamp(0.5 - M.vy / 14, 0.2, 1); F.cloakU.uSway.value = to(F.cloakU.uSway.value, clamp(-d * 1.2 - (M.dash ? M.dash.x * 0.8 : 0), -0.8, 0.8), 8); } F.breeze = M.run;
   const q = M.flip, D = M.dash, dash = D && { k: ease(D.t / 0.045) * (1 - ease((D.t - 0.2) / 0.16)), x: D.x, z: D.z };
   solve(F, M.flow.step(compose(F, { walk: M.walk, run: M.run * (1 - M.air), dir: M.dir, air: M.air, vy: M.vy, land: M.land, dash, tuck: q ? Math.sin(PI * q) ** 0.6 : 0, flip: q ? 360 * ease(q) : 0, lean: M.lean, act, hurt: M.hurt * (1 - M.down) * (0.72 + 0.28 * M.jerk), limp: Math.max(0.75 * M.down, M.tumble) }, now), dt));
@@ -84,11 +90,13 @@ function animate(M, f, back, dt, now) {
 let state = 'load', m = null, bot = null, acc = 0, freeze = 0, slow = 0, inCut = false, shake = 0, adv = 0, heat = 0, seed = 1;
 let ME = 0; const bias = new THREE.Vector3();
 // Lực va: kick là độ giật của góc nhìn, roll là nghiêng máy, charge là ghì máy lại khi gồng, hit là nhoè và khung hình nhấn
+let sec = 0, full = false; // giây đang hiện trên đồng hồ, và đã đầy nộ chưa
 let kick = 0, roll = 0, charge = 0, pull = 0, stop = 0, stopIn = 0; // stopIn: khựng sau vài nhịp, để vũ khí đã vung tới người rồi mới ghì lại
  const hit = { at: new THREE.Vector3(), blur: 0, pop: 0 };
 const jolt = (k, r = 0) => { if (OPT.calm) return; kick += k; roll += r; };
 const impact = (x, y, z, blur, pop) => { if (OPT.calm) return; hit.at.set(x, y, z); hit.blur = Math.max(hit.blur, blur); if (pop) hit.pop = 0.075; };
 function begin() {
+  sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
   ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else { net = null; m = createMatch(...ids); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
@@ -97,7 +105,7 @@ function begin() {
 }
 function aimAtFoe() { const [a, b] = m.f; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); chase.reset(a); }
 function showcase() { dress(pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); }
-function toMenu() { state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); }
+function toMenu() { sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); }
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
 function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); }
@@ -112,7 +120,7 @@ function halt() { // bảng tạm dừng, cũng là chỗ quay về khi đóng C
 }
 function resume() { setup.close(); aside = false; state = 'play'; sound.hush(false); $('panel').hidden = true; last = performance.now(); grab(); }
 function result() {
-  state = 'result'; document.exitPointerLock?.(); const [a, b] = m.f, won = m.winner === ME, row = (n, x, y, p = x, q = y) => `<tr><td${p > q ? ' class="up"' : ''}>${x}</td><th scope="row">${n}</th><td${q > p ? ' class="up"' : ''}>${y}</td></tr>`;
+  state = 'result'; document.exitPointerLock?.(); sound.play(m.winner === ME ? 'win' : 'lose'); const [a, b] = m.f, won = m.winner === ME, row = (n, x, y, p = x, q = y) => `<tr><td${p > q ? ' class="up"' : ''}>${x}</td><th scope="row">${n}</th><td${q > p ? ' class="up"' : ''}>${y}</td></tr>`;
   panel(won ? 'Bạn thắng' : 'Bạn thua', `<table><thead><tr><th scope="col" style="color:var(--me)">${KITS[a.id].name}</th><td></td><th scope="col" style="color:var(--foe)">${KITS[b.id].name}</th></tr></thead><tbody>${row('Số hiệp thắng', a.wins, b.wins)}${row('Sát thương', Math.round(a.stats.dealt), Math.round(b.stats.dealt))}${row('Combo lớn nhất, % máu', `${Math.round(a.stats.maxCombo * 100)}%`, `${Math.round(b.stats.maxCombo * 100)}%`, a.stats.maxCombo, b.stats.maxCombo)}${row('Chiêu cuối trúng', `${a.stats.ultHits}/${a.stats.ults}`, `${b.stats.ultHits}/${b.stats.ults}`, a.stats.ultHits, b.stats.ultHits)}</tbody></table>`, ['Đấu lại', room ? ready : begin], ['Đổi nhân vật', toMenu]); $('panel').dataset.won = +won; if (room) note(room.foeGo > room.game ? 'Bạn của bạn muốn đấu lại.' : '');
 }
 
@@ -126,7 +134,7 @@ function enter(code, host) {
   room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
     open() { note('Đọc mã này hoặc gửi link cho bạn của bạn, rồi chờ họ vào:'); },
     taken() { enter(newCode(), true); }, // mã trùng với phòng khác đang mở thì đổi mã
-    link() { room.linked = true; room.go = room.foeGo = room.game = 0; tell(); note(host ? 'Bạn của bạn đã vào phòng.' : 'Đã vào phòng. Chọn nhân vật rồi bấm Sẵn sàng.'); document.title = '● Có người vào phòng'; sound.play('ready', 1); lobby(); },
+    link() { room.linked = true; room.go = room.foeGo = room.game = 0; tell(); note(host ? 'Bạn của bạn đã vào phòng.' : 'Đã vào phòng. Chọn nhân vật rồi bấm Sẵn sàng.'); document.title = '● Có người vào phòng'; sound.play('up'); lobby(); },
     msg(p) {
       if (p.g !== undefined) { if (net && p.g === room.game) net.recv(p); else if (p.g > room.game && room.early.length < 600) room.early.push(p); return; }
       if (p.v !== VER) return note('Hai bên đang mở hai bản game khác nhau. Cả hai hãy tải lại trang' + (TOUCH ? '.' : ' bằng Ctrl+F5.'));
@@ -197,21 +205,23 @@ function readInput() {
 }
 
 function handle(e) {
-  fx.look(yaw); fx.on(e, m, ME); const M = e.by != null ? men[e.by] : null, id = M && m.f[e.by].id, vol = e.x === undefined ? 1 : clamp(1.15 - Math.hypot(e.x - m.f[ME].x, e.z - m.f[ME].z) / 34);
+  fx.look(yaw); fx.on(e, m, ME); const M = e.by != null ? men[e.by] : null, id = M && m.f[e.by].id, [vol, pan] = e.x === undefined ? [1, 0] : near(e.x, e.z), sfx = (name, v = vol, rate = 1) => sound.play(name, v, pan, rate);
   if (e.t === 'swing') wind(M, CHAIN[id][e.n], 0.07);
-  else if (e.t === 'slash') { swing(M, CHAIN[id][e.n]); sound.play(e.n === 3 ? 'swingBig' : 'swing', vol); if (e.by === ME) jolt(e.n === 3 ? -1.5 : -0.6, [-1, 1, -1, 0][e.n] * 0.022); }
-  else if (e.t === 'slice') sound.play('slice', vol * 0.7);
-  else if (e.t === 'cast') { const k = KITS[id][e.key]; wind(M, POSE[id + e.key][0], Math.max(0.05, (e.key === 'f' ? RULES.ult.wind : k.wind ?? 6) * DT * 0.8)); if (e.by === ME && (e.key === 'f' || (k.wind ?? 0) > 14)) charge = 1; if (id === 'ho' && e.key === 'v') sound.play('hovCast', vol); if (e.key === 'f') sound.play('ready', 1); }
-  else if (e.t === 'fire') { const K = POSE[id + e.key]; swing(M, K[(e.n ?? 0) % K.length]); sound.play(id + e.key, vol); charge = e.by === ME ? 0 : charge; if (e.by === ME) jolt({ z: -1.2, x: -0.8, c: 5, v: -2.5, f: -4 }[e.key], (e.n ? 1 : -1) * 0.02); if (id === 'ho' && e.key === 'z') shake = Math.max(shake, 0.3 * vol); }
-  else if (e.t === 'break') { M.g = null; M.flow.cut(18); }
-  else if (e.t === 'hit') { men[1 - e.by].jerk = 1; hud.hit(e, m, cam); const big = e.dmg >= 90, mid = e.dmg >= 25; sound.play(big ? 'heavy' : mid ? 'hit' : 'nick', 1); if (e.capped) sound.play('cap', 1);
+  else if (e.t === 'slash') { swing(M, CHAIN[id][e.n]); sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); if (e.by === ME) jolt(e.n === 3 ? -1.5 : -0.6, [-1, 1, -1, 0][e.n] * 0.022); }
+  else if (e.t === 'slice') sfx('slice_' + e.kind);
+  else if (e.t === 'cast') { const k = KITS[id][e.key]; wind(M, POSE[id + e.key][0], Math.max(0.05, (e.key === 'f' ? RULES.ult.wind : k.wind ?? 6) * DT * 0.8)); if (e.by === ME && (e.key === 'f' || (k.wind ?? 0) > 14)) charge = 1; if (e.key === 'f') sfx('ready_' + id, 1); else if (id === 'ho' && e.key !== 'x') sfx(e.key === 'v' ? 'hovCast' : 'suck'); }
+  else if (e.t === 'fire') { const K = POSE[id + e.key]; swing(M, K[(e.n ?? 0) % K.length]); sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); charge = e.by === ME ? 0 : charge; if (e.by === ME) jolt({ z: -1.2, x: -0.8, c: 5, v: -2.5, f: -4 }[e.key], (e.n ? 1 : -1) * 0.02); if (id === 'ho' && e.key === 'z') shake = Math.max(shake, 0.3 * vol); }
+  else if (e.t === 'break') { M.g = null; M.flow.cut(18); const f = m.f[e.by]; sound.play('break', ...near(f.x, f.z)); }
+  else if (e.t === 'hit') { men[1 - e.by].jerk = 1; hud.hit(e, m, cam); const big = e.dmg >= 90, mid = e.dmg >= 25; const mine = e.by === ME ? 1 : 0.86; sfx((big ? 'heavy_' : mid ? 'hit_' : 'nick_') + id, 1, mine); if (e.capped) sfx('cap', 1); // mình dính đòn thì tiếng trầm hơn
+   
     shake = Math.max(shake, big ? 0.95 : mid ? 0.34 : 0.12); stop = Math.max(stop, big ? 9 : e.dmg >= 40 ? 6 : mid ? 4 : 1); stopIn ||= 3; impact(e.x, e.y, e.z, big ? 0.16 : mid ? 0.03 : 0, e.dmg >= 130 && e.key !== 'f' ? 1 : 0); if (mid) jolt(big ? -6 : -2, (Math.random() - 0.5) * (big ? 0.09 : 0.03)); heat += (e.by === ME ? 1 : -1) * e.dmg; }
-  else if (e.t === 'land' || e.t === 'emerge') { if (!e.kind) swing(M, 'rise'); sound.play(e.kind ?? 'emerge', vol); shake = Math.max(shake, (e.kind === 'seal' || e.kind === 'serpent' ? 0.9 : 0.45) * vol); if (e.kind === 'seal' || e.kind === 'serpent') impact(e.x, e.y + 1, e.z, 0.09 * vol, 0); }
-  else if (e.t === 'collapse') { shake = Math.max(shake, 1.2 * vol); impact(e.x, e.y + 1, e.z, 0.14 * vol, 0); }
-  else if (e.t === 'gone' && e.kind === 'lob') sound.play('lob', vol);
-  else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sound.play(e.t, vol); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
+  else if (e.t === 'land' || e.t === 'emerge') { if (!e.kind) swing(M, 'rise'); if (e.kind !== 'nova' || m.f[1 - e.by].force?.ride) sfx(e.kind ?? 'emerge'); shake = Math.max(shake, ({ whale: 0.7, field: 0.8, seal: 1.25, slam: 1.25, burst: 1.3 }[e.kind] ?? 0.45) * vol); if (['whale', 'seal', 'slam', 'burst'].includes(e.kind)) impact(e.x, e.kind === 'burst' ? 4.5 : e.y + 1, e.z, (e.kind === 'whale' ? 0.09 : 0.13) * vol, 0); }
+  else if (e.t === 'gone' && e.kind === 'lob') sfx('lob');
+  else if (e.t === 'gone' && e.why === 'back') { sfx('catch'); if (e.by === ME) jolt(1.5); }
+  else if (e.t === 'turn') sfx('turn');
+  else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
   else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); cuts.start(men[e.by].fig, men[1 - e.by].fig); sound.CUTS[id](); }
-  else if (e.t === 'round') { slow = 1; sound.play('round'); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
+  else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
   else if (e.t === 'done') result();
 }
 function tick() {
@@ -224,18 +234,20 @@ function tick() {
     if (was === 'over' && room) net.delay = holdFor(room.ping); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
   } else { m.f.forEach((f, i) => Object.assign(men[i], { px: f.x, py: f.y, pz: f.z })); step(m, [readInput(), bot(m, 1 - ME)]); E = m.events; }
   for (const e of E) handle(e);
+  const s = Math.ceil(m.clock / TICK), r = m.f[ME].rage >= RULES.rageMax; if (s !== sec) { sec = s; if (s > 0 && s <= 10 && m.phase === 'fight') sound.play('tick', 1, 0, s <= 3 ? 1.26 : 1); } if (r && !full) sound.play('full'); full = r;
   if (inCut && m.phase !== 'cut') leaveCut();
   if (was === 'over' && m.phase === 'ready') { fx.clear(); aimAtFoe(); hud.say(`Hiệp ${m.round}`, 1.2); }
 }
 function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (state === 'play') hud.show(true); tapped.clear(); }
 
 // ---------- Máy quay ----------
-const look = new THREE.Vector3(), want = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), chase = createChase(); let blend = 1, eyeY = 0, cutAge = 9; const EYE = TOUCH ? { side: SIDE, pitch: 0.23 } : { side: 0.75, pitch: 0.16 };
+const look = new THREE.Vector3(), want = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), chase = createChase(); let blend = 1, eyeY = 0, lift = 0, cutAge = 9; const EYE = TOUCH ? { side: SIDE, pitch: 0.23 } : { side: 0.75, pitch: 0.16 };
 function follow(dt, now) {
-  const me = m.f[ME], p = me.act?.to ?? men[ME].fig.root.position; yaw = chase.step(p, m.f[1 - ME], !!(me.force || m.f[1 - ME].force), yaw, dt); if (TOUCH) yaw = track(yaw, p, men[1 - ME].fig.root.position, dt); // Độn Mực: máy quay lướt tới vũng ngay lúc lặn, trồi lên là đã thấy
+  const me = m.f[ME], p = me.act?.to ?? men[ME].fig.root.position; const e = m.f[1 - ME], R = e.force?.ride && e.force.kind !== 'whale' && e.force, still = R ? { x: R.x + R.ox, z: R.z + R.oz } : e; yaw = chase.step(p, still, !!(me.force || (e.force && !R)), yaw, dt); if (TOUCH) yaw = track(yaw, p, men[1 - ME].fig.root.position, dt); // Hóa Hạc: máy quay lướt tới vũng ngay lúc lặn, trồi lên là đã thấy
   const cp = Math.cos(pitch), fx0 = -Math.sin(yaw), fz0 = -Math.cos(yaw); eyeY += (p.y - eyeY) * (1 - Math.exp(-dt * 16));
   look.set(p.x + chase.dx - fz0 * EYE.side, eyeY + 1.65, p.z + chase.dz + fx0 * EYE.side); want.set(look.x - fx0 * cp * REACH, Math.max(0.3, look.y + Math.sin(pitch) * REACH), look.z - fz0 * cp * REACH); look.addScaledVector(D.set(fx0 * cp, -Math.sin(pitch), fz0 * cp), 9);
-  blend = Math.min(1, blend + dt / 0.45); const e = ease(blend); if (e < 1) { want.lerpVectors(camFrom, want, e); look.lerpVectors(lookFrom, look, e); }
+  const foe = m.f[1 - ME]; lift += ((foe.force?.ride ? foe.y * 0.62 : 0) - lift) * (1 - Math.exp(-dt * 9)); look.y += lift; // ngước theo địch đang bị V nhấc lên cao
+  blend = Math.min(1, blend + dt / 0.45); const q = ease(blend); if (q < 1) { want.lerpVectors(camFrom, want, q); look.lerpVectors(lookFrom, look, q); }
   shake *= Math.exp(-dt * 6.5); kick *= Math.exp(-dt * 11); roll *= Math.exp(-dt * 10); pull += ((m.f[ME].act ? charge : 0) - pull) * (1 - Math.exp(-dt * 7)); const s = OPT.calm ? 0 : shake * 0.17; cam.position.copy(want); cam.position.x += Math.sin(now * 91) * s; cam.position.y += Math.sin(now * 77 + 1) * s;
   cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(roll + Math.sin(now * 63) * s * 0.07); cam.fov = 62 + clamp(kick, -11, 9) - 5 * pull; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   // nhoè tan nhanh, khung hình nhấn chỉ giữ vài khung
@@ -263,7 +275,7 @@ function frame(ms) {
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
     if (state !== 'play') acc = 0; const back = freeze > 0 ? 0 : 1 - acc / DT;
-    if (inCut) stage.main.scene = cuts.update(Math.min(CUT.end, (m.cut.t + acc / DT) * DT), cam, post);
+    if (inCut) stage.main.scene = cuts.update(Math.min(RULES.cut[m.f[m.cut.by].id], m.cut.t + acc / DT) * DT, cam, post);
     else { men.forEach((M, i) => animate(M, m.f[i], back, freeze > 0 ? 0 : dt * pace, now)); territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
     guide?.show(state === 'play' && !inCut ? pad.guide(m.f[ME], m.f[1 - ME], yaw) : null, m.f[ME], m.zones, ME);
     fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut ? [] : fx.lenses);
@@ -281,7 +293,7 @@ function frame(ms) {
 about(); applyPad(); apply(); for (const id in FIGURES) { cast[0][id] = FIGURES[id](); scene.add(cast[0][id].root); }
 setTimeout(async () => {
   const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); await Promise.all([scene, ...cuts.scenes].map(stage.compile)); await stage.bake();
-  stage.render(); cool(); const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.3, 1.8, 2.4, 2.8]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); } cuts.end(); cuts.after(9); stage.clearPost(); }
+  stage.render(); cool(); const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); } cuts.end(); cuts.after(9); stage.clearPost(); }
   booted(); for (const id in C) C[id].root.visible = false; state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame);
 }, 60);
 

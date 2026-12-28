@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 
-// end khớp RULES.cut; out là lúc trở lại sân đấu, vụn bắn còn rơi tiếp sau cutscene tính từ mốc này
-export const CUT = { end: 3.4, flood: 1.28, under: 1.5, jaw: 2.2, slam: 2.55, out: 2.6 };
+// end khớp RULES.cut; out là lúc trở lại sân đấu, vụn bắn còn rơi tiếp sau cutscene tính từ mốc này nên end - out phải bằng nhau ở cả ba
+export const CUT = { end: 3.4, out: 2.6 };
+// Dâng Nước: near cận nạn nhân, hit sóng chạm người, under rơi xuống nước, flee đàn cá tan, jaw hàm mở, slam ngoạm
+export const FLOOD = { near: 1.22, hit: 1.58, under: 2, flee: 3.12, jaw: 3.8, slam: 4.15, out: 4.2, end: 5 };
 export const ss = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const lin = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);

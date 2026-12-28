@@ -1,6 +1,6 @@
 import { KITS, RULES, TICK } from './data.js';
 import { clampArena } from './arena.js';
-import { runAct, runShots, runZones, startSkill } from './skills.js';
+import { carry, runAct, runShots, runZones, startSkill } from './skills.js';
 
 const DT = 1 / TICK;
 const KEYS = ['z', 'x', 'c', 'v', 'f'];
@@ -39,8 +39,10 @@ export function damage(m, by, spec) {
   if (spec.stun && !armored) {
     d.stun = Math.max(d.stun, Math.round(spec.stun * RULES.stunDecay ** C.n)); C.n++; C.free = 0;
     if (d.act) { m.events.push({ t: 'break', by: 1 - by, key: d.act.key }); d.act = null; }
-    d.force = null; const p = spec.push ?? [d.vx * 0.2, 0, d.vz * 0.2];
-    d.vx = p[0]; d.vz = p[2]; if (p[1]) { d.vy = p[1]; d.ground = false; }
+    if (!d.force?.ride || spec.key === 'v') { // đang bị V kéo đi thì đòn khác không hất ra được
+      d.force = spec.force ?? null; const p = spec.push ?? [d.vx * 0.2, 0, d.vz * 0.2];
+      d.vx = p[0]; d.vz = p[2]; if (p[1]) { d.vy = p[1]; d.ground = false; }
+    }
   }
   const capped = C.dmg >= cap - 1e-6;
   if (capped && d.hp > 0) {
@@ -89,7 +91,13 @@ function control(m, i, input) {
   for (const key of [...KEYS, 'dash', 'jump', 'atk']) f.prev[key] = !!input[key];
 }
 
+// Bị V kéo đi: bám đúng đường của cá voi, rồng hay ngôi sao, tới cú kết mới thả
+function ride(f) {
+  const F = f.force, was = [f.x, f.y, f.z]; if (F.t <= 0) { f.force = null; return; } F.t--; [f.x, f.y, f.z] = carry(F, 1 - F.t / F.n); clampArena(f);
+  f.vx = (f.x - was[0]) / DT; f.vy = (f.y - was[1]) / DT; f.vz = (f.z - was[2]) / DT; f.ground = f.y <= 0; f.jumps = 1; f.stun = Math.max(f.stun, 2);
+}
 function move(f) {
+  if (f.force?.ride) return ride(f);
   if (f.force) { f.vx = f.force.vx; f.vy = f.force.vy; f.vz = f.force.vz; } else f.vy -= RULES.gravity * DT;
   f.x += f.vx * DT; f.y += f.vy * DT; f.z += f.vz * DT; clampArena(f);
   if (f.force && --f.force.t <= 0) { const v = RULES.run / Math.max(RULES.run, Math.hypot(f.vx, f.vz)); f.vx *= v; f.vz *= v; f.vy = 0; f.force = null; }
@@ -99,7 +107,7 @@ function move(f) {
 
 function separate(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = RULES.body * 2;
-  const through = (f) => f.iframes > 0 || (f.id === 'thuy' && f.act?.key === 'c'); // đang né hoặc đang Cưỡi Sóng thì đi xuyên qua nhau
+  const through = (f) => f.iframes > 0 || (f.id === 'thuy' && f.act?.key === 'c'); // đang né hoặc đang Cưỡi Cá Mập thì đi xuyên qua nhau
   if (d >= min || Math.abs(a.y - b.y) > RULES.tall || through(a) || through(b)) return;
   const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, p = (min - d) / 2;
   a.x -= nx * p; a.z -= nz * p; b.x += nx * p; b.z += nz * p; clampArena(a); clampArena(b);
@@ -137,13 +145,14 @@ export function step(m, inputs) {
 
   if (m.phase === 'ready') { keep(); if (--m.phaseT <= 0) { m.phase = 'fight'; m.events.push({ t: 'fight' }); } return; }
   if (m.phase === 'cut') {
-    keep(); if (++m.cut.t < RULES.cut) return;
+    keep(); if (++m.cut.t < RULES.cut[m.f[m.cut.by].id]) return;
     const { by } = m.cut, a = m.f[by], d = m.f[1 - by]; let dx = d.x - a.x, dz = d.z - a.z; const l = Math.hypot(dx, dz) || 1;
     m.phase = 'fight'; m.cut = null; d.iframes = d.invuln = 0;
     damage(m, by, { dmg: RULES.ult.dmg, stun: RULES.ult.stun, push: [(dx / l) * 8, 6, (dz / l) * 8], key: 'f' });
     d.invuln = Math.max(d.invuln, RULES.ult.guard); checkKo(m); return;
   }
   if (m.phase === 'over') {
+    m.zones = m.zones.filter((q) => ++q.t < q.life); // hình của chiêu dưới đất diễn nốt, không gây đòn nữa
     m.f.forEach((f) => { if (f.stun > 0) f.stun--; f.vx *= 0.9; f.vz *= 0.9; }); physics(m); keep();
     if (--m.phaseT > 0) return;
     const w = m.f.findIndex((f) => f.wins >= RULES.wins);

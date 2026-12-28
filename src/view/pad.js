@@ -58,7 +58,7 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
   return {
     // Điểm ngắm cho nhịp này
     aim(f, e, yaw) { const w = aiming; return aimer.at(f, e, w?.hold && w.v ? { key: w.k, plan: plan(f, w.s, w.v, yaw) } : null); },
-    // Vùng cần vẽ trên sân lúc đang giữ nút. Xoáy Nước đã có vòng riêng nên không vẽ thêm
+    // Vùng cần vẽ trên sân lúc đang giữ nút. Vòi Bạch Tuộc đã có vòng riêng nên không vẽ thêm
     guide(f, e, yaw) {
       const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const d = Math.hypot(e.x - f.x, e.z - f.z) || 1, near = w.s.kind === 'spot' || w.s.kind === 'pool';
       return { s: w.s, q: w.v ? plan(f, w.s, w.v, yaw) : near ? { spot: true, x: e.x, z: e.z } : { dx: (e.x - f.x) / d, dz: (e.z - f.z) / d, len: w.s.kind === 'hop' ? Math.min(w.s.len, d + 2) : 0 }, out: w.out };

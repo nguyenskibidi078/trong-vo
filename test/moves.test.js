@@ -11,7 +11,7 @@ function look(F, P) {
   const hand = at(F.hold), left = at(F.eL, 0, -F.size.fore - 0.06, 0), axis = at(F.hold, 0, 1, 0).sub(hand).normalize(), want = V().set(P.gx, P.gy, P.gz).add(F.hips.position).applyQuaternion(F.body.quaternion).add(hip);
   return { hand, left, tip: at(F.hold, 0, F.name === 'ho' ? -1.86 : F.name === 'thuy' ? -1.62 : -2, 0), slip: hand.distanceTo(want), off: V().copy(left).sub(hand).cross(axis).length(), soles: [F.fL, F.fR].map((f) => Math.min(at(f, 0, -0.045, 0.175).y, at(f, 0, -0.045, -0.075).y)), feet: [F.fL, F.fR].map((f) => at(f)) };
 }
-const OWN = { thuy: ['stir', 'surf', 'plunge', 'heave'], hoa: ['inkR', 'inkL', 'flick', 'rise', 'sink', 'stamp', 'stroke'], ho: ['cleave', 'grasp', 'iai', 'burst', 'push'] };
+const OWN = { thuy: ['stir', 'surf', 'plunge', 'heave'], hoa: ['inkR', 'inkL', 'flick', 'rise', 'sink', 'stamp', 'stroke'], ho: ['cleave', 'reap', 'grasp', 'iai', 'hoist', 'push'] };
 const clipsOf = (id) => CLIP_NAMES.filter((k) => !Object.entries(OWN).some(([who, list]) => who !== id && list.includes(k)));
 
 test('mọi đòn: tay với tới vũ khí, hai tay nắm đúng cán, chân đứng trên mặt đất', () => {

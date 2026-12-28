@@ -1,14 +1,15 @@
 import { KITS, RULES, TICK } from './sim/data.js';
 import { idle } from './sim/match.js';
+import { carry } from './sim/skills.js';
 
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu.
 // Mốc đo bằng người giả lập trong test/level.test.js: người mới thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa; người quen tay thắng khoảng 40% ở Khó.
 // Mục theo nhân vật ghi đè số chung, để ba đối thủ khó ngang nhau ở mọi mức (Họa Sư hồi chiêu lâu nên cần né khá hơn).
 export const LEVELS = {
-  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, hoa: { dodge: 0.27, think: 84, combo: 2 }, ho: { dodge: 0.3, think: 77 } },
-  vua: { delay: 32, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 60, hoa: { dodge: 0.27, think: 54, combo: 2 }, ho: { dodge: 0.3, think: 42 } },
-  kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, hoa: { dodge: 0.52, think: 24 }, ho: { dodge: 0.52, think: 16 } },
+  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66 }, hoa: { dodge: 0.32, think: 70 }, ho: { dodge: 0.2, think: 64 } },
+  vua: { delay: 32, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 60, thuy: { think: 47 }, hoa: { dodge: 0.32, think: 52 }, ho: { dodge: 0.2, think: 46 } },
+  kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, hoa: { dodge: 0.52, think: 24 }, ho: { dodge: 0.48, think: 18 } },
   cuc: { delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12 },
 };
 
@@ -23,9 +24,9 @@ export function createBot(level, seed) {
   reset();
 
   const snap = (m, i) => {
-    const e = m.f[1 - i];
+    const e = m.f[1 - i], R = e.force?.ride && e.force, to = R && carry(R, 1); if (R?.kind === 'nova') for (const [k, c] of [[0, R.x], [2, R.z]]) to[k] += (to[k] - c) * 2.2; // R: địch đang bị V của mình giữ, nhắm sẵn vào chỗ sẽ rơi; sao nổ còn hất ra thêm hơn bốn mét
     return {
-      x: e.x, y: e.y, z: e.z, vx: e.vx, vz: e.vz, stun: e.stun, ground: e.ground, invuln: e.invuln, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat },
+      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + KITS[m.f[i].id].v.stun * RULES.stunDecay, up: R.t } : { x: e.x, y: e.y, z: e.z, vx: e.vx, vz: e.vz, stun: e.stun, up: 0 }), ground: e.ground, invuln: e.invuln, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat },
       shots: m.shots.filter((s) => s.by !== i).map((s) => ({ ...s })), zones: m.zones.filter((q) => q.by !== i).map((q) => ({ ...q })),
     };
   };
@@ -39,11 +40,11 @@ export function createBot(level, seed) {
       if (s.kind === 'lob') continue;
       const x = s.x + s.vx * late, z = s.z + s.vz * late, v = Math.hypot(s.vx, s.vz) || 1, ux = s.vx / v, uz = s.vz / v, dx = me.x - x, dz = me.z - z, along = dx * ux + dz * uz, lat = dx * -uz + dz * ux, t = along / v;
       if (t < -0.05 || t > 0.9) continue;
-      if (s.kind === 'wave') { if (Math.abs(lat) < s.r + 0.6 && me.y < 1) add(s.id, { t, jump: true }); } else if (Math.abs(lat) < s.r + 0.95) { const k = lat >= 0 ? 1 : -1; add(s.id, { t, dx: -uz * k, dz: ux * k }); }
+      if (s.kind === 'wave') { if (Math.abs(lat) < s.r + 0.6 && me.y < 1) add(s.id, { t, jump: true }); } else if (Math.abs(lat) < s.r + 0.95) { const k = lat >= 0 ? 1 : -1; add(s.back ? `b${s.id}` : s.id, { t, dx: -uz * k, dz: ux * k }); }
     }
     for (const q of o.zones) {
       const dx = me.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz) || 1, need = q.r + 0.6 - l; if (need <= 0) continue;
-      if (q.kind === 'serpent' || q.kind === 'seal') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); }
+      if (q.kind === 'whale' || q.kind === 'dragon') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); }
       else if (q.kind === 'whirl') add(q.id, { t: 0.15, dx: dx / l, dz: dz / l, walk: false });
       else if (q.kind === 'field') add(q.id, { t: 0.6, dx: dx / l, dz: dz / l, walk: true });
     }
@@ -77,7 +78,7 @@ export function createBot(level, seed) {
       const caught = mine('field', foe.x, foe.z, k.x.r);
       if (up('z') && d < 24) S.z = st > 0 ? 1.8 : 1.2;
       if (up('x') && d < 17) S.x = 1.35;
-      if (up('c')) S.c = d > 3 && d < 11 ? (caught || st > 0.2 ? 2.2 : up('v') ? 1.25 : 0.9) : 0; // vừa là đòn chém xuyên, vừa để áp sát mà nổ Sập Lõi
+      if (up('c')) S.c = d > 3 && d < 11 ? (caught || st > 0.2 ? 2.2 : up('v') ? 1.25 : 0.9) : 0; // vừa là đòn chém xuyên, vừa để áp sát mà tung Siêu Tân Tinh
       if (up('v') && d < 7) S.v = st > 0.6 ? 4 : caught && d < 6 ? 2.4 : d < 5 ? 1.1 : 0;
       if (up('f') && d < 20) S.f = st > 0.4 && d < 9 ? 5 : caught && d < 7 ? 2.6 : d < 4 ? 0.8 : 0;
     }
@@ -110,7 +111,7 @@ export function createBot(level, seed) {
     // Đi lại: giữ khoảng cách hợp nhân vật, chạy vòng, tránh rìa
     if (--turnT <= 0) { turn = -turn; turnT = 35 + rnd() * 80; }
     const ready = (k) => me.cd[k] <= 0;
-    // Thủy Tinh đứng ngoài tầm Sập Lõi, Hố Đen chờ Sập Lõi ở rìa tầm nổ, Họa Sư đứng giữa tầm Nét Phẩy để địch khó lùi ra kịp
+    // Thủy Tinh đứng ngoài tầm Siêu Tân Tinh, Hố Đen chờ ở rìa tầm hút của nó, Họa Sư đứng giữa tầm Song Hổ để địch khó lùi ra kịp
     let pref = me.id === 'thuy' ? 12.4 : me.id === 'hoa' ? (ready('z') || ready('c') ? 6 : 12) : ready('v') ? 7.3 : 10;
     if (st > 0.15) pref = 2.6;
     const pull = Math.max(-1, Math.min(1, (d - pref) * 0.3)), strafe = st > 0.15 ? 0.1 : 0.85;
@@ -135,7 +136,7 @@ export function createBot(level, seed) {
       const combo = st > 0 && chain < L.combo;
       if (wait <= 0 || combo) {
         const S = options(me, d, st, foe, m, i); let best = 0.8;
-        for (const k in S) { const v = S[k] * (0.8 + rnd() * 0.4); if (v > best) { best = v; key = k; } }
+        for (const k in S) if (o.up * DT - late <= lead(me.id, k, d)) { const v = S[k] * (0.8 + rnd() * 0.4); if (v > best) { best = v; key = k; } }
         if (key) {
           chain = st > 0 ? chain + 1 : 1; const e = L.miss * (0.35 + d / 14), a = rnd() * 6.283, q = Math.sqrt(rnd()) * e; err = [Math.cos(a) * q, Math.sin(a) * q]; guess = 0.7 + rnd() * 0.4;
           wait = key === 'atk' ? 2 : L.think + rnd() * L.think; holdX = st > 0.2 ? 0 : rnd() * 40;

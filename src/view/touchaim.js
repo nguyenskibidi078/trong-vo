@@ -45,7 +45,7 @@ export function createAimer() {
   return {
     reset() { lock = {}; last = was = null; wait = 0; },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
-    // live: đang giữ nút mà chiêu đã bắt đầu (Xoáy Nước), thì ngắm theo ngón tay ngay lúc này
+    // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc), thì ngắm theo ngón tay ngay lúc này
     at(f, e, live = null) {
       const now = f.act && f.act.key !== 'atk' ? f.act.key : null; if (was && was !== now) { delete lock[was]; if (last === was) wait = 0; } was = now;
       const key = now ?? (wait > 0 ? last : null); if (wait > 0 && --wait === 0 && last !== now) delete lock[last];
