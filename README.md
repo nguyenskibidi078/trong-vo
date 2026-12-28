@@ -11,3 +11,7 @@ Chơi ngay: https://nguyenskibidi078.github.io/trong-vo/ (máy tính hoặc đi�
 - **Cài đặt:** chỉnh độ nét, số hình mỗi giây, cảnh vật, hạt, khử răng cưa, quầng sáng. Điện thoại dời và đổi cỡ được từng nút, máy tính đổi được phím.
 
 Chạy trên máy: `npm install`, `npm start`, rồi mở http://localhost:5320. Kiểm thử: `npm test`. Bản trên mạng được `npm run build` gói lại vào `_site` cho nhẹ, đẩy lên `main` là GitHub tự làm.
+
+## Máy chủ trung chuyển
+
+Hai người chơi nối thẳng với nhau. Mạng 4G và 5G thường chặn kiểu nối đó, khi ấy gói tin đi vòng qua Metered TURN. Tài khoản trung chuyển nằm ở `src/net/relay.js`, loại này được phép công khai. Secret Key ở trang Developers của Metered thì không bao giờ được đưa vào mã.

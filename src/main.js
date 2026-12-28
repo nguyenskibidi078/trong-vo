@@ -25,7 +25,7 @@ import { shell } from './view/shell.js';
 import { LORE } from './view/lore.js';
 import { NEED, quest, share } from './view/quest.js';
 import { VER, createRoll, holdFor } from './net/roll.js';
-import { findCode, load, newCode, openRoom } from './net/room.js';
+import { findCode, linkTo, load, newCode, openRoom } from './net/room.js';
 
 const $ = (id) => document.getElementById(id), DT = 1 / TICK, PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -159,7 +159,7 @@ const tell = () => room.send({ v: VER, id: pick.me, go: room.go });
 function lobby() { const on = !!room; for (const id of ['level', 'online']) $(id).hidden = on; $('cfoe').disabled = on; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('cme').disabled); }
 function enter(code, host) {
   room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
-    open() { note('Đọc mã này hoặc gửi link cho bạn của bạn, rồi chờ họ vào:'); },
+    open() { note('Gửi link hoặc đọc mã này, rồi giữ game mở để chờ bạn của bạn:'); },
     taken() { enter(newCode(), true); }, // mã trùng với phòng khác đang mở thì đổi mã
     link() { room.linked = true; room.go = room.foeGo = room.game = 0; tell(); note(host ? 'Bạn của bạn đã vào phòng.' : 'Đã vào phòng. Chọn nhân vật rồi bấm Sẵn sàng.'); document.title = '● Có người vào phòng'; sound.play('up'); lobby(); },
     msg(p) {
@@ -167,7 +167,7 @@ function enter(code, host) {
       if (p.v !== VER) return note('Hai bên đang mở hai bản game khác nhau. Cả hai hãy tải lại trang' + (TOUCH ? '.' : ' bằng Ctrl+F5.'));
       if (Object.hasOwn(KITS, p.id) && p.id !== pick.foe) setFoe(p.id); room.foeGo = p.go | 0; if (room.foeGo > room.game && room.go === room.game) note('Bạn của bạn đã sẵn sàng.'); both();
     },
-    back() { tell(); }, slow() { note('Mạng yếu, đang thử lại…'); },
+    back() { tell(); }, wait() { note('Chưa thấy phòng, đang thử lại. Nhắc bạn của bạn mở lại game, hoặc rời phòng để nhập lại mã.'); }, slow() { note('Mạng yếu, đang thử lại…'); },
     gone(lost) { room.linked = false; room.go = room.foeGo = room.game = 0; room.early = []; const live = m && state !== 'menu', t = lost ? 'Mất kết nối với bạn của bạn.' : 'Bạn của bạn đã rời phòng.'; if (!host) return leave(t, live, code); if (live) stopMatch(t, ['Về phòng chờ', toMenu]); lobby(); note(live ? 'Link cũ vẫn dùng được, họ mở lại là vào.' : `${t} Link vẫn dùng được:`); },
     fail(t) { leave(t, m && state !== 'menu', code); },
   }), { linked: false, go: 0, foeGo: 0, game: 0, early: [] }); // go và foeGo: số thứ tự trận mà mỗi bên đã bấm sẵn sàng
@@ -182,7 +182,7 @@ $('invite').onclick = () => { sound.wake(); enter(newCode(), true); }; $('leave'
 function join() { sound.wake(); const c = findCode($('code').value); if (c) return enter(c, false); $('room').hidden = false; $('share').hidden = true; note('Mã phòng gồm 6 chữ số, ví dụ 472 918.'); $('code').focus(); }
 $('join').onclick = join;
 const COPY = TOUCH && navigator.share ? 'Gửi link' : 'Chép link'; $('copy').textContent = COPY;
-$('copy').onclick = async () => { const link = `${location.href.split('#')[0]}#phong=${room.code}`; if (COPY === 'Gửi link') return navigator.share({ title: 'Trống Vỡ', text: `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
+$('copy').onclick = async () => { const link = linkTo(room.code, location); if (COPY === 'Gửi link') return navigator.share({ title: 'Trống Vỡ', text: `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
 const invited = () => { const c = findCode(location.hash); if (c && state === 'menu') enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => room?.close());
 $('info').onclick = $('peek').onclick = () => { const id = slot ? cur : pick.me, k = KITS[id]; panel(k.name, `<p>${ABOUT[id][0]}</p>${stat(k)}${moves(id, hint)}${k.ride ? `<h2>${ABOUT[id + '+'][0]}</h2>${moves(id + '+', hint)}` : ''}<h2>Cách bấm</h2>${KEYS()}`, ['Đóng', () => { $('panel').hidden = true; }]); $('panel').firstChild.scrollTop = 0; };
 

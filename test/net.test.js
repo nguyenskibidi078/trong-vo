@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createBot } from '../src/bot.js';
 import { createMatch } from '../src/sim/match.js';
 import { MAX, createRoll, decode, encode, holdFor } from '../src/net/roll.js';
-import { findCode, newCode, openRoom } from '../src/net/room.js';
+import { ICE } from '../src/net/relay.js';
+import { findCode, linkTo, newCode, openRoom } from '../src/net/room.js';
 import { EventEmitter } from 'node:events';
 
 const rng = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 2 ** 32;
@@ -68,10 +69,10 @@ function fakeNet(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); const names = new Map(), wire = { up: true }; let id = 0;
   class Conn extends EventEmitter { open = false; peerConnection = { createDataChannel: () => ({ readyState: 'connecting' }) }; send(d) { if (wire.up && !this.dead) setTimeout(() => this.other.emit('data', structuredClone(d)), 20); } close(quiet) { if (!this.open) return; this.open = false; this.emit('close'); if (wire.up && !quiet) setTimeout(() => this.other.close(true), 20); } }
   class Peer extends EventEmitter { constructor(name = `khach${++id}`) { super(); this.id = name; this.all = []; setTimeout(() => { names.set(name, this); this.open = true; this.emit('open'); }, 10); }
-    connect(to, o) { const a = new Conn(), b = new Conn(); a.other = b; b.other = a; a.peer = to; b.peer = this.id; b.metadata = o.metadata; const host = names.get(to); this.all.push(a); if (wire.up) setTimeout(() => { host.all.push(b); host.emit('connection', b); a.open = b.open = true; b.emit('open'); a.emit('open'); }, 50); return a; }
-    disconnect() {} cut() { for (const c of this.all) if (c.open) c.dead = true; } destroy() { this.destroyed = true; this.all.forEach((c) => c.close()); } }
+    connect(to, o) { const a = new Conn(), b = new Conn(); a.other = b; b.other = a; a.peer = to; b.peer = this.id; b.metadata = o.metadata; const host = names.get(to); this.all.push(a); if (!host) setTimeout(() => this.emit('error', { type: 'peer-unavailable' }), 5000); else if (wire.nat) a.peerConnection.remoteDescription = {}; else if (wire.up) setTimeout(() => { host.all.push(b); host.emit('connection', b); a.open = b.open = true; b.emit('open'); a.emit('open'); }, 50); return a; }
+    disconnect() {} cut() { for (const c of this.all) if (c.open) c.dead = true; } destroy() { this.destroyed = true; names.delete(this.id); this.all.forEach((c) => c.close()); } }
   globalThis.Peer = Peer; globalThis.document = { createElement: () => ({}), head: { append: (s) => s.onload() } }; t.after(() => { delete globalThis.Peer; delete globalThis.document; });
-  const run = async (ms) => { for (let i = 0; i < ms; i += 10) { t.mock.timers.tick(10); await null; } }, side = (code, host) => { const log = [], on = Object.fromEntries(['open', 'taken', 'link', 'back', 'msg', 'gone', 'slow', 'fail'].map((k) => [k, (v) => log.push(k === 'msg' ? v : k === 'gone' && v ? 'gone vì mất mạng' : k)])); return { log, room: openRoom(code, host, on) }; }, cut = () => { wire.up = false; names.forEach((p) => p.cut()); };
+  const run = async (ms) => { for (let i = 0; i < ms; i += 10) { t.mock.timers.tick(10); await null; } }, side = (code, host) => { const log = [], on = Object.fromEntries(['open', 'taken', 'link', 'back', 'msg', 'gone', 'slow', 'wait', 'fail'].map((k) => [k, (v) => log.push(k === 'msg' ? v : k === 'gone' && v ? 'gone vì mất mạng' : k)])); return { log, room: openRoom(code, host, on) }; }, cut = () => { wire.up = false; names.forEach((p) => p.cut()); };
   return { wire, run, side, cut };
 }
 test('rớt mạng giữa chừng thì tự nối lại, không ai bị coi là rời phòng', async (t) => {
@@ -81,6 +82,18 @@ test('rớt mạng giữa chừng thì tự nối lại, không ai bị coi là 
   H.room.send({ x: 1 }); G.room.send({ x: 2 }); await run(100); assert.deepEqual([H.log.at(-1), G.log.at(-1)], [{ x: 2 }, { x: 1 }]);
   const third = side('123456', false); await run(300); assert.equal(third.log.at(-1), 'fail', 'người thứ ba không chen vào được'); assert.equal(H.log.length, 4);
   G.room.close(); await run(200); assert.equal(H.log.at(-1), 'gone', 'đóng trang thì báo ngay'); const again = side('123456', false); await run(300); assert.deepEqual([again.log, H.log.at(-1)], [['link'], 'link']); H.room.close(); again.room.close();
+});
+test('chủ phòng đang mở Zalo gửi link nên game bị ngủ: khách đợi, chủ quay lại là vào', async (t) => {
+  const { run, side } = fakeNet(t), G = side('246810', false); await run(20000); assert.ok(!G.log.includes('fail'), String(G.log)); assert.equal(G.log[0], 'wait');
+  const H = side('246810', true); await run(9000); assert.deepEqual([G.log.at(-1), H.log.at(-1)], ['link', 'link']); await run(90000); assert.deepEqual([G.log.at(-1), H.log.at(-1)], ['link', 'link'], 'vào rồi thì đồng hồ chờ phải tắt'); G.room.close(); H.room.close();
+});
+test('mã sai thì cuối cùng cũng báo, không chờ mãi', async (t) => { const { run, side } = fakeNet(t), G = side('111111', false); await run(90000); assert.equal(G.log.at(-1), 'fail'); assert.equal(G.log.filter((x) => x === 'fail').length, 1); });
+test('chủ phòng có trả lời mà mạng chặn nối thẳng thì báo sau nửa phút, không bảo là thiếu phòng', async (t) => { const { wire, run, side } = fakeNet(t), H = side('222222', true); await run(100); wire.nat = true; const G = side('222222', false); await run(28000); assert.deepEqual(G.log, []); await run(4000); assert.deepEqual(G.log, ['fail']); H.room.close(); });
+test('danh sách máy chủ nối mạng đúng dạng, thiếu tài khoản là trình duyệt báo lỗi và hỏng cả phòng', () => {
+  for (const s of ICE) for (const u of s.urls) { assert.match(u, /^(stun|turns?):[\w.-]+:\d+(\?transport=(udp|tcp))?$/); if (u.startsWith('turn')) assert.ok(s.username && s.credential, u); } assert.ok(ICE.some((s) => s.urls.some((u) => u.startsWith('turns:'))), 'mạng chỉ mở cổng web thì phải có đường TLS');
+});
+test('link mời chép từ máy đang làm game vẫn trỏ về bản công khai', () => {
+  assert.equal(linkTo('472918', new URL('http://localhost:5321/?mo#x')), 'https://nguyenskibidi078.github.io/trong-vo/#phong=472918'); assert.equal(linkTo('472918', new URL('https://a.b/trong-vo/?fbclid=1#phong=1')), 'https://a.b/trong-vo/#phong=472918'); assert.equal(findCode(linkTo('472918', new URL('http://127.0.0.1:5321/'))), '472918');
 });
 test('mất mạng quá 20 giây thì thôi chờ, phòng của chủ vẫn mở', async (t) => {
   const { wire, run, side } = fakeNet(t), H = side('654321', true); await run(100); const G = side('654321', false); await run(300); wire.up = false; await run(24000); assert.deepEqual([H.log.at(-1), G.log.at(-1)], ['gone vì mất mạng', 'gone vì mất mạng']); G.room.close();
