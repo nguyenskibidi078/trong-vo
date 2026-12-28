@@ -2,9 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touch');</script>
 <title>Trống Vỡ</title>
 <link rel="stylesheet" href="./src/view/style.css">
+<link rel="stylesheet" href="./src/view/mobile.css">
 <script type="importmap">
 { "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
 </script>
@@ -28,7 +30,7 @@
 <form id="menu">
   <div class="left">
     <h1>Trống Vỡ</h1>
-    <p class="note" id="touch" hidden>Game cần máy tính có bàn phím và chuột. Hãy mở link này trên máy tính.</p>
+    <button type="button" id="info">Xem chiêu</button>
     <fieldset id="mine"><legend>Bạn</legend><div class="row" data-pick="me"></div></fieldset>
     <fieldset id="foe"><legend>Đối thủ</legend><div class="row" data-pick="foe"></div></fieldset>
     <fieldset id="level"><legend>Độ khó</legend><div class="row" data-pick="level"></div></fieldset>

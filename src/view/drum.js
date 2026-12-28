@@ -102,8 +102,8 @@ const VERT = /* glsl */`
 varying vec3 vW,vN; varying vec2 vP;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vP=position.xz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
-export function buildDrum(renderer, scene, mirror) {
-  const tex = new THREE.CanvasTexture(drawPattern(4096));
+export function buildDrum(renderer, scene, mirror, detail = 4096) {
+  const tex = new THREE.CanvasTexture(drawPattern(detail));
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const uPat = { value: tex };

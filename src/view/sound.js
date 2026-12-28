@@ -12,6 +12,7 @@ export function wake() {
 }
 let muted = false;
 export const toggle = () => { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.8; return muted; };
+export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 const env = (t, pts) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); pts.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, t + dt)); g.connect(out); return g; };
 function tone(t, f0, f1, dur, vol, type = 'sine') { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(env(t, [[0.005, vol], [dur, 0.0001]])); o.start(t); o.stop(t + dur + 0.05); }

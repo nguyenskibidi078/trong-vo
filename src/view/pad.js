@@ -1,0 +1,69 @@
+import { KITS, RULES } from '../sim/data.js';
+import { icon } from './icons.js';
+import { SHAPES, createAimer, drag, nearest, plan, stick } from './touchaim.js';
+
+// Nút bấm và cần gạt trên điện thoại. Chỉ giả làm phím và chuột, nên trận đấu và phần online không phân biệt được với bàn phím
+const CODE = { q: 'KeyQ', jump: 'Space', z: 'KeyZ', x: 'KeyX', c: 'KeyC', v: 'KeyV', f: 'KeyF' }, WASD = ['KeyW', 'KeyS', 'KeyA', 'KeyD'], HOLD = 130; // ms giữ nút thì mới hiện vùng ngắm, để chạm nhanh khỏi nháy
+const el = (tag, id, html = '') => Object.assign(document.createElement(tag), { id, innerHTML: html });
+
+// view(): { f: mình, e: địch, yaw, zones } hoặc null khi chưa có trận
+export function createPad({ keys, tapped, mouse, view, pause, quit }) {
+  const root = document.documentElement, hud = document.getElementById('hud'), skills = document.getElementById('skills'), aimer = createAimer();
+  const layer = el('div', 'pad'), base = el('div', 'stick', '<i></i>'), wheel = el('div', 'wheel', '<i></i><span></span>'), off = el('div', 'cancel', 'Hủy'), stop = el('button', 'stop', icon('', 'pause')), turn = el('div', 'turn', '<div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="6" width="16" height="28" rx="3"/><path d="M8 34a18 18 0 0 0 26 8M34 42l-6 1M34 42l-1-6"/></svg><h2>Xoay ngang điện thoại để đấu</h2><p>Nếu màn hình không tự xoay, hãy tắt khóa xoay của máy.</p><button type="button">Thoát trận</button></div>');
+  stop.type = 'button'; stop.setAttribute('aria-label', 'Tạm dừng'); stop.onclick = pause; turn.querySelector('button').onclick = quit; base.hidden = false; wheel.hidden = off.hidden = true;
+  hud.before(layer); hud.append(base, wheel, off, stop); hud.after(turn);
+  const on = new Map(); let u = 1, aiming = null, shown = null; // on: mỗi ngón đang chạm làm việc gì, u: px cho một đơn vị trên bản vẽ cao 390
+  const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
+  const ready = (f, k) => (k === 'f' ? f.rage >= RULES.rageMax : f.cd[k] <= RULES.buffer), light = (k, v) => { const b = skills.querySelector(`[data-k="${k}"]`); if (b) v ? b.setAttribute('data-on', v) : b.removeAttribute('data-on'); };
+  const steer = (a, b) => [a > 0, a < 0, b < 0, b > 0].forEach((v, i) => (v ? keys.add(WASD[i]) : keys.delete(WASD[i])));
+
+  function home() { base.classList.remove('on'); base.style.transform = ''; base.firstChild.style.transform = ''; steer(0, 0); }
+  function lay(w) { // vòng ngắm quanh nút đang giữ
+    const show = !!w?.v; wheel.hidden = !show; off.hidden = !show || w.hold; if (!show) return;
+    wheel.style.transform = `translate(${w.at.x}px, ${w.at.y}px)`; wheel.firstChild.style.transform = `translate(${w.v.x * 70 * u}px, ${w.v.y * 70 * u}px)`; wheel.className = off.className = w.out ? 'out' : '';
+  }
+  function end(w) { if (aiming === w) { aiming = null; lay(null); } light(w.k, ''); }
+  function give(w) { if (w.hold) keys.delete(CODE[w.k]); w.dead = true; end(w); } // bỏ, không tung chiêu
+
+  function press(k, e, V) {
+    const w = { k, x: e.clientX, y: e.clientY, v: null, out: false, t: performance.now() }; on.set(e.pointerId, w); light(k, '1');
+    if (k === 'atk') { mouse(true); tapped.add('mouse'); return; }
+    if (k === 'q' || k === 'jump') { tapped.add(CODE[k]); return; }
+    w.s = SHAPES[V.f.id][k]; w.hold = !!w.s.hold;
+    if (w.s.kind === 'self') { aimer.cast(k); tapped.add(CODE[k]); return; }
+    if (aiming) give(aiming); aiming = w; w.ok = ready(V.f, k); w.at = box(skills.querySelector(`[data-k="${k}"]`)); wheel.lastChild.textContent = KITS[V.f.id][k].name;
+    if (w.hold) { aimer.cast(k); keys.add(CODE[k]); tapped.add(CODE[k]); }
+  }
+  layer.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); const V = view(); if (!V || on.has(e.pointerId) || (e.pointerType === 'mouse' && e.button)) return; u = base.offsetWidth / 112 || u;
+    const k = hud.hidden ? null : nearest([...skills.children].map((n) => ({ k: n.dataset.k, ...box(n) })), e.clientX, e.clientY); if (k) return press(k, e, V);
+    if (e.clientX > innerWidth * 0.46 || [...on.values()].some((w) => w.stick)) return;
+    const R = 62 * u, x = Math.max(R, e.clientX), y = Math.min(innerHeight - R, e.clientY); base.style.transform = ''; const h = box(base); on.set(e.pointerId, { stick: true, x, y });
+    if (h.r) base.style.transform = `translate(${x - h.x}px, ${y - h.y}px)`; base.classList.add('on'); push(on.get(e.pointerId), e);
+  });
+  function push(w, e) { const dx = e.clientX - w.x, dy = e.clientY - w.y, l = Math.hypot(dx, dy), k = Math.min(1, (46 * u) / (l || 1)); base.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; steer(...stick(dx, dy, 12 * u)); }
+  addEventListener('pointermove', (e) => {
+    const w = on.get(e.pointerId); if (!w) return; if (w.stick) return push(w, e); if (!w.s || w.dead || w !== aiming) return;
+    w.v = drag(e.clientX - w.x, e.clientY - w.y, 14 * u, 70 * u) ?? (w.v && { x: (e.clientX - w.x) / (70 * u), y: (e.clientY - w.y) / (70 * u) }); // đã kéo ra rồi thì kéo về gần vẫn là đang tự ngắm
+    lay(w); if (!w.hold) { const c = box(off); w.out = Math.hypot(e.clientX - c.x, e.clientY - c.y) < c.r * 1.25; lay(w); }
+  });
+  const up = (e) => {
+    const w = on.get(e.pointerId); if (!w) return; on.delete(e.pointerId); if (w.stick) return home(); if (w.k === 'atk') mouse(false); if (w.dead || w !== aiming) return light(w.k, '');
+    const V = view(); if (e.type === 'pointercancel' || w.out || !V) return give(w);
+    aimer.cast(w.k, w.v && plan(V.f, w.s, w.v, V.yaw)); if (w.hold) keys.delete(CODE[w.k]); else tapped.add(CODE[w.k]); end(w);
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+  return {
+    // Điểm ngắm cho nhịp này
+    aim(f, e, yaw) { const w = aiming; return aimer.at(f, e, w?.hold && w.v ? { key: w.k, plan: plan(f, w.s, w.v, yaw) } : null); },
+    // Vùng cần vẽ trên sân lúc đang giữ nút. Xoáy Nước đã có vòng riêng nên không vẽ thêm
+    guide(f, e, yaw) {
+      const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const d = Math.hypot(e.x - f.x, e.z - f.z) || 1, near = w.s.kind === 'spot' || w.s.kind === 'pool';
+      return { s: w.s, q: w.v ? plan(f, w.s, w.v, yaw) : near ? { spot: true, x: e.x, z: e.z } : { dx: (e.x - f.x) / d, dz: (e.z - f.z) / d, len: w.s.kind === 'hop' ? Math.min(w.s.len, d + 2) : 0 }, out: w.out };
+    },
+    drop() { if (aiming) give(aiming); }, // vào cảnh chiêu cuối: bỏ chiêu đang ngắm, ngón ở cần gạt vẫn giữ nguyên
+    reset() { this.drop(); for (const w of on.values()) if (w.k) light(w.k, ''); on.clear(); home(); mouse(false); aimer.reset(); },
+    live(v) { if (v !== shown) { shown = v; root.classList.toggle('playing', v); if (!v) this.reset(); } },
+  };
+}

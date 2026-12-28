@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { KITS, RULES, TICK } from '../sim/data.js';
+import { TOUCH } from './device.js';
+import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new THREE.Vector3();
 export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)' };
@@ -18,7 +20,7 @@ export function buildHud() {
     begin(m, i) {
       me = i;
       [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; });
-      const K = KITS[m.f[i].id]; $('skills').innerHTML = [['q', 'Né'], ...'zxcvf'.split('').map((k) => [k, K[k].name])].map(([k, n]) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${k.toUpperCase()}</b>${n}</div>`).join('');
+      const K = KITS[m.f[i].id]; $('skills').innerHTML = TOUCH ? ['atk', 'jump', 'q', ...'zxcvf'].map((k) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${icon(m.f[i].id, k)}</b></div>`).join('') : [['q', 'Né'], ...'zxcvf'.split('').map((k) => [k, K[k].name])].map(([k, n]) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${k.toUpperCase()}</b>${n}</div>`).join('');
       slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]])); $('nums').textContent = ''; $('combo').className = '';
     },
     say(t, sec = 1.1) { text($('say'), t); $('say').className = 'on'; sayT = sec; },

@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { NOISE, U } from './glsl.js';
 import { buildDrum } from './drum.js';
 import { buildSky } from './sky.js';
+import { TOUCH } from './device.js';
 
 const FINAL = NOISE + /* glsl */`
 uniform sampler2D tDiffuse,uPage; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
@@ -58,19 +59,20 @@ void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
   float bar=uBars*.105; if(vT.y<bar||vT.y>1.-bar) c=vec3(0.);
   gl_FragColor=vec4(c,1.); }`;
 
+const TOP = TOUCH ? 1.25 : 1.5, AA = TOUCH ? 2 : 4; // điện thoại vẽ thưa hơn, màn hình nhỏ nên khó nhận ra
 export function buildStage() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000); document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1000);
-  buildSky(scene); buildDrum(renderer, scene, [1024, 576]);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  buildSky(scene); TOUCH ? buildDrum(renderer, scene, [512, 288], 2048) : buildDrum(renderer, scene, [1024, 576]); // hoa văn 4096 ngốn khoảng 85 MB bộ nhớ, nhiều điện thoại không kham nổi
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: AA }));
   const main = new RenderPass(scene, cam); composer.addPass(main);
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.5, 1.05));
   const ev = Object.fromEntries(['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uBars', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear'].map((k) => [k, { value: 0 }]));
   const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uPage: { value: null }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
   composer.addPass(final); const post = final.uniforms;
 
-  let scale = Math.min(devicePixelRatio, 1.5);
+  let scale = Math.min(devicePixelRatio, TOP);
   function size(w = innerWidth, h = innerHeight, s = scale) {
     renderer.setPixelRatio(s); renderer.setSize(w, h, s === scale); composer.setPixelRatio(s); composer.setSize(w, h);
     cam.aspect = w / h; post.uAsp.value = w / h; cam.updateProjectionMatrix();
@@ -81,10 +83,11 @@ export function buildStage() {
     renderer, scene, cam, main, post, size,
     // px mỗi mét ở khoảng cách 1 m, để hạt giữ đúng cỡ khi đổi độ phân giải
     px: () => (innerHeight * scale) / (2 * Math.tan((cam.fov * Math.PI) / 360)),
-    quality(k) { scale = Math.min(Math.min(devicePixelRatio, 1.5), Math.max(0.6, scale * k)); size(); return scale; },
+    quality(k) { scale = Math.min(Math.min(devicePixelRatio, TOP), Math.max(0.6, scale * k)); size(); return scale; },
+    scale: () => scale,
     // chụp cảnh đang dựng thành trang giấy để xé
     snap() {
-      const q = renderer.getDrawingBufferSize(new THREE.Vector2()); page ??= new THREE.WebGLRenderTarget(q.x, q.y, { type: THREE.HalfFloatType, samples: 4 });
+      const q = renderer.getDrawingBufferSize(new THREE.Vector2()); page ??= new THREE.WebGLRenderTarget(q.x, q.y, { type: THREE.HalfFloatType, samples: AA });
       renderer.setRenderTarget(page); renderer.render(scene, cam); renderer.setRenderTarget(null); post.uPage.value = page.texture;
     },
     clearPost() { for (const k in ev) ev[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); post.uPage.value = null; page?.dispose(); page = null; main.scene = scene; },
