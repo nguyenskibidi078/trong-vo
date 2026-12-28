@@ -4,7 +4,10 @@ import { SR } from './synth.js';
 
 const bank = {}, last = {}, live = new Set(); let ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
 const clip = (chans, sampleRate = SR) => { const b = new AudioBuffer({ length: chans[0].length, numberOfChannels: chans.length, sampleRate }); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; };
-new Worker(new URL('./synth.js', import.meta.url), { type: 'module' }).onmessage = ({ data: [name, list] }) => { if (name !== 'hall') bank[name] = list.map((x) => clip([x])); else { ir = list; echo(); } };
+(function forge() { // mạng đứt đúng lúc này thì thử lại, không thì cả buổi chơi không có tiếng
+  const w = new Worker('./src/view/synth.js', { type: 'module' }); w.onerror = () => { w.terminate(); setTimeout(forge, 4000); };
+  w.onmessage = ({ data: [name, list] }) => { if (name !== 'hall') bank[name] = list.map((x) => clip([x])); else { ir = list; echo(); } };
+})();
 const echo = () => { if (room && ir) room.buffer = clip(ir, ctx.sampleRate); }; // bộ vang chỉ nhận mẫu đúng tần số của loa; vang là tiếng xì nên lệch vài phần trăm không ai nghe ra
 
 export function wake() {

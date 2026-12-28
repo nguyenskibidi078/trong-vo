@@ -9,4 +9,4 @@ Chơi ngay: https://nguyenskibidi078.github.io/trong-vo/ (máy tính hoặc đi�
 - **Máy tính:** WASD di chuyển, chuột ngắm và đánh thường, Space nhảy, Q né, Z X C V chiêu, F chiêu cuối.
 - **Cài đặt:** chỉnh độ nét, số hình mỗi giây, cảnh vật, hạt, khử răng cưa, quầng sáng. Điện thoại dời và đổi cỡ được từng nút, máy tính đổi được phím.
 
-Chạy trên máy: `npm install`, `npm start`, rồi mở http://localhost:5320. Kiểm thử: `npm test`.
+Chạy trên máy: `npm install`, `npm start`, rồi mở http://localhost:5320. Kiểm thử: `npm test`. Bản trên mạng được `npm run build` gói lại vào `_site` cho nhẹ, đẩy lên `main` là GitHub tự làm.

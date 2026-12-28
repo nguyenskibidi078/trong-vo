@@ -15,10 +15,6 @@
 <script type="importmap">
 { "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
 </script>
-<!-- hai tệp nặng nhất, gọi sẵn để khỏi đợi trình duyệt lần theo từng import mới thấy -->
-<link rel="modulepreload" href="./node_modules/three/build/three.core.js">
-<link rel="modulepreload" href="./node_modules/three/build/three.module.js">
-<link rel="modulepreload" href="./src/main.js">
 </head>
 <body>
 <div id="edges" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i></div>
@@ -64,7 +60,6 @@
 </form>
 <div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row foot"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
 <noscript>Game cần JavaScript để chạy.</noscript>
-<script type="module" src="./src/view/shell.js"></script>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/boot.js"></script>
 </body>
 </html>

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createBot } from '../src/bot.js';
 import { createMatch } from '../src/sim/match.js';
 import { MAX, createRoll, decode, encode, holdFor } from '../src/net/roll.js';
-import { findCode, newCode } from '../src/net/room.js';
+import { findCode, newCode, openRoom } from '../src/net/room.js';
+import { EventEmitter } from 'node:events';
 
 const rng = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 2 ** 32;
 // Hai máy, mỗi máy một bot, nối qua mạng giả: trễ một chiều lag nhịp, dao động jit, rớt gói loss. Gói phím rớt là mất hẳn, gói trạng thái đến muộn, như hai đường truyền thật
@@ -39,7 +40,7 @@ test('gói tin hỏng từ máy kia không làm vỡ trận', () => {
   assert.ok(A.m.f.every((f) => Number.isFinite(f.x + f.y + f.z + f.hp)) && Number.isFinite(A.ping));
 });
 test('gói phím đóng rồi mở ra y nguyên, gói lạ thì bỏ', () => {
-  const p = { n: 70000, k: 69990, a: 69991, d: 2.5, i: [[129, -1, 1, Math.fround(1.25), Math.fround(-3.3), Math.fround(1.1), 29], [0, 0, 0, 0, 0, 1, 0]] }; assert.deepEqual(decode(encode(7, p)), { g: 7, ...p });
+  const p = { n: 70000, k: 69990, a: 69991, d: 2.5, i: [[129, -1, 1, 1.25, -3.3125, 1.125, 29], [0, 0, 0, 0, 0, 1, 0], [1, 0, 0, -3.1416, 99, -99, 0]] }; assert.deepEqual(decode(encode(7, p)), { g: 7, ...p });
   for (const b of [null, 'x', new ArrayBuffer(3), new ArrayBuffer(40)]) assert.equal(decode(b), null);
 });
 test('quay mặt đúng 180 độ thì hai máy vẫn hiểu một góc, xong trận không dội gói qua lại', () => {
@@ -55,3 +56,33 @@ test('mã phòng: gõ tay, có khoảng trắng hay dán cả link đều nhận
   for (const t of ['', '47291', '4729181', 'abc', 'https://a.b/123456/x']) assert.equal(findCode(t), null, t); for (let i = 0; i < 200; i++) { const c = newCode(); assert.equal(findCode(c), c); }
 });
 test('hai người cùng nhân vật thì xuất phát ở hai phía', () => { const [p, q] = createMatch('ho', 'ho').f; assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 15); });
+test('sóng rất yếu: trận vẫn chạy, không tự làm nghẽn đường truyền', () => {
+  let bytes = 0, seq = 0; const A = createRoll('thuy', 'hoa', 0, (p) => { if (p.i) { bytes += encode(1, p).byteLength + 90; seq++; } }, 3), press = { fwd: 1, side: 0, yaw: 0, aim: { x: 0, y: 1, z: 0 } }; // 90 byte: đầu gói UDP, DTLS, SCTP
+  for (let i = 0; i < 600; i++) { A.recv({ n: i, k: 0, i: Array(0), a: Math.max(0, i - 20), d: 0 }); A.recv({ n: i, k: Math.max(0, i - 60), i: Array(60).fill([0, 0, 0, 0, 0, 1, 0]), a: Math.max(0, i - 20), d: 0 }); A.settle(); if (A.ready) A.advance(press); }
+  assert.ok(A.m.tick > 500, 'trận phải chạy'); assert.ok(bytes * 8 / 10 < 90e3, `gửi ${(bytes * 8 / 1e4).toFixed(0)} kbps`);
+  const r = duel('hoa', 'ho', { lag: 9, jit: 6, loss: 0.12, seed: 3 }); same(r, 'trễ 400 ms rớt 12%'); for (const s of r.S) assert.ok(s.stall / r.now < 0.12, `đứng ${((s.stall / r.now) * 100).toFixed(1)}% thời gian`);
+});
+
+// Mạng giả cho phòng chơi: Peer nối qua bảng tên chung, wire.up = false là hai máy không nghe thấy nhau nữa
+function fakeNet(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); const names = new Map(), wire = { up: true }; let id = 0;
+  class Conn extends EventEmitter { open = false; peerConnection = { createDataChannel: () => ({ readyState: 'connecting' }) }; send(d) { if (wire.up && !this.dead) setTimeout(() => this.other.emit('data', structuredClone(d)), 20); } close(quiet) { if (!this.open) return; this.open = false; this.emit('close'); if (wire.up && !quiet) setTimeout(() => this.other.close(true), 20); } }
+  class Peer extends EventEmitter { constructor(name = `khach${++id}`) { super(); this.id = name; this.all = []; setTimeout(() => { names.set(name, this); this.open = true; this.emit('open'); }, 10); }
+    connect(to, o) { const a = new Conn(), b = new Conn(); a.other = b; b.other = a; a.peer = to; b.peer = this.id; b.metadata = o.metadata; const host = names.get(to); this.all.push(a); if (wire.up) setTimeout(() => { host.all.push(b); host.emit('connection', b); a.open = b.open = true; b.emit('open'); a.emit('open'); }, 50); return a; }
+    disconnect() {} cut() { for (const c of this.all) if (c.open) c.dead = true; } destroy() { this.destroyed = true; this.all.forEach((c) => c.close()); } }
+  globalThis.Peer = Peer; globalThis.document = { createElement: () => ({}), head: { append: (s) => s.onload() } }; t.after(() => { delete globalThis.Peer; delete globalThis.document; });
+  const run = async (ms) => { for (let i = 0; i < ms; i += 10) { t.mock.timers.tick(10); await null; } }, side = (code, host) => { const log = [], on = Object.fromEntries(['open', 'taken', 'link', 'back', 'msg', 'gone', 'slow', 'fail'].map((k) => [k, (v) => log.push(k === 'msg' ? v : k === 'gone' && v ? 'gone vì mất mạng' : k)])); return { log, room: openRoom(code, host, on) }; }, cut = () => { wire.up = false; names.forEach((p) => p.cut()); };
+  return { wire, run, side, cut };
+}
+test('rớt mạng giữa chừng thì tự nối lại, không ai bị coi là rời phòng', async (t) => {
+  const { wire, run, side, cut } = fakeNet(t), H = side('123456', true); await run(100); const G = side('123456', false); await run(300); assert.deepEqual([H.log, G.log], [['open', 'link'], ['link']]);
+  wire.up = false; await run(5000); wire.up = true; await run(3000); assert.deepEqual([H.log, G.log], [['open', 'link'], ['link']], 'đường cũ sống lại thì dùng tiếp');
+  cut(); await run(9000); wire.up = true; await run(8000); assert.deepEqual([H.log, G.log], [['open', 'link', 'back'], ['link', 'back']], 'đường cũ chết hẳn thì gọi lại');
+  H.room.send({ x: 1 }); G.room.send({ x: 2 }); await run(100); assert.deepEqual([H.log.at(-1), G.log.at(-1)], [{ x: 2 }, { x: 1 }]);
+  const third = side('123456', false); await run(300); assert.equal(third.log.at(-1), 'fail', 'người thứ ba không chen vào được'); assert.equal(H.log.length, 4);
+  G.room.close(); await run(200); assert.equal(H.log.at(-1), 'gone', 'đóng trang thì báo ngay'); const again = side('123456', false); await run(300); assert.deepEqual([again.log, H.log.at(-1)], [['link'], 'link']); H.room.close(); again.room.close();
+});
+test('mất mạng quá 20 giây thì thôi chờ, phòng của chủ vẫn mở', async (t) => {
+  const { wire, run, side } = fakeNet(t), H = side('654321', true); await run(100); const G = side('654321', false); await run(300); wire.up = false; await run(24000); assert.deepEqual([H.log.at(-1), G.log.at(-1)], ['gone vì mất mạng', 'gone vì mất mạng']); G.room.close();
+  wire.up = true; const G2 = side('654321', false); await run(300); assert.deepEqual([G2.log, H.log.at(-1)], [['link'], 'link']); H.room.close(); G2.room.close();
+});

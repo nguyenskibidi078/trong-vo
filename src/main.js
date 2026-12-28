@@ -23,7 +23,7 @@ import { createSettings } from './view/settings.js';
 import { applyPad, createArrange } from './view/arrange.js';
 import { shell } from './view/shell.js';
 import { VER, createRoll, holdFor } from './net/roll.js';
-import { findCode, newCode, openRoom } from './net/room.js';
+import { findCode, load, newCode, openRoom } from './net/room.js';
 
 const $ = (id) => document.getElementById(id), DT = 1 / TICK, PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -140,7 +140,8 @@ function enter(code, host) {
       if (p.v !== VER) return note('Hai bên đang mở hai bản game khác nhau. Cả hai hãy tải lại trang' + (TOUCH ? '.' : ' bằng Ctrl+F5.'));
       if (Object.hasOwn(KITS, p.id) && p.id !== pick.foe) setFoe(p.id); room.foeGo = p.go | 0; if (room.foeGo > room.game && room.go === room.game) note('Bạn của bạn đã sẵn sàng.'); both();
     },
-    gone() { room.linked = false; room.go = room.foeGo = room.game = 0; room.early = []; const live = m && state !== 'menu', t = 'Bạn của bạn đã rời phòng.'; if (!host) return leave(t, live, code); if (live) stopMatch(t, ['Về phòng chờ', toMenu]); lobby(); note(live ? 'Link cũ vẫn dùng được, họ mở lại là vào.' : `${t} Link vẫn dùng được:`); },
+    back() { tell(); }, slow() { note('Mạng yếu, đang thử lại…'); },
+    gone(lost) { room.linked = false; room.go = room.foeGo = room.game = 0; room.early = []; const live = m && state !== 'menu', t = lost ? 'Mất kết nối với bạn của bạn.' : 'Bạn của bạn đã rời phòng.'; if (!host) return leave(t, live, code); if (live) stopMatch(t, ['Về phòng chờ', toMenu]); lobby(); note(live ? 'Link cũ vẫn dùng được, họ mở lại là vào.' : `${t} Link vẫn dùng được:`); },
     fail(t) { leave(t, m && state !== 'menu', code); },
   }), { linked: false, go: 0, foeGo: 0, game: 0, early: [] }); // go và foeGo: số thứ tự trận mà mỗi bên đã bấm sẵn sàng
   $('rcode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`; note(host ? 'Đang mở phòng…' : 'Đang vào phòng…'); lobby();
@@ -269,7 +270,7 @@ function frame(ms) {
   if (!inCut && state !== 'result') adapt?.(raw);
   let pace = net?.pace ?? 1; if (slow > 0) { slow -= dt; pace *= 0.35; }
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
-  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) { const c = room.code; return leave('Mất kết nối với bạn của bạn.', true, c); } if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
+  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room.drop(); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   if (m) { const t = [fps.text, net && room && `Trễ mạng ${Math.round(room.ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
   const now = (U.uTime.value += dt * pace);
   if (m && state !== 'menu') {
@@ -290,13 +291,14 @@ function frame(ms) {
 }
 
 // ---------- Tải: vẽ thử mọi thứ một lần để lần tung chiêu đầu tiên không bị khựng ----------
-// Nút Đấu đầy dần thành thanh tải. 10% đầu là lúc tải mã, chạy bằng CSS
-let loaded = 0.1; const bar = (k) => { loaded = Math.max(loaded, k); const s = `${Math.round(loaded * 100)}%`; $('go').style.animation = 'none'; $('go').style.setProperty('--p', s); $('go').textContent = `Đang dựng sân ${s}`; };
+// Vết nứt chạy tiếp từ chỗ boot.js tải mã xong tới lúc khép kín
+const from = shell.done, bar = (k) => shell.progress(from + (1 - from) * k, 'Đang dựng sân');
 const breath = () => (document.hidden ? null : new Promise((ok) => setTimeout(ok))); // nhường cho thanh tải vẽ. Tab đang ẩn thì trình duyệt kéo mỗi lần chờ thành một giây
 about(); applyPad(); apply(); for (const id in FIGURES) { cast[0][id] = FIGURES[id](); scene.add(cast[0][id].root); }
+if (findCode(location.hash)) load().catch(() => {}); // mở bằng link mời thì kéo sẵn phần ghép phòng trong lúc dựng sân
 setTimeout(async () => {
   const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); const P = stage.renderer.info.programs; let baked = 0;
-  const watch = setInterval(() => bar(0.1 + 0.65 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
+  const watch = setInterval(() => bar(0.75 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
   await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);
   stage.render(); cool(); let n = 0; const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.0125 * ++n); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
   booted(); for (const id in C) C[id].root.visible = false; state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame);

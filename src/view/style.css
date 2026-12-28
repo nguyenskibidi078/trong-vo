@@ -30,9 +30,13 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 @media (hover: hover) { .row span:hover { color: var(--men); } } .row input:checked + span { background: var(--c, var(--men)); color: var(--day); }
 #mine:disabled { opacity: .6; } #mine:disabled span { cursor: default; }
 
-/* Thanh tải: nút Đấu đầy dần từ trái sang, dựng sân xong thì thành nút thật */
-@property --p { syntax: "<percentage>"; inherits: false; initial-value: 0%; } @keyframes tai { to { --p: 10%; } }
-#menu:not(.ready) > #go:disabled:disabled { background: linear-gradient(90deg, color-mix(in srgb, var(--me) 50%, var(--den)) var(--p), var(--noi) 0); color: var(--men); opacity: 1; font-variant-numeric: tabular-nums; transition: --p .3s; animation: tai 4s ease-out both; }
+/* Thanh tải: vết nứt nóng chảy chạy quanh mặt trống. --k chạy từ 0 tới 100, --t là mốc mà nét đó sáng lên */
+#load { --k: 0; position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--dong); stroke-linejoin: round; transition: transform .5s cubic-bezier(.2, .7, .4, 1), opacity .4s .1s; } .ready #load { transform: scale(1.07); opacity: 0; } #menu:not(.ready) { --vien: var(--day); }
+#load :is(.hot, .run, .core) { stroke-dasharray: 100px 200px; stroke-dashoffset: calc((100 - var(--k)) * 1px); transition: stroke-dashoffset .35s ease-out; } #load .hot { stroke: var(--son); stroke-width: 13; opacity: .34; } #load .run { stroke-width: 5; } #load .core { stroke: #fff6dc; stroke-width: 1.6; }
+#load .tip { stroke: #fff6dc; stroke-width: 11; stroke-linecap: round; stroke-dasharray: .01px 200px; stroke-dashoffset: calc(var(--k) * -1px); transition: stroke-dashoffset .35s ease-out; animation: hong 1s ease-in-out infinite alternate; } @keyframes hong { to { stroke-width: 19; opacity: .55; } }
+#load :is(.ray, .vein) { opacity: clamp(0, (var(--k) - var(--t)) * .25, 1); transition: opacity .4s; } #load .ray { fill: var(--dong); stroke: var(--den); stroke-width: 2; } #load .vein { stroke: var(--son); stroke-width: 2.5; }
+#load .hub { fill: var(--day); stroke: var(--dong); stroke-width: 3; } #load text { fill: var(--men); stroke: none; font-family: var(--chu); font-weight: 800; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+#menu:not(.ready) > #go:disabled { background: var(--noi); color: var(--men); opacity: 1; }
 
 /* ---------- Màn hình chọn ---------- */
 #menu { position: fixed; inset: 0; z-index: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px; padding: calc(var(--st) + 10px) 44vw calc(var(--sb) + 10px) calc(var(--sl) + 16px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
@@ -41,7 +45,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 /* Hình vẽ qua <use> nên chỉ được chọn bằng một lớp, chọn kèm cha thì không ăn */
 .skin { fill: var(--den); stroke: none; } .cut { fill: var(--khac); stroke: none; } .line, .hatch, .o1, .o3 { stroke: var(--khac); } .line { stroke-width: 1.5; } .hatch { stroke-width: 13; stroke-linecap: butt; }
 .o3 { stroke-width: 20; } .o2 { stroke-width: 15; stroke: var(--den); } .o1 { stroke-width: 6; }
-.crack { stroke: var(--day); stroke-width: 2.5; } .under { stroke: var(--day); stroke-width: 15; stroke-linejoin: miter; } .rim { stroke: url(#glow); stroke-width: 2.5; stroke-linejoin: miter; } .edge { stroke: var(--day); stroke-width: 2; }
+.crack { stroke: var(--day); stroke-width: 2.5; } .under { stroke: var(--day); stroke-width: 15; stroke-linejoin: miter; } .rim { stroke: var(--vien, url(#glow)); stroke-width: 2.5; stroke-linejoin: miter; } .edge { stroke: var(--day); stroke-width: 2; }
 .bit { transition: transform .75s cubic-bezier(.3, .6, .5, 1), opacity .3s .4s; } .ready .bit { transform: translate(var(--x), var(--y)) rotate(var(--t)) scale(.25); opacity: 0; }
 .side > *, header button { transition: opacity .4s .25s; } #menu:not(.ready) :is(.side > *, header button) { opacity: 0; }
 /* Vào trận: chữ tắt trước, rồi hai nửa mặt trống tách ra. Trình duyệt chưa biết allow-discrete thì ẩn ngay */
@@ -122,4 +126,4 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 @media (max-width: 560px) { #panel > div { padding: 28px 18px 0; } #panel .foot { margin: 0 -18px; padding: 10px 18px 20px; } #panel h1 { font-size: 36px; } #panel[data-won] h1 { font-size: 50px; } .setup { grid-template-columns: 1fr; gap: 10px; } }
 @media (max-height: 420px) { #panel > div { gap: 10px; padding-top: 24px; } #panel h1 { font-size: 32px; } #panel[data-won] h1 { font-size: 40px; } #panel td { font-size: 21px; padding: 4px 0; } #panel .foot { padding: 8px 34px 16px; } }
 @media (max-width: 620px) { .skills { gap: 7px; } .skills div { width: 46px; height: 46px; } .skills .ult { width: 58px; height: 58px; } .top { grid-template-columns: 1fr 64px 1fr; } #clock { font-size: 34px; line-height: 48px; } .who h2 { font-size: 15px; } .tag { gap: 7px; padding-left: 9px; } .foe .tag { padding-right: 9px; } .hp { height: 18px; } #say { font-size: 40px; padding: 8px 30px 11px; } }
-@media (prefers-reduced-motion: reduce) { #nums b { animation-timing-function: step-end; } .bit, .half, #menu, #say, #panel > div, .skills .full b { transition: none; animation: none; } .skills .full b { box-shadow: 0 0 0 4px var(--dong); } }
+@media (prefers-reduced-motion: reduce) { #nums b { animation-timing-function: step-end; } .bit, .half, #menu, #load, #load .tip, #say, #panel > div, .skills .full b { transition: none; animation: none; } .skills .full b { box-shadow: 0 0 0 4px var(--dong); } }
