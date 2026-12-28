@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RULES } from '../sim/data.js';
 import { U } from './glsl.js';
 
-// Vùng báo trên sân khi kéo để ngắm (bản điện thoại). Màu xanh ngọc viền tối để thấy rõ trên cả ba thế giới, đỏ là sắp huỷ. Hồng cánh sen vẫn chỉ dành cho đòn của địch
+// Vùng báo trên sân khi kéo để ngắm (bản điện thoại). Màu xanh ngọc viền tối để thấy rõ trên mọi thế giới, đỏ là sắp huỷ. Hồng cánh sen vẫn chỉ dành cho đòn của địch
 const VERT = 'uniform float uS; varying vec2 vP; void main(){ vP=vec2(position.x,-position.z)*uS; vec4 w=modelMatrix*vec4(position*uS,1.); gl_Position=projectionMatrix*viewMatrix*w; }';
 const FRAG = /* glsl */`uniform int uK; uniform float uL,uW,uTime,uOut,uA; varying vec2 vP;
 void main(){ float r=length(vP),d,flow=0.; // vP: mét, y là hướng ngắm. d âm là ở trong vùng

@@ -6,6 +6,9 @@ import { pose } from './moves.js';
 import { FLAKE, FLOOD, V, buildBurst, lin, ss } from './cutkit.js';
 import { buildBrush } from './cut-brush.js';
 import { buildHorizon } from './cut-horizon.js';
+import { buildSoar } from './cut-sky.js';
+import { buildRide } from './cut-ride.js';
+import { buildRise } from './cut-mount.js';
 
 // ---------- Bức tường nước ----------
 function buildWave() {
@@ -279,10 +282,10 @@ function buildFlood(scene) {
 }
 
 export function buildCutscenes({ scene, snap }) {
-  const all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene) }; let now = all.thuy;
+  const all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene) }; let now = all.thuy;
   return {
     scenes: [all.thuy.deep], setPx: (px) => { for (const k in all) all[k].setPx(px); },
-    start(hero, enemy) { now = all[hero.name]; now.start(hero, enemy); },
+    start(hero, enemy, id = hero.name) { now = all[id]; now.start(hero, enemy); },
     update: (t, cam, post) => now.update(t, cam, post), end: () => now.end(), after: (age) => now.after(age),
   };
 }

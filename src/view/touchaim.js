@@ -1,5 +1,5 @@
 // Cách điều khiển bằng ngón tay, tách khỏi phần hình để kiểm tra được. Không đụng tới luật đấu: chỉ quyết định bấm phím nào và ngắm vào đâu
-import { KITS, RULES } from '../sim/data.js';
+import { KITS, RULES, TICK, tone } from '../sim/data.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -16,11 +16,14 @@ export function nearest(list, x, y, slack = 1.3) {
 export function drag(dx, dy, dead, full) { const l = Math.hypot(dx, dy); if (l < dead) return null; const k = 1 / Math.max(l, full); return { x: dx * k, y: dy * k }; }
 
 // Vùng báo của từng chiêu. line: bắn thẳng, spot: thả xuống đất, cone: quạt trước mặt, hop: dịch chuyển, pool: về vũng mực, self: quanh người
-const line = (k, half) => ({ kind: 'line', len: k.range ?? k.dist, half }), spot = (k) => ({ kind: 'spot', len: k.range, r: k.r }), T = KITS.thuy, H = KITS.hoa, O = KITS.ho;
+const line = (k, half) => ({ kind: 'line', len: k.range ?? k.dist, half }), spot = (k) => ({ kind: 'spot', len: k.range, r: k.r }), T = KITS.thuy, H = KITS.hoa, O = KITS.ho, G = KITS.giong, B = G.ride, N = KITS.son;
 export const SHAPES = {
   thuy: { z: line(T.z, T.z.r), x: { ...spot(T.x), hold: true }, c: line(T.c, 1.6), v: spot(T.v), f: line(T.f, T.f.half) },
   hoa: { z: { kind: 'cone', len: H.z.range, cos: H.z.cos }, x: spot(H.x), c: { kind: 'pool', len: 22, r: H.c.r, dash: H.c.dist }, v: spot(H.v), f: line(H.f, H.f.half) },
   ho: { z: line(O.z, O.z.r), x: spot(O.x), c: { kind: 'hop', len: O.c.dist, half: O.c.wide }, v: { kind: 'self', r: O.v.r }, f: line(O.f, O.f.r) },
+  giong: { z: line(G.z, G.z.wide), x: { kind: 'hop', len: G.x.range, half: G.x.r }, c: { kind: 'line', len: (G.c.speed * G.c.time) / TICK, half: 1.7 }, v: line(G.v, G.v.r), f: { kind: 'self', r: 2.4 } },
+  'giong+': { z: { kind: 'cone', len: B.z.range, cos: B.z.cos }, x: { kind: 'cone', len: B.x.range, cos: B.x.cos }, c: { kind: 'spot', len: B.c.dist, r: B.c.r }, v: spot(B.v), f: line(B.f, B.f.r) },
+  son: { z: line(N.z, N.z.r), x: spot(N.x), c: { kind: 'line', len: (N.c.speed * N.c.time) / TICK, half: 1.7 }, v: spot(N.v), f: spot(N.f) },
 };
 
 // Đổi độ kéo (theo màn hình) ra một chỗ hoặc một hướng trên sân, chốt lại lúc thả tay
@@ -46,7 +49,7 @@ export function createAimer() {
   return {
     reset() { lock = {}; last = was = null; wait = 0; past = []; },
     // Chỗ sẽ nhắm nếu chạm chiêu này. Đánh thường và cú chém xuyên người thì bám ngay, vì đứng sát nhau mà lệch một nhịp là hụt vô lý
-    spot(f, e, key) { return key && SHAPES[f.id][key].kind !== 'hop' && past.length ? past[0] : body(e); },
+    spot(f, e, key) { return key && SHAPES[tone(f)][key].kind !== 'hop' && past.length ? past[0] : body(e); },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
     // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc), thì ngắm theo ngón tay ngay lúc này
     at(f, e, live = null) {

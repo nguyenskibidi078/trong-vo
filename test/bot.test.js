@@ -18,9 +18,8 @@ test('bot không phản ứng trước độ trễ của mức', () => {
   }
 });
 
-test('ba nhân vật ngang nhau ở mọi mức: không cặp nào quá lệch', async () => { // 60 trận sai số ±6%, đủ đánh trượt nhầm; 300 trận còn ±3%, chạy song song cho nhanh
-  const out = await Promise.all(Object.keys(LEVELS).map((level) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(new URL('../tools/balance.mjs', import.meta.url)), '300', level], (_, text) => ok(`${level}\n${text}`)))));
-  for (const text of out) { const rates = [...text.matchAll(/([\d.]+)% \| hiệp/g)].map((q) => +q[1]); assert.equal(rates.length, 3, text); for (const r of rates) assert.ok(r >= 30 && r <= 70, text); }
+test('năm nhân vật ngang nhau ở mọi mức: không cặp nào quá lệch', async () => { // 60 trận sai số ±6%, đủ đánh trượt nhầm; 300 trận còn ±3%. Mỗi mức đã tự chạy các cặp song song nên làm lần lượt từng mức
+  for (const level of Object.keys(LEVELS)) { const text = await new Promise((ok) => execFile(process.execPath, [fileURLToPath(new URL('../tools/balance.mjs', import.meta.url)), '300', level], (_, text) => ok(`${level}\n${text}`))), rates = [...text.matchAll(/([\d.]+)% \| hiệp/g)].map((q) => +q[1]); assert.equal(rates.length, 10, text); for (const r of rates) assert.ok(r >= 30 && r <= 70, text); }
 });
 
 test('cùng hạt giống thì trận y hệt', () => {
@@ -29,5 +28,5 @@ test('cùng hạt giống thì trận y hệt', () => {
 });
 
 test('mỗi nhân vật dùng đủ Z X C V F', () => {
-  for (const [a, b] of [['thuy', 'hoa'], ['ho', 'thuy']]) { const r = series(a, b, 20); for (const id of [a, b]) for (const k of 'zxcvf') assert.ok(r.casts[id][k] > 0, `${id} ${k}`); }
+  for (const [a, b] of [['thuy', 'hoa'], ['ho', 'thuy'], ['giong', 'son']]) { const r = series(a, b, 20); for (const id of [a, b]) for (const k of 'zxcvf') assert.ok(r.casts[id][k] > 0, `${id} ${k}`); if (a === 'giong') assert.ok(r.casts.giong.f > r.ults.giong, 'lên ngựa rồi mà không lần nào phóng ngựa'); }
 });

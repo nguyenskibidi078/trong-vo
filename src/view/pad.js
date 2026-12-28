@@ -1,4 +1,4 @@
-import { KITS, RULES } from '../sim/data.js';
+import { RULES, canUlt, kitOf, tone } from '../sim/data.js';
 import { icon } from './icons.js';
 import { PREFS } from './prefs.js';
 import { SHAPES, createAimer, drag, nearest, plan, stick } from './touchaim.js';
@@ -15,7 +15,7 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
   hud.before(layer); hud.append(base, wheel, off, stop); hud.after(turn);
   const on = new Map(); let u = 1, aiming = null, shown = null; // on: mỗi ngón đang chạm làm việc gì, u: px cho một đơn vị trên bản vẽ cao 390
   const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
-  const ready = (f, k) => (k === 'f' ? f.rage >= RULES.rageMax : f.cd[k] <= RULES.buffer), light = (k, v) => { const b = skills.querySelector(`[data-k="${k}"]`); if (b) v ? b.setAttribute('data-on', v) : b.removeAttribute('data-on'); };
+  const ready = (f, k) => (k === 'f' ? canUlt(f) : f.cd[k] <= RULES.buffer), light = (k, v) => { const b = skills.querySelector(`[data-k="${k}"]`); if (b) v ? b.setAttribute('data-on', v) : b.removeAttribute('data-on'); };
   const steer = (a, b) => [a > 0, a < 0, b < 0, b > 0].forEach((v, i) => (v ? keys.add(WASD[i]) : keys.delete(WASD[i])));
 
   function home() { base.classList.remove('on'); base.style.transform = ''; base.firstChild.style.transform = ''; steer(0, 0); }
@@ -30,9 +30,9 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
     const w = { k, x: e.clientX, y: e.clientY, v: null, out: false, t: performance.now() }; on.set(e.pointerId, w); light(k, '1');
     if (k === 'atk') { mouse(true); tapped.add('mouse'); return; }
     if (k === 'q' || k === 'jump') { tapped.add(code(k)); return; }
-    w.s = SHAPES[V.f.id][k]; w.hold = !!w.s.hold;
+    w.s = SHAPES[tone(V.f)][k]; w.hold = !!w.s.hold;
     if (w.s.kind === 'self') { aimer.cast(k); tapped.add(code(k)); return; }
-    if (aiming) give(aiming); aiming = w; w.ok = ready(V.f, k); w.at = box(skills.querySelector(`[data-k="${k}"]`)); wheel.lastChild.textContent = KITS[V.f.id][k].name;
+    if (aiming) give(aiming); aiming = w; w.ok = ready(V.f, k); w.at = box(skills.querySelector(`[data-k="${k}"]`)); wheel.lastChild.textContent = kitOf(V.f)[k].name;
     if (w.hold) { aimer.cast(k); keys.add(code(k)); tapped.add(code(k)); }
   }
   layer.addEventListener('pointerdown', (e) => {

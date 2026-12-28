@@ -1,5 +1,8 @@
 // Phát tiếng: mẫu đã dựng sẵn ở synth.js, ở đây chỉ lo to nhỏ, trái phải, xa gần, vang và nhường chỗ cho cú va
 import { CUT, FLOOD } from './cutkit.js';
+import { RISE } from './cut-mount.js';
+import { RIDE } from './cut-ride.js';
+import { SOAR } from './cut-sky.js';
 import { SR } from './synth.js';
 
 const bank = {}, last = {}, live = new Set(); let ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
@@ -25,7 +28,7 @@ export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 export const still = () => { for (const s of live) s.stop(); live.clear(); if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
-const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|field$|burst|clash|fight|round|tick)/, BIG = /^(heavy|seal|slam|field$|burst|clash)/;
+const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|field$|burst|clash|fight|round|tick|blaze|stomp|bamboo|thresh|peak|tusk|gore|cage|peck|wheel|stake|trample|rout|tip|block$)/, BIG = /^(heavy|seal|slam|field$|burst|clash|stomp|thresh|gore|cage|stake|rout$)/;
 function start(name, t, vol, pan, rate, bus, back) {
   const list = bank[name], n = list.length, i = (last[name] = n > 1 ? ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0), s = new AudioBufferSourceNode(ctx, { buffer: list[i], playbackRate: rate * (n > 1 ? 0.95 + Math.random() * 0.1 : 1) }); // tiếng hay lặp thì mỗi lần khác đi một chút
   const g = new GainNode(ctx, { gain: vol }), p = new StereoPannerNode(ctx, { pan }), e = new GainNode(ctx, { gain: back }); s.connect(g).connect(p); p.connect(bus); p.connect(e).connect(room);
@@ -49,4 +52,7 @@ export const CUTS = {
   thuy: score([[0, 'trong', 0.7, -0.2], [0.2, 'trong', 0.7, 0.2], [0.4, 'trong'], [0.5, 'crest'], [FLOOD.hit, 'slam', 0.5], [FLOOD.under - 0.02, 'deep'], [FLOOD.under - 0.2, 'dive', 0.9], [FLOOD.under + 0.4, 'school'], [FLOOD.flee + 0.1, 'eye'], [FLOOD.jaw, 'jaw'], [FLOOD.slam, 'bite'], [FLOOD.out + 0.02, 'gold'], [FLOOD.out + 0.04, 'whirl', 0.5]], null, FLOOD.end),
   hoa: score([[0, 'trong', 0.8], [0, 'inkup'], [0.83, 'swoop'], [1.08, 'nib'], [1.27, 'stroke'], [1.94, 'rip'], [CUT.out - 0.25, 'swoop', 0.8], [CUT.out, 'seal'], [CUT.out + 0.03, 'trong', 0.8]], [1.56, 1.94]),
   ho: score([[0, 'muffle'], [0.8, 'dread'], [CUT.out, 'blow']], [2.42, CUT.out]),
+  mount: score([[0, 'charge'], [RIDE.stop + 0.02, 'neigh'], [RIDE.fire - 0.08, 'ignite'], [RIDE.forge - 0.06, 'forge'], [RIDE.leap, 'giong+c', 0.6], [RIDE.stomp, 'stomp'], [RIDE.stomp + 0.02, 'trong', 0.8]], null, RIDE.end),
+  giong: score([[0, 'charge'], [SOAR.catch, 'stomp', 0.8], [SOAR.catch + 0.06, 'neigh'], [SOAR.climb, 'soar'], [SOAR.crest, 'moon'], [SOAR.dive, 'comet'], [SOAR.out, 'crash'], [SOAR.out + 0.3, 'neigh', 0.55]], null, SOAR.end),
+  son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };

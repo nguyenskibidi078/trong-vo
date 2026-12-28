@@ -1,10 +1,11 @@
 # Trống Vỡ
 
-Game đấu tay đôi 3D trên trình duyệt: Thủy Tinh, Họa Sư và Hố Đen đánh nhau trên mặt trống đồng.
+Game đấu tay đôi 3D trên trình duyệt: Thủy Tinh, Họa Sư, Hố Đen, Thánh Gióng và Sơn Tinh đánh nhau trên mặt trống đồng.
 
 Chơi ngay: https://nguyenskibidi078.github.io/trong-vo/ (máy tính hoặc điện thoại)
 
-- **Đánh với bạn bè:** bấm "Tạo phòng chơi với bạn bè", gửi link hoặc đọc mã 6 số cho bạn của bạn, cả hai bấm "Sẵn sàng".
+- **Thánh Gióng:** tướng đặc biệt, phải nuôi mới chọn được. Đánh xong một trận được một nong cơm, thắng thì thêm một nong cà, đủ bảy cơm ba cà là mở. Biết mật khẩu 4 số thì nhập ở màn chọn tướng để mở ngay. Lúc phát triển thì thêm `?mo` vào địa chỉ localhost để mở sẵn.
+- **Đánh với bạn bè:** bấm "Tạo phòng mời bạn", gửi link hoặc đọc mã 6 số cho bạn của bạn, cả hai bấm "Sẵn sàng".
 - **Điện thoại:** cầm ngang. Cần gạt bên trái để đi, bên phải là nút đánh, né, nhảy và năm chiêu. Chạm chiêu thì tự ngắm địch nhưng chậm một nhịp, địch đang chạy thì giữ rồi kéo để tự chọn hướng đón đầu, kéo vào ô Hủy để bỏ.
 - **Máy tính:** WASD di chuyển, chuột ngắm và đánh thường, Space nhảy, Q né, Z X C V chiêu, F chiêu cuối.
 - **Cài đặt:** chỉnh độ nét, số hình mỗi giây, cảnh vật, hạt, khử răng cưa, quầng sáng. Điện thoại dời và đổi cỡ được từng nút, máy tính đổi được phím.

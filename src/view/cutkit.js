@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 
-// end khớp RULES.cut; out là lúc trở lại sân đấu, vụn bắn còn rơi tiếp sau cutscene tính từ mốc này nên end - out phải bằng nhau ở cả ba
+// end khớp RULES.cut; out là lúc trở lại sân đấu, vụn bắn còn rơi tiếp sau cutscene tính từ mốc này nên end - out phải bằng nhau ở mọi cutscene
 export const CUT = { end: 3.4, out: 2.6 };
 // Dâng Nước: near cận nạn nhân, hit sóng chạm người, under rơi xuống nước, flee đàn cá tan, jaw hàm mở, slam ngoạm
 export const FLOOD = { near: 1.22, hit: 1.58, under: 2, flee: 3.12, jaw: 3.8, slam: 4.15, out: 4.2, end: 5 };

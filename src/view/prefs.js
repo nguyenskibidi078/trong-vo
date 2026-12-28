@@ -42,7 +42,7 @@ export function clean(raw, base) {
   return p;
 }
 const NAME = 'trong-vo', BOOT = 'trong-vo-dang-tai'; // trình duyệt chặn lưu (ẩn danh, khoá cookie) thì chỉ nhớ tới lúc đóng trang
-const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
+export const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
 const fresh = () => defaults(TOUCH, globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 export const PREFS = clean(store((s) => JSON.parse(s.getItem(NAME))), fresh());
 export const save = () => store((s) => s.setItem(NAME, JSON.stringify(PREFS)));

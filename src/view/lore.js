@@ -1,0 +1,8 @@
+// Tôn hiệu và tiểu sử ngắn, hiện ở màn chọn tướng
+export const LORE = {
+  thuy: ['Chúa vùng nước thẳm', 'Thần Nước thời Hùng Vương thứ 18, hô mưa gọi gió, cai quản mọi loài dưới biển. Tới cầu hôn Mỵ Nương mà chậm chân mất một bước, từ đó năm nào cũng dâng nước lên đánh Sơn Tinh.'],
+  hoa: ['Chủ nhân tranh thủy mặc', 'Người vẽ không ai rõ tên thật. Bút chấm tới đâu thì hổ, hạc và rồng trong tranh sống dậy tới đó. Dấu son vừa đóng xuống là bức tranh đã xong, và trận đấu cũng vậy.'],
+  ho: ['Vua nhật thực', 'Người xưa kể nhật thực là lúc gấu ăn mặt trời. Kẻ ăn mặt trời ấy có thật: một ngôi sao đã chết, đội vành nhật thực làm vương miện, đi tới đâu ánh sáng cong về tới đó.'],
+  giong: ['Phù Đổng Thiên Vương', 'Còn được tôn xưng là Sóc Thiên Vương, Xung Thiên Thần Vương. Một trong Tứ bất tử của tín ngưỡng dân gian Việt Nam, người anh hùng làng Phù Đổng đánh tan giặc Ân thời Hùng Vương thứ 6.'],
+  son: ['Chúa vùng non cao', 'Còn được tôn xưng là Tản Viên Sơn Thánh, Đức Thánh Tản, đứng đầu Tứ bất tử. Mang voi chín ngà, gà chín cựa, ngựa chín hồng mao tới trước, rước được Mỵ Nương về núi Tản.'],
+};

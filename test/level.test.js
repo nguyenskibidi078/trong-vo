@@ -6,9 +6,9 @@ import { createBot } from '../src/bot.js';
 import { createMatch, step } from '../src/sim/match.js';
 import { createAimer } from '../src/view/touchaim.js';
 
-// Người chơi giả lập: thấy chậm, ngắm lệch, ít né. Trả về tỉ lệ thắng trận trước bot ở một mức, qua đủ chín cặp nhân vật
+// Người chơi giả lập: thấy chậm, ngắm lệch, ít né. Trả về tỉ lệ thắng trận trước bot ở một mức, qua đủ mọi cặp nhân vật
 const MOI = { delay: 28, read: 22, miss: 2, dodge: 0.12, combo: 1, think: 48 }, QUEN = { delay: 19, read: 14, miss: 0.9, dodge: 0.4, combo: 3, think: 20 };
-function odds(who, level, n = 12) { const ids = Object.keys(KITS); let win = 0; for (const a of ids) for (const b of ids) for (let k = 0; k < n; k++) if (playMatch([a, b], [who, level], k + 1).m.winner === 0) win++; return win / (n * 9); }
+function odds(who, level, n = 5) { const ids = Object.keys(KITS); let win = 0; for (const a of ids) for (const b of ids) for (let k = 0; k < n; k++) if (playMatch([a, b], [who, level], k + 1).m.winner === 0) win++; return win / (n * ids.length ** 2); }
 
 test('người mới: thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa', () => {
   const de = odds(MOI, 'de'), vua = odds(MOI, 'vua'); assert.ok(de >= 0.75, `Dễ ${de}`); assert.ok(vua >= 0.4 && vua <= 0.65, `Vừa ${vua}`);
@@ -22,7 +22,7 @@ export function touchOdds(who, n) {
   const ids = Object.keys(KITS), win = {}; for (const a of ids) { win[a] = 0; for (const b of ids) for (let k = 0; k < n; k++) {
     const m = createMatch(a, b), P = [createBot(who, k * 2 + 1), createBot(who, k * 2 + 2)], A = createAimer();
     while (m.phase !== 'done') { const f = m.f[0], I = P.map((p, i) => p(m, i)); if (m.phase === 'fight') { for (const c of 'zxcvf') if (I[0][c] && !f.prev[c]) A.cast(c); I[0].aim = A.at(f, m.f[1]); } else A.reset(); step(m, I); }
-    win[a] += (m.winner === 0) / (n * 3); } }
+    win[a] += (m.winner === 0) / (n * ids.length); } }
   return win;
 }
-test('tự ngắm trên điện thoại không lấn át người ngắm chuột cùng tay nghề', () => { const w = Object.values(touchOdds(QUEN, 10)), all = w.reduce((s, v) => s + v / 3, 0); assert.ok(all >= 0.38 && all <= 0.64, `${all}`); });
+test('tự ngắm trên điện thoại không lấn át người ngắm chuột cùng tay nghề', () => { const w = Object.values(touchOdds(QUEN, 4)), all = w.reduce((s, v) => s + v / w.length, 0); assert.ok(all >= 0.38 && all <= 0.64, `${all}`); });

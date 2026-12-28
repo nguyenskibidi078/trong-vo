@@ -1,5 +1,6 @@
-// Đo cân bằng: bot đấu bot, không hình. node tools/balance.mjs [số trận mỗi cặp] [mức] [số mồi]
+// Đo cân bằng: bot đấu bot, không hình. node tools/balance.mjs [số trận mỗi cặp] [mức] [số mồi] [cặp, đếm từ 0]
 import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createMatch, step } from '../src/sim/match.js';
 import { createBot } from '../src/bot.js';
@@ -22,11 +23,13 @@ export function series(a, b, n, level = 'cuc', seed = 0) {
   return r;
 }
 
-const PAIRS = [['thuy', 'hoa'], ['hoa', 'ho'], ['ho', 'thuy']];
+const IDS = Object.keys(KITS);
+export const PAIRS = IDS.flatMap((a, i) => IDS.slice(i + 1).map((b) => [a, b]));
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [n = 1000, level = 'cuc', seed = 0, pair] = process.argv.slice(2);
-  if (pair === undefined) { // mỗi cặp một tiến trình
-    const codes = await Promise.all(PAIRS.map((_, i) => new Promise((done) => spawn(process.execPath, [process.argv[1], n, level, seed, i], { stdio: 'inherit' }).on('close', done))));
+  if (pair === undefined) { // mỗi cặp một tiến trình, chừa lại hai nhân máy
+    const codes = [], left = PAIRS.map((_, i) => i), run = async () => { while (left.length) { const i = left.shift(); codes.push(await new Promise((done) => spawn(process.execPath, [process.argv[1], n, level, seed, i], { stdio: 'inherit' }).on('close', done))); } };
+    await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 2) }, run));
     process.exitCode = codes.some(Boolean) ? 1 : 0;
   } else {
     const [a, b] = PAIRS[pair], r = series(a, b, +n, level, +seed), win = (r.wins / n) * 100, sec = r.ticks / r.rounds / TICK, per = (id) => r.ults[id] / r.rounds, hit = (id) => (r.hits[id] / r.ults[id]) * 100;

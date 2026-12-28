@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KITS } from '../src/sim/data.js';
+import { KITS, tone } from '../src/sim/data.js';
+import { mountUp } from '../src/sim/skills.js';
 import { idle, step } from '../src/sim/match.js';
 import { SHAPES, SIDE, createAimer, drag, nearest, plan, point, stick, track } from '../src/view/touchaim.js';
 import { fight } from './helpers.js';
@@ -33,13 +34,18 @@ test('thả tay rồi chạy tiếp: chiêu thả xuống đất giữ nguyên c
 });
 
 // Đánh thật trong trận mô phỏng bằng đúng đường đi của bản điện thoại
-function play(id, foe, key, v, { n = 90, run = 0, at = [0, 0, 9] } = {}) {
-  const m = fight(id, foe, at, [0, 0, 0]), A = createAimer(), seen = [], hold = v && plan(m.f[0], SHAPES[id][key], v, 0); A.cast(key, hold);
+function play(id, foe, key, v, { n = 90, run = 0, at = [0, 0, 9], ride = 0 } = {}) {
+  const m = fight(id, foe, at, [0, 0, 0]); if (ride) { mountUp(m.f[0]); m.f[0].ride = ride; }
+  const A = createAimer(), seen = [], hold = v && plan(m.f[0], SHAPES[tone(m.f[0])][key], v, 0); A.cast(key, hold);
   for (let i = 0; i < n; i++) { const a = { ...idle(), [key]: i === 0, aim: A.at(m.f[0], m.f[1]) }, b = { ...idle(), yaw: 0, side: run }; step(m, [a, b]); seen.push(...m.events); }
-  return seen.filter((e) => e.t === 'hit' && e.by === 0).length;
+  return seen.filter((e) => (e.t === 'hit' || e.t === 'cut') && e.by === 0).length;
 }
-test('chạm một cái là chiêu tự trúng địch đứng yên', () => { for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'x', 9], ['thuy', 'c', 9], ['thuy', 'v', 9], ['hoa', 'z', 7], ['hoa', 'x', 9], ['hoa', 'v', 9], ['ho', 'z', 9], ['ho', 'x', 9], ['ho', 'c', 9]]) assert.ok(play(id, 'hoa', k, null, { at: [0, 0, z] }) > 0, `${id} ${k}`); });
-test('kéo sang hướng khác thì đánh ra hướng đó, không tự kéo về địch', () => { for (const [id, k] of [['thuy', 'z'], ['thuy', 'v'], ['ho', 'z'], ['ho', 'c'], ['hoa', 'v']]) { assert.equal(play(id, 'hoa', k, { x: 1, y: 0 }), 0, `${id} ${k}`); assert.ok(play(id, 'hoa', k, { x: 0, y: k === 'v' ? -9 / SHAPES[id].v.len : -1 }) > 0, `${id} ${k} kéo thẳng`); } });
+test('chạm một cái là chiêu tự trúng địch đứng yên', () => { for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'x', 9], ['thuy', 'c', 9], ['thuy', 'v', 9], ['hoa', 'z', 7], ['hoa', 'x', 9], ['hoa', 'v', 9], ['ho', 'z', 9], ['ho', 'x', 9], ['ho', 'c', 9], ['giong', 'z', 5], ['giong', 'x', 8], ['giong', 'c', 9], ['giong', 'v', 9], ['son', 'z', 9], ['son', 'x', 9], ['son', 'c', 7], ['son', 'v', 9]]) assert.ok(play(id, 'hoa', k, null, { at: [0, 0, z] }) > 0, `${id} ${k}`); });
+test('Thánh Gióng cưỡi ngựa: chạm và kéo theo đúng bộ chiêu mới, sắp hết giờ thì chạm F phóng ngựa', () => {
+  for (const [k, z] of [['z', 5], ['x', 8], ['c', 9], ['v', 9], ['f', 12]]) { const ride = k === 'f' ? 120 : 600; assert.ok(play('giong', 'hoa', k, null, { at: [0, 0, z], ride }) > 0, k); }
+  assert.equal(play('giong', 'hoa', 'v', { x: 1, y: 0 }, { ride: 600 }), 0);
+});
+test('kéo sang hướng khác thì đánh ra hướng đó, không tự kéo về địch', () => { for (const [id, k] of [['thuy', 'z'], ['thuy', 'v'], ['ho', 'z'], ['ho', 'c'], ['hoa', 'v'], ['giong', 'v'], ['son', 'z'], ['son', 'v']]) { assert.equal(play(id, 'hoa', k, { x: 1, y: 0 }), 0, `${id} ${k}`); assert.ok(play(id, 'hoa', k, { x: 0, y: k === 'v' ? -9 / SHAPES[id].v.len : -1 }) > 0, `${id} ${k} kéo thẳng`); } });
 test('tự ngắm không phải là trúng chắc: địch chạy ngang ở xa vẫn thoát được đạn', () => { assert.equal(play('ho', 'hoa', 'z', null, { run: 1, at: [0, 0, 22] }), 0); });
 test('chạm thì ngắm chậm hơn địch một nhịp: địch đang chạy phải kéo tay đón đầu mới trúng', () => {
   const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(), go = (key) => { let p; if (key) A.cast(key); for (let i = 0; i < 5; i++) { m.f[1].x += 0.1; p = A.at(m.f[0], m.f[1]); } return m.f[1].x - p.x; };

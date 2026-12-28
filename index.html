@@ -20,9 +20,9 @@
 <div id="edges" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i></div>
 <div id="hud" hidden>
   <div class="top">
-    <section class="who" id="p0"><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
+    <section class="who" id="p0"><img alt=""><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
     <div id="clock">90</div>
-    <section class="who foe" id="p1"><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
+    <section class="who foe" id="p1"><img alt=""><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
   </div>
   <div id="combo" aria-hidden="true"></div>
   <div id="aim"></div>
@@ -32,31 +32,44 @@
   <div class="skills" id="skills"></div>
   <div id="net"></div>
 </div>
-<form id="menu">
+<form id="menu" data-view="home">
   <div id="hole"></div>
   <header>
-    <h1>Trống Vỡ</h1>
+    <button type="button" id="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Quay lại</button>
+    <h1 id="mtitle">Trống Vỡ</h1>
     <button type="button" id="info">Xem chiêu</button>
     <button type="button" id="setup">Cài đặt</button>
   </header>
-  <section class="side">
-    <fieldset id="mine"><legend>Bạn</legend><h2 id="mname"></h2><div class="row pick" data-pick="me"></div></fieldset>
-    <div id="about"></div>
-  </section>
-  <section class="side">
-    <fieldset id="foe"><legend>Đối thủ</legend><h2 id="rname"></h2><div class="row pick" data-pick="foe"></div></fieldset>
-    <fieldset id="level"><legend>Độ khó</legend><div class="row" data-pick="level"></div></fieldset>
-    <div id="room" hidden>
-      <p class="note" id="rstat" role="status"></p>
-      <div class="share" id="share"><output id="rcode" aria-label="Mã phòng"></output><button type="button" id="copy">Chép link</button></div>
+  <div id="home">
+    <section id="mine"><button type="button" class="hero" id="cme"><img alt="" id="mface"><span><small>Tướng của bạn</small><b id="mname"></b><u>Đổi tướng</u></span></button><button type="button" id="peek">Xem chiêu</button></section>
+    <section id="foe">
+      <button type="button" class="hero" id="cfoe"><img alt="" id="rface"><span><small>Đối thủ</small><b id="rname"></b><u>Đổi tướng</u></span></button>
+      <fieldset id="level"><legend class="sr">Độ khó của máy</legend><div class="row" id="levels"></div></fieldset>
+    </section>
+    <section id="net0">
+      <h2>Đấu online</h2>
+      <div id="room" hidden>
+        <p class="note" id="rstat" role="status"></p>
+        <div class="share" id="share"><output id="rcode" aria-label="Mã phòng"></output><button type="button" id="copy">Chép link</button></div>
+      </div>
+      <div id="online">
+        <button type="button" id="invite" disabled>Tạo phòng mời bạn</button>
+        <div class="share"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Mã phòng" aria-label="Mã phòng của bạn bè"><button type="button" id="join" disabled>Vào phòng</button></div>
+      </div>
+      <button type="button" id="leave" hidden>Rời phòng</button>
+    </section>
+    <button id="go" disabled>Đang tải…</button>
+  </div>
+  <fieldset id="roster" hidden><legend class="sr">Các tướng</legend></fieldset>
+  <section id="bio" hidden>
+    <div id="read">
+      <h2 id="cname"></h2><p id="ctitle"></p><p id="clore"></p>
+      <div id="cquest" class="nuoi" hidden></div>
+      <div id="cstat"></div>
+      <div id="ckit"></div><p id="cskill" role="status"></p>
     </div>
-    <div id="online">
-      <button type="button" id="invite" disabled>Tạo phòng chơi với bạn bè</button>
-      <div class="share"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Nhập mã phòng" aria-label="Mã phòng của bạn bè"><button type="button" id="join" disabled>Vào phòng</button></div>
-    </div>
-    <button type="button" id="leave" hidden>Rời phòng</button>
+    <button type="button" class="go" id="take">Chọn</button>
   </section>
-  <button class="go" id="go" disabled>Đang tải…</button>
 </form>
 <div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row foot"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
 <noscript>Game cần JavaScript để chạy.</noscript>

@@ -1,26 +1,29 @@
-import { KITS, RULES, TICK } from './data.js';
+import { KITS, RULES, TICK, kitOf, tone } from './data.js';
 import { clampArena } from './arena.js';
-import { carry, runAct, runShots, runZones, startSkill } from './skills.js';
+import { carry, dismount, mountUp, runAct, runShots, runZones, startSkill } from './skills.js';
 
 const DT = 1 / TICK;
 const KEYS = ['z', 'x', 'c', 'v', 'f'];
 
 export const idle = () => ({ fwd: 0, side: 0, yaw: 0, jump: false, dash: false, atk: false, z: false, x: false, c: false, v: false, f: false, aim: null });
 
-function spawn(id, far, old) { // far: hai người cùng nhân vật thì người thứ hai đứng phía đối diện
-  const k = KITS[id], [hx, hz] = k.home.map((v) => (far ? -v : v));
+// Chỗ đứng đầu hiệp của hai người. Hai nhà ở gần nhau thì người thứ hai đứng sang phía đối diện
+function homes(a, b) { const p = KITS[a].home, q = KITS[b].home; return [p, Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 ? p.map((v) => -v) : q]; }
+function spawn(id, [hx, hz], old) {
+  const k = KITS[id];
   return {
     id, hp: k.hp, max: k.hp, x: hx * 10, y: 0, z: hz * 10, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(hx, hz), ground: true, jumps: 0,
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
-    cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
+    cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
 }
 
 export function createMatch(a, b) {
-  return { tick: 0, phase: 'ready', phaseT: RULES.ready, clock: RULES.clock, round: 1, played: 0, winner: -1, roundWin: -1, f: [spawn(a, false), spawn(b, a === b)], shots: [], zones: [], nextId: 1, cut: null, events: [], later: [], ults: [] };
+  const H = homes(a, b);
+  return { tick: 0, phase: 'ready', phaseT: RULES.ready, clock: RULES.clock, round: 1, played: 0, winner: -1, roundWin: -1, f: [spawn(a, H[0]), spawn(b, H[1])], shots: [], zones: [], nextId: 1, cut: null, events: [], later: [], ults: [] };
 }
 
 export const canHit = (d) => d.iframes <= 0 && d.invuln <= 0 && d.hp > 0;
@@ -32,8 +35,8 @@ export function damage(m, by, spec) {
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
   d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt;
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
-  a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt);
-  d.rage = Math.min(RULES.rageMax, d.rage + dealt * RULES.rageTaken);
+  if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
+  if (!d.ride) d.rage = Math.min(RULES.rageMax, d.rage + dealt * RULES.rageTaken);
 
   const armored = d.act?.armor && (spec.key === 'z' || spec.key === 'atk');
   if (spec.stun && !armored) {
@@ -84,7 +87,7 @@ function control(m, i, input) {
   if (f.act) runAct(m, i, input);
   if (down('jump') && f.stun <= 0 && !f.force && !(f.act && f.act.key !== 'atk') && f.jumps < 2) { f.vy = f.jumps ? R.jump2 : R.jump; f.jumps++; f.ground = false; m.events.push({ t: 'jump', by: i, x: f.x, y: f.y, z: f.z }); }
 
-  const slow = f.act && f.act.key !== 'atk' ? R.windMove : 1, top = R.run * KITS[f.id].speed * f.slow * slow;
+  const K = kitOf(f), slow = f.act && f.act.key !== 'atk' ? K[f.act.key].move ?? R.windMove : 1, top = R.run * K.speed * f.slow * slow;
   const k = f.stun > 0 ? (f.ground ? 5 : 1) : f.ground ? 14 : 6, e = 1 - Math.exp(-k * DT);
   const tx = f.stun > 0 ? 0 : mx * top, tz = f.stun > 0 ? 0 : mz * top;
   f.vx += (tx - f.vx) * e; f.vz += (tz - f.vz) * e;
@@ -105,9 +108,10 @@ function move(f) {
   if (f.y <= 0) { f.y = 0; if (f.vy < 0) f.vy = 0; f.jumps = 0; } else if (!f.ground && f.jumps === 0) f.jumps = 1; // bị hất lên vẫn còn một lần nhảy
 }
 
+const RIDES = { thuy: 'c', 'giong+': 'c', son: 'c' };
 function separate(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = RULES.body * 2;
-  const through = (f) => f.iframes > 0 || (f.id === 'thuy' && f.act?.key === 'c'); // đang né hoặc đang Cưỡi Cá Mập thì đi xuyên qua nhau
+  const through = (f) => f.iframes > 0 || (RIDES[tone(f)] ?? '').includes(f.act?.key ?? '-'); // đang né hoặc đang cưỡi con vật thì đi xuyên qua nhau
   if (d >= min || Math.abs(a.y - b.y) > RULES.tall || through(a) || through(b)) return;
   const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, p = (min - d) / 2;
   a.x -= nx * p; a.z -= nz * p; b.x += nx * p; b.z += nz * p; clampArena(a); clampArena(b);
@@ -118,6 +122,7 @@ function timers(f) {
   if (f.iframes > 0) f.iframes--;
   if (f.invuln > 0) f.invuln--;
   if (f.atkCd > 0) f.atkCd--;
+  if (f.ride > 1 || (f.ride && !f.act && !f.force && f.stun <= 0)) if (--f.ride === 0) dismount(f); // đang dở chiêu thì ngựa đợi xong mới tắt
   if (f.chainT > 0 && --f.chainT === 0) f.chain = 0;
   if (f.dashes < RULES.dash.charges && --f.dashCd <= 0) { f.dashes++; f.dashCd = RULES.dash.regen; }
   if (f.stun > 0) f.stun--;
@@ -135,6 +140,8 @@ function checkKo(m) {
   if (dead[0] || dead[1]) endRound(m, dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0);
 }
 
+function cutTo(m, by, id, dmg = 0) { m.phase = 'cut'; m.cut = { by, t: 0, id, dmg }; m.events.push({ t: 'cut', by, id }); }
+
 function physics(m) {
   m.f.forEach(move); separate(m.f[0], m.f[1]);
 }
@@ -145,10 +152,11 @@ export function step(m, inputs) {
 
   if (m.phase === 'ready') { keep(); if (--m.phaseT <= 0) { m.phase = 'fight'; m.events.push({ t: 'fight' }); } return; }
   if (m.phase === 'cut') {
-    keep(); if (++m.cut.t < RULES.cut[m.f[m.cut.by].id]) return;
-    const { by } = m.cut, a = m.f[by], d = m.f[1 - by]; let dx = d.x - a.x, dz = d.z - a.z; const l = Math.hypot(dx, dz) || 1;
+    keep(); if (++m.cut.t < RULES.cut[m.cut.id]) return;
+    if (m.cut.id === 'mount') { m.phase = 'fight'; m.cut = null; return; }
+    const { by, dmg } = m.cut, a = m.f[by], d = m.f[1 - by]; let dx = d.x - a.x, dz = d.z - a.z; const l = Math.hypot(dx, dz) || 1;
     m.phase = 'fight'; m.cut = null; d.iframes = d.invuln = 0;
-    damage(m, by, { dmg: RULES.ult.dmg, stun: RULES.ult.stun, push: [(dx / l) * 8, 6, (dz / l) * 8], key: 'f' });
+    damage(m, by, { dmg, stun: RULES.ult.stun, push: [(dx / l) * 8, 6, (dz / l) * 8], key: 'f' });
     d.invuln = Math.max(d.invuln, RULES.ult.guard); checkKo(m); return;
   }
   if (m.phase === 'over') {
@@ -158,7 +166,7 @@ export function step(m, inputs) {
     const w = m.f.findIndex((f) => f.wins >= RULES.wins);
     if (w >= 0) { m.phase = 'done'; m.winner = w; m.events.push({ t: 'done', win: w }); return; }
     if (m.roundWin >= 0) m.round++;
-    m.f = m.f.map((f, i) => spawn(f.id, i === 1 && m.f[0].id === f.id, f)); m.shots = []; m.zones = []; m.clock = RULES.clock; m.phase = 'ready'; m.phaseT = RULES.ready; keep();
+    const H = homes(m.f[0].id, m.f[1].id); m.f = m.f.map((f, i) => spawn(f.id, H[i], f)); m.shots = []; m.zones = []; m.clock = RULES.clock; m.phase = 'ready'; m.phaseT = RULES.ready; keep();
     return;
   }
   if (m.phase === 'done') return;
@@ -169,15 +177,16 @@ export function step(m, inputs) {
   m.f.forEach((f) => { f.slow = 1; });
   runShots(m); runZones(m);
   const hits = m.later.map((fn) => fn()).filter(Boolean); m.later = [];
-  for (const h of hits) if (!h.spec.ult) damage(m, h.by, h.spec);
+  for (const h of hits) if (!h.spec.ult && !h.spec.mount) damage(m, h.by, h.spec);
   const ults = hits.filter((h) => h.spec.ult && canHit(m.f[1 - h.by]));
   m.f.forEach(timers);
   checkKo(m); if (m.phase !== 'fight') return;
   if (ults.length === 2) m.events.push({ t: 'clash', x: (m.f[0].x + m.f[1].x) / 2, z: (m.f[0].z + m.f[1].z) / 2 });
   else if (ults.length === 1) {
-    const { by } = ults[0]; m.f[by].rage = 0; m.f[by].stats.ultHits++; m.f.forEach((f) => { f.act = null; f.force = null; });
-    m.phase = 'cut'; m.cut = { by, t: 0 }; m.events.push({ t: 'cut', by });
-    return;
+    const { by, spec } = ults[0]; m.f[by].rage = 0; m.f[by].stats.ultHits++; m.f.forEach((f) => { f.act = null; f.force = null; });
+    return cutTo(m, by, m.f[by].id, spec.dmg ?? RULES.ult.dmg);
   }
+  const up = hits.filter((h) => h.spec.mount); up.forEach((h) => { mountUp(m.f[h.by]); m.shots = m.shots.filter((s) => s.kind !== 'steed' || s.by !== h.by); });
+  if (up.length) return cutTo(m, up[0].by, 'mount'); // chỉ dừng hình, địch đang tung chiêu gì thì xong cảnh tung tiếp
   if (--m.clock <= 0) { const p = m.f.map((f) => f.hp / f.max); endRound(m, Math.abs(p[0] - p[1]) < 1e-9 ? -1 : p[0] > p[1] ? 0 : 1); }
 }

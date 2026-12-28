@@ -11,7 +11,7 @@ export const RULES = {
   dash: { dist: 6, time: s(0.2), charges: 2, regen: s(4) },
   rageDealt: 40 / 500, rageTaken: 60 / 500, rageMax: 100,
   ult: { wind: s(0.5), lock: s(0.2), dmg: 300, stun: s(0.9), guard: s(0.8) },
-  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4) },
+  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
 };
@@ -38,7 +38,38 @@ export const KITS = {
     z: { name: 'Trăng Khuyết', cd: s(3.5), wind: s(0.27), dmg: 52, back: 40, stun: s(0.4), tow: 11, speed: 24, home: 30, range: 24, r: 1.3 }, // bay đi 52, quay về 40 và lôi địch theo
     x: { name: 'Hệ Hành Tinh', cd: s(10), wind: s(0.15), range: 18, r: 7, life: s(2.7), pull: 2.8, dmg: 11, every: s(0.5), crunch: 25, stun: s(0.4), bend: 3.4 },
     c: { name: 'Lỗ Sâu', cd: s(7), wind: s(0.23), dist: 10, wide: 1, dmg: 30, stun: s(0.17) },
-    v: { name: 'Siêu Tân Tinh', cd: s(14), wind: s(0.8), r: 8.5, pull: 3, dmg: 50, slam: 130, stun: s(0.7), air: s(0.95), high: 2.8 }, // hút 50, nổ 130
+    v: { name: 'Siêu Tân Tinh', armor: 1, cd: s(14), wind: s(0.8), r: 8.5, pull: 3, dmg: 50, slam: 130, stun: s(0.7), air: s(0.95), high: 2.8 }, // hút 50, nổ 130
     f: { name: 'Chân Trời Sự Kiện', speed: 16, range: 24, r: 2.8 },
   },
+  giong: {
+    name: 'Thánh Gióng', world: 0, home: [0, -1], hp: 1130, speed: 0.97, // đi bộ: giáo sắt, ngựa sắt chưa cháy chạy theo giúp
+    z: { name: 'Giáo Xuyên Trận', cd: s(3.5), wind: s(0.2), range: 9, wide: 1.2, tip: 3, dmg: 32, end: 54, stun: s(0.34), long: s(0.5), lunge: 5 }, // trúng đúng mũi giáo (3 m ngoài cùng) thì 66, gần hơn thì 40
+    x: { name: 'Ngựa Sắt Đi Về', cd: s(9), wind: s(0.2), speed: 24, range: 20, r: 1.6, dmg: 40, push: 6, up: 4, stun: s(0.4), wait: s(3), home: 28, back: 48, pull: 9 }, // húc đi 34, đứng chờ tối đa 3 giây, ấn lần nữa thì húc về 48 và lôi địch theo
+    c: { name: 'Múa Giáo Che Thân', armor: 1, cd: s(6.5), speed: 9.5, turn: 3, time: s(0.66), every: 10, r: 3.3, guard: 1.6, dmg: 9, end: 40, stun: s(0.4) },
+    v: { name: 'Ghim Giáo Ngựa Giày', cd: s(13), wind: s(0.24), speed: 36, range: 20, r: 0.7, dmg: 34, n: 2, tick: 22, slam: 62, stun: s(0.5), air: 84 }, // giáo ghim 34, ngựa giày qua hai lượt 22, lượt cuối đá văng 62
+    f: { name: 'Lên Ngựa Bốc Cháy' },
+    ride: { // sau F: cưỡi ngựa cháy, cầm bó tre, bộ chiêu khác hẳn. Hết life thì xuống ngựa, trong last nhịp cuối được bấm F lần nữa
+      hp: 200, speed: 1.28, life: s(10), last: s(3), atk: 4.6,
+      z: { name: 'Bó Tre Quét Giặc', cd: s(3), wind: s(0.14), n: 3, gap: s(0.22), range: 6.8, cos: 0, dmg: 24, end: 37, stun: s(0.32), move: 0.9 },
+      x: { name: 'Ngựa Phun Lửa', cd: s(7), wind: s(0.2), range: 11, cos: 0.9, life: s(0.8), every: 8, tick: 9, dmg: 34, stun: s(0.5), turn: 2.4, slow: 0.7, move: 0.6, armor: 1 }, // turn: rad/s luồng lửa xoay theo tâm ngắm
+      c: { name: 'Vó Lửa', cd: s(4.5), dist: 14, time: s(0.47), high: 3.2, r: 4.7, dmg: 51, stun: s(0.4) },
+      v: { name: 'Nhổ Tre Đằng Ngà', cd: s(13), wind: s(0.2), range: 13, r: 3.6, delay: s(0.45), dmg: 36, slam: 96, stun: s(0.5), air: s(0.85), high: 7 }, // tre quét trúng 36, quật xuống 96
+      f: { name: 'Phóng Ngựa Lửa', wind: s(0.4), speed: 27, range: 30, r: 1.9, turn: 0.9, dmg: 200 },
+    },
+  },
+  son: {
+    name: 'Sơn Tinh', world: 1, home: [0, -1], hp: 1160, speed: 0.97,
+    z: { name: 'Gà Chín Cựa', cd: s(4), wind: s(0.16), n: 3, gap: s(0.14), dmg: 31, stun: s(0.3), speed: 24, range: 22, r: 1.1 },
+    x: { name: 'Dời Núi', cd: s(8), wind: s(0.2), range: 19, speed: 26, wide: 1.1, r: 3.3, dmg: 72, up: 8, stun: s(0.6), life: s(1.5) },
+    c: { name: 'Ngựa Chín Hồng Mao', cd: s(7.5), speed: 17, time: s(0.65), turn: 3.2, dmg: 50, stun: s(0.42) },
+    v: { name: 'Voi Chín Ngà', cd: s(13), wind: s(0.2), range: 18, r: 3.9, delay: s(0.55), dmg: 46, slam: 118, stun: s(0.5), air: s(1), high: 6.5, over: 6 }, // ngà xúc 46, hất lên rồi quật xuống 118
+    f: { name: 'Núi Cao Bấy Nhiêu', range: 16, r: 4.3, delay: s(0.23) },
+  },
 };
+
+// Bộ chiêu đang dùng: Thánh Gióng lên ngựa thì đổi sang bộ khác
+export const kitOf = (f) => (f.ride > 0 ? KITS[f.id].ride : KITS[f.id]);
+// Tên kèm dạng: 'giong' lúc đi bộ, 'giong+' lúc cưỡi ngựa cháy. Hai dạng khác chiêu, khác hình, khác tiếng. e: sự kiện có ghi sẵn dạng lúc tung chiêu
+export const tone = (f, e) => f.id + (e?.up ?? f.ride > 0 ? '+' : '');
+// Bấm F được chưa: đi bộ thì phải đầy nộ, cưỡi ngựa thì phải đợi lửa sắp tàn
+export const canUlt = (f) => (f.ride > 0 ? f.ride <= KITS[f.id].ride.last : f.rage >= RULES.rageMax);

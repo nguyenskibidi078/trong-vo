@@ -8,11 +8,11 @@ const BODY = 0, FLAME = 1, BONE = 2, RED = 3, EYE = 4, WING = 5, LEAF = 6, DARK 
 const TAU = Math.PI * 2, { sin, cos, max, min, hypot } = Math, STALKS = 12, TWIST = TAU * 1.55, THIN = 0.42;
 
 // Ống chạy theo các điểm [x, y, z, bán kính]. side: ống vươn ngang (sừng, râu) thì lấy trục khác làm mốc để khỏi xoắn
-const tube = (st, part = BODY, side = false, nu = 10, nv = 26) => { const P = spline(st); return sew(nu, nv, part, (u, v) => {
+export const tube = (st, part = BODY, side = false, nu = 10, nv = 26) => { const P = spline(st); return sew(nu, nv, part, (u, v) => {
   const [x, y, z, r] = P(v), a = P(max(0, v - 0.02)), b = P(min(1, v + 0.02)), l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, T = [0, 1, 2].map((i) => (b[i] - a[i]) / l), k = side ? T[1] : T[0];
   const B = (side ? [-k * T[0], 1 - k * T[1], -k * T[2]] : [1 - k * T[0], -k * T[1], -k * T[2]]), m = hypot(...B) || 1; B.forEach((_, i) => (B[i] /= m)); const N = [T[1] * B[2] - T[2] * B[1], T[2] * B[0] - T[0] * B[2], T[0] * B[1] - T[1] * B[0]], c = cos(u * TAU) * max(0, r), s = sin(u * TAU) * max(0, r);
   return [x + N[0] * c + B[0] * s, y + N[1] * c + B[1] * s, z + N[2] * c + B[2] * s]; }); };
-const pair = (st, part, side) => [1, -1].map((s) => tube(st.map(([x, ...q]) => [x * s, ...q]), part, side)), sheet = (part, at, nu = 10, nv = 18) => sew(nu, nv, part, at, false);
+export const pair = (st, part, side) => [1, -1].map((s) => tube(st.map(([x, ...q]) => [x * s, ...q]), part, side)), sheet = (part, at, nu = 10, nv = 18) => sew(nu, nv, part, at, false);
 
 const grow = (list, k, [x, y, z]) => list.map((g) => g.translate(-x, -y, -z).scale(k, k, k).translate(x, y, z));
 
