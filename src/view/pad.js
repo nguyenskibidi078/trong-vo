@@ -1,15 +1,16 @@
 import { KITS, RULES } from '../sim/data.js';
 import { icon } from './icons.js';
+import { PREFS } from './prefs.js';
 import { SHAPES, createAimer, drag, nearest, plan, stick } from './touchaim.js';
 
 // Nút bấm và cần gạt trên điện thoại. Chỉ giả làm phím và chuột, nên trận đấu và phần online không phân biệt được với bàn phím
-const CODE = { q: 'KeyQ', jump: 'Space', z: 'KeyZ', x: 'KeyX', c: 'KeyC', v: 'KeyV', f: 'KeyF' }, WASD = ['KeyW', 'KeyS', 'KeyA', 'KeyD'], HOLD = 130; // ms giữ nút thì mới hiện vùng ngắm, để chạm nhanh khỏi nháy
+const code = (k) => PREFS.keys[k === 'q' ? 'dash' : k], WASD = ['KeyW', 'KeyS', 'KeyA', 'KeyD'], HOLD = 130; // ms giữ nút thì mới hiện vùng ngắm, để chạm nhanh khỏi nháy
 const el = (tag, id, html = '') => Object.assign(document.createElement(tag), { id, innerHTML: html });
 
 // view(): { f: mình, e: địch, yaw, zones } hoặc null khi chưa có trận
 export function createPad({ keys, tapped, mouse, view, pause, quit }) {
   const root = document.documentElement, hud = document.getElementById('hud'), skills = document.getElementById('skills'), aimer = createAimer();
-  const layer = el('div', 'pad'), base = el('div', 'stick', '<i></i>'), wheel = el('div', 'wheel', '<i></i><span></span>'), off = el('div', 'cancel', 'Hủy'), stop = el('button', 'stop', icon('', 'pause')), turn = el('div', 'turn', '<div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="6" width="16" height="28" rx="3"/><path d="M8 34a18 18 0 0 0 26 8M34 42l-6 1M34 42l-1-6"/></svg><h2>Xoay ngang điện thoại để đấu</h2><p>Nếu màn hình không tự xoay, hãy tắt khóa xoay của máy.</p><button type="button">Thoát trận</button></div>');
+  const layer = el('div', 'pad'), base = el('div', 'stick', '<i></i>'), wheel = el('div', 'wheel', '<i></i><span></span>'), off = el('div', 'cancel', 'Hủy'), stop = el('button', 'stop', icon('', 'pause')), turn = el('div', 'turn', '<div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="6" width="16" height="28" rx="3"/><path d="M8 34a18 18 0 0 0 26 8M34 42l-6 1M34 42l-1-6"/></svg><h2>Xoay ngang điện thoại</h2><p>Nếu màn hình không tự xoay, hãy tắt khóa xoay của máy.</p><button type="button">Thoát</button></div>');
   stop.type = 'button'; stop.setAttribute('aria-label', 'Tạm dừng'); stop.onclick = pause; turn.querySelector('button').onclick = quit; base.hidden = false; wheel.hidden = off.hidden = true;
   hud.before(layer); hud.append(base, wheel, off, stop); hud.after(turn);
   const on = new Map(); let u = 1, aiming = null, shown = null; // on: mỗi ngón đang chạm làm việc gì, u: px cho một đơn vị trên bản vẽ cao 390
@@ -23,25 +24,25 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
     wheel.style.transform = `translate(${w.at.x}px, ${w.at.y}px)`; wheel.firstChild.style.transform = `translate(${w.v.x * 70 * u}px, ${w.v.y * 70 * u}px)`; wheel.className = off.className = w.out ? 'out' : '';
   }
   function end(w) { if (aiming === w) { aiming = null; lay(null); } light(w.k, ''); }
-  function give(w) { if (w.hold) keys.delete(CODE[w.k]); w.dead = true; end(w); } // bỏ, không tung chiêu
+  function give(w) { if (w.hold) keys.delete(code(w.k)); w.dead = true; end(w); } // bỏ, không tung chiêu
 
   function press(k, e, V) {
     const w = { k, x: e.clientX, y: e.clientY, v: null, out: false, t: performance.now() }; on.set(e.pointerId, w); light(k, '1');
     if (k === 'atk') { mouse(true); tapped.add('mouse'); return; }
-    if (k === 'q' || k === 'jump') { tapped.add(CODE[k]); return; }
+    if (k === 'q' || k === 'jump') { tapped.add(code(k)); return; }
     w.s = SHAPES[V.f.id][k]; w.hold = !!w.s.hold;
-    if (w.s.kind === 'self') { aimer.cast(k); tapped.add(CODE[k]); return; }
+    if (w.s.kind === 'self') { aimer.cast(k); tapped.add(code(k)); return; }
     if (aiming) give(aiming); aiming = w; w.ok = ready(V.f, k); w.at = box(skills.querySelector(`[data-k="${k}"]`)); wheel.lastChild.textContent = KITS[V.f.id][k].name;
-    if (w.hold) { aimer.cast(k); keys.add(CODE[k]); tapped.add(CODE[k]); }
+    if (w.hold) { aimer.cast(k); keys.add(code(k)); tapped.add(code(k)); }
   }
   layer.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); const V = view(); if (!V || on.has(e.pointerId) || (e.pointerType === 'mouse' && e.button)) return; u = base.offsetWidth / 112 || u;
+    e.preventDefault(); const V = view(); if (!V || on.has(e.pointerId) || (e.pointerType === 'mouse' && e.button)) return; u = stop.offsetWidth / 44 || u;
     const k = hud.hidden ? null : nearest([...skills.children].map((n) => ({ k: n.dataset.k, ...box(n) })), e.clientX, e.clientY); if (k) return press(k, e, V);
-    if (e.clientX > innerWidth * 0.46 || [...on.values()].some((w) => w.stick)) return;
-    const R = 62 * u, x = Math.max(R, e.clientX), y = Math.min(innerHeight - R, e.clientY); base.style.transform = ''; const h = box(base); on.set(e.pointerId, { stick: true, x, y });
+    if ([...on.values()].some((w) => w.stick)) return; base.style.transform = ''; const h = box(base), side = h.x > innerWidth / 2 ? innerWidth - e.clientX : e.clientX; if (side > innerWidth * 0.46) return; // cần gạt nổi theo ngón, ở nửa màn hình mà người chơi đặt nó
+    const R = h.r + 6 * u, x = Math.min(innerWidth - R, Math.max(R, e.clientX)), y = Math.min(innerHeight - R, e.clientY); on.set(e.pointerId, { stick: true, x, y });
     if (h.r) base.style.transform = `translate(${x - h.x}px, ${y - h.y}px)`; base.classList.add('on'); push(on.get(e.pointerId), e);
   });
-  function push(w, e) { const dx = e.clientX - w.x, dy = e.clientY - w.y, l = Math.hypot(dx, dy), k = Math.min(1, (46 * u) / (l || 1)); base.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; steer(...stick(dx, dy, 12 * u)); }
+  function push(w, e) { const dx = e.clientX - w.x, dy = e.clientY - w.y, l = Math.hypot(dx, dy), k = Math.min(1, (0.41 * base.offsetWidth) / (l || 1)); base.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; steer(...stick(dx, dy, 12 * u)); }
   addEventListener('pointermove', (e) => {
     const w = on.get(e.pointerId); if (!w) return; if (w.stick) return push(w, e); if (!w.s || w.dead || w !== aiming) return;
     w.v = drag(e.clientX - w.x, e.clientY - w.y, 14 * u, 70 * u) ?? (w.v && { x: (e.clientX - w.x) / (70 * u), y: (e.clientY - w.y) / (70 * u) }); // đã kéo ra rồi thì kéo về gần vẫn là đang tự ngắm
@@ -50,7 +51,7 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
   const up = (e) => {
     const w = on.get(e.pointerId); if (!w) return; on.delete(e.pointerId); if (w.stick) return home(); if (w.k === 'atk') mouse(false); if (w.dead || w !== aiming) return light(w.k, '');
     const V = view(); if (e.type === 'pointercancel' || w.out || !V) return give(w);
-    aimer.cast(w.k, w.v && plan(V.f, w.s, w.v, V.yaw)); if (w.hold) keys.delete(CODE[w.k]); else tapped.add(CODE[w.k]); end(w);
+    aimer.cast(w.k, w.v && plan(V.f, w.s, w.v, V.yaw)); if (w.hold) keys.delete(code(w.k)); else tapped.add(code(w.k)); end(w);
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 

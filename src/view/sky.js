@@ -1,24 +1,16 @@
 import * as THREE from 'three';
-import { WORLD, shared } from './glsl.js';
+import { MOON, SKY, SKY_HOLE, WORLD, shared } from './glsl.js';
+import { LITE } from './prefs.js';
 
-export function buildSky(scene) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false,
-    uniforms: shared(),
-    vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: WORLD + /* glsl */`
-      varying vec3 vD; uniform vec3 uMoon; uniform vec4 uHole; uniform float uHoleR;
-
+const HEAD = /* glsl */`
+      varying vec3 vD; uniform vec4 uHole; uniform float uHoleR;
+`, EARTH = /* glsl */`
       // ---------- Sơn mài: trăng vàng, mây ánh kim, sóng cổ ----------
       vec3 skyLac(vec3 d){
         float el=d.y, az=atan(d.x,d.z)+3.14159;
         vec2 dr=normalize(d.xz+1e-5);
         vec3 col=mix(vec3(.15,.012,.006),vec3(.006,.003,.004),smoothstep(-.02,.34,el));
-        vec3 M=uMoon; float a=acos(clamp(dot(d,M),-1.,1.));
-        vec3 leaf=voro(d.xy*70.); float tone=.62+.6*leaf.z;
-        float ringy=.72+.28*smoothstep(.0,.35,abs(fract(a*42.)-.5));
-        col+=vec3(.55,.16,.03)*exp(-a*5.)*.8;
-        col=mix(col,vec3(1.25,.72,.22)*tone*ringy*smoothstep(.0,.06,leaf.y+.02),smoothstep(.172,.168,a));
+        float a; col=moonOf(d,col,a);
         // mây: đường đồng mức vàng trên nền son then
         vec2 q=dr*2.4+vec2(el*8.5+uTime*.006,-el*5.); float f=fbm(q+fbm3(q*1.1)*.9);
         float mask=smoothstep(.47,.54,f)*smoothstep(-.02,.06,el)*smoothstep(.62,.22,el)*smoothstep(.165,.21,a+.05*vn(q*3.));
@@ -60,7 +52,7 @@ export function buildSky(scene) {
         float mist=smoothstep(.12,-.16,el); col=mix(col,PAPER*1.03,mist*.9*(.6+.5*fbm3(vec2(az.x*4.+uTime*.02,el*12.))));
         return col;
       }
-
+`, SPACE = /* glsl */`
       // ---------- Thiên thể: ngân hà và hố đen dò tia thật ----------
       vec3 starf(vec3 d){ vec3 c=vec3(0.);
         for(int k=0;k<3;k++){ float s=42.+38.*float(k); vec3 p=d*s,i=floor(p); vec3 r=h33(i+float(k)*17.); vec3 o=fract(p)-.25-.5*r;
@@ -91,20 +83,28 @@ export function buildSky(scene) {
         mat3 T=transpose(mat3(rt,ny,nz));
         vec3 pos=T*(d*max(D*cb-sqrt(max(122.-b*b,0.)),0.)-B*D), v=T*d; vec3 hv=cross(pos,v); float h2=dot(hv,hv);
         vec3 acc=vec3(0.); float tr=1.; bool fell=false;
-        for(int i=0;i<110;i++){ float r2=dot(pos,pos), r=sqrt(r2);
+        for(int i=0;i<STEPS;i++){ float r2=dot(pos,pos), r=sqrt(r2);
           if(r<1.){fell=true;break;} if(r>12.) break;
-          float dt=max(.045,(r-.9)*.13); v+=-1.5*h2*pos/(r2*r2*r)*dt; vec3 np=pos+v*dt;
+          float dt=max(.045,(r-.9)*.13)*STRIDE; v+=-1.5*h2*pos/(r2*r2*r)*dt; vec3 np=pos+v*dt;
           if(pos.y*np.y<0.){ vec3 hp=mix(pos,np,pos.y/(pos.y-np.y)); float hr=length(hp); if(hr>2.5&&hr<8.7){ vec3 e=disk(hp,normalize(v)); acc+=e*tr; tr*=1.-clamp(dot(e,vec3(.42)),0.,.9); } }
           acc+=vec3(1.,.5,.2)*tr*dt*.006*smoothstep(3.4,1.5,r);
           pos=np; }
         vec3 bg=fell?vec3(0.):deepSky(normalize(transpose(T)*v));
         return acc+bg*tr;
       }
+`;
+// Cả ba bầu trời tính đủ, để vẽ thẳng trên máy tính và để tính sẵn cho cảnh nhẹ
+export const SKIES = HEAD + MOON + '#define STEPS 110\n#define STRIDE 1.\n' + EARTH + SPACE;
+export const SKY_VERT = `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`;
 
+export function buildSky(scene) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: shared(), vertexShader: SKY_VERT,
+    fragmentShader: WORLD + (LITE ? HEAD + '#define STEPS 56\n#define STRIDE 1.9\n' + SKY + SPACE : SKIES) + /* glsl */`
       void main(){
         vec3 d=normalize(vD);
         vec2 xz=d.xz*42./(abs(d.y)*1.1+.55); vec2 t=terr(xz); vec3 col;
-        if(t.x<.5) col=skyLac(d); else if(t.x<1.5) col=skyInk(d); else col=skyCos(d);
+        ${LITE ? `if(t.x<1.5||uHole.w==${SKY_HOLE[3].toFixed(1)}) col=skyOf(t.x,d); else col=skyCos(d); // hố đen chỉ tính thẳng lúc nó lao tới trong cutscene` : 'if(t.x<.5) col=skyLac(d); else if(t.x<1.5) col=skyInk(d); else col=skyCos(d);'}
         float e=t.y;
         if(t.x<.5) col+=vec3(1.4,.75,.2)*smoothstep(.9,.0,e)*step(.35,vn(d.xy*110.));
         else if(t.x<1.5) col*=mix(vec3(.05),vec3(1.),smoothstep(0.,4.,e+3.*(fbm3(d.xy*14.+d.z*9.)-.4)));

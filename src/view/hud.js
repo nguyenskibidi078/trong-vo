@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KITS, RULES, TICK } from '../sim/data.js';
 import { TOUCH } from './device.js';
 import { icon } from './icons.js';
+import { PREFS, keyName } from './prefs.js';
 
 const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new THREE.Vector3();
 export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)' };
@@ -17,22 +18,26 @@ export function buildHud() {
   const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   return {
     show(on) { $('hud').hidden = !on; if (!on) this.edge(0, 0, 0); },
+    // Dựng lại ô chiêu: đầu trận, và khi người chơi vừa đổi phím
+    skills(id) {
+      $('skills').innerHTML = [...(TOUCH ? ['atk', 'jump'] : []), 'q', ...'zxcvf'].map((k) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${icon(id, k)}</b>${TOUCH ? '' : `<kbd>${keyName(PREFS.keys[k === 'q' ? 'dash' : k])}</kbd>`}</div>`).join('');
+      slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]]));
+    },
     begin(m, i) {
       me = i;
       [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; });
-      const K = KITS[m.f[i].id]; $('skills').innerHTML = TOUCH ? ['atk', 'jump', 'q', ...'zxcvf'].map((k) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${icon(m.f[i].id, k)}</b></div>`).join('') : [['q', 'Né'], ...'zxcvf'.split('').map((k) => [k, K[k].name])].map(([k, n]) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${k.toUpperCase()}</b>${n}</div>`).join('');
-      slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]])); $('nums').textContent = ''; $('combo').className = '';
+      this.skills(m.f[i].id); $('nums').textContent = ''; $('combo').className = '';
     },
     say(t, sec = 1.1) { text($('say'), t); $('say').className = 'on'; sayT = sec; },
     frame(m, dt) {
       if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = '';
       if (comboT > 0 && (comboT -= dt) <= 0) $('combo').className = '';
-      text($('clock'), String(Math.ceil(m.clock / TICK)));
-      [me, 1 - me].forEach((k, s) => { const f = m.f[k]; bar[s].forEach((b) => (b.style.transform = `scaleX(${f.hp / f.max})`)); const w = '<u class="on"></u>'.repeat(f.wins) + '<u></u>'.repeat(RULES.wins - f.wins); if (wins[s].dataset.w !== String(f.wins)) { wins[s].innerHTML = w; wins[s].dataset.w = f.wins; } });
+      const sec = Math.ceil(m.clock / TICK); text($('clock'), String(sec)); $('clock').classList.toggle('low', sec <= 10);
+      [me, 1 - me].forEach((k, s) => { const f = m.f[k]; bar[s].forEach((b) => (b.style.transform = `translateX(${(((f.hp / f.max) - 1) * 100).toFixed(1)}%)`)); const w = '<u class="on"></u>'.repeat(f.wins) + '<u></u>'.repeat(RULES.wins - f.wins); if (wins[s].dataset.w !== String(f.wins)) { wins[s].innerHTML = w; wins[s].dataset.w = f.wins; } });
       const f = m.f[me], K = KITS[f.id];
-      for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', c / K[k].cd); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; }
+      for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', (c / K[k].cd).toFixed(2)); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; }
       const [qd, qb] = slots.q; qb.dataset.t = f.dashes; qb.style.setProperty('--k', f.dashes ? 0 : f.dashCd / RULES.dash.regen); qd.className = f.dashes ? '' : 'off';
-      const [fd, fb] = slots.f; fb.style.setProperty('--r', f.rage / RULES.rageMax); fb.dataset.t = f.rage >= RULES.rageMax ? '' : Math.floor(f.rage); fd.className = `ult${f.rage >= RULES.rageMax ? ' full' : ''}`;
+      const [fd, fb] = slots.f; fb.style.setProperty('--r', (f.rage / RULES.rageMax).toFixed(2)); fd.className = `ult${f.rage >= RULES.rageMax ? ' full' : ''}`;
     },
     hit(e, m, cam) {
       if (e.dmg <= 0) return; p.set(e.x, e.y + 0.7, e.z).project(cam);

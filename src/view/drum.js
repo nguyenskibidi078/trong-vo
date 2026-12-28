@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { WORLD, shared } from './glsl.js';
+import { SKY, WORLD, shared } from './glsl.js';
+import { TOUCH } from './device.js';
+import { LITE } from './prefs.js';
 import { RULES } from '../sim/data.js';
 
 export const R = RULES.radius;
@@ -102,14 +104,28 @@ const VERT = /* glsl */`
 varying vec3 vW,vN; varying vec2 vP;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vP=position.xz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
+const FLOOR = (refl) => /* glsl */`
+        void main(){
+          vec2 uv=vW.xz/${R}.*.5+.5,t=terr(vW.xz); vec2 e=vec2(1./2048.,0.);
+          if(t.x==1.) uv+=(vec2(fbm3(vW.xz*2.6),fbm3(vW.xz*2.6+5.))-.45)*.0026;  // nét tay run
+          vec3 pat=texture2D(uPat,uv).rgb;
+          float hx=texture2D(uPat,uv+e.xy).r-texture2D(uPat,uv-e.xy).r, hz=texture2D(uPat,uv+e.yx).r-texture2D(uPat,uv-e.yx).r;
+          vec3 V=normalize(cameraPosition-vW);
+          vec3 N=normalize(vec3(-hx*.55+(vn(vW.xz*1.3)-.5)*.02,1.,-hz*.55+(vn(vW.xz*1.3+9.)-.5)*.02));
+          ${refl}
+          vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,feetShadow(vW.xz));
+          gl_FragColor=vec4(col,1.);
+        }`;
+
 export function buildDrum(renderer, scene, mirror, detail = 4096) {
   const tex = new THREE.CanvasTexture(drawPattern(detail));
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.anisotropy = Math.min(TOUCH ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
   tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const uPat = { value: tex };
 
-  // Mặt trống: có phản chiếu thật
-  const floor = new Reflector(new THREE.CircleGeometry(R, 160), {
+  // Mặt trống. Máy tính phản chiếu thật, tức là vẽ cả cảnh thêm một lần. Cảnh nhẹ chỉ soi bầu trời đã tính sẵn
+  const disc = new THREE.CircleGeometry(R, 160), floor = LITE ? new THREE.Mesh(disc, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: WORLD + SKY + 'uniform sampler2D uPat; varying vec3 vW;' + FLOOR('vec3 rd=reflect(-V,normalize(vec3(N.x*.3,1.,N.z*.3))); rd.y=abs(rd.y); vec3 refl=skyOf(terr(rd.xz*42./(rd.y*1.1+.55)).x,rd);') })) : new Reflector(disc, {
     textureWidth: mirror[0], textureHeight: mirror[1], multisample: 0, clipBias: 0.002,
     shader: {
       name: 'MatTrong',
@@ -117,20 +133,7 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
       vertexShader: /* glsl */`
         uniform mat4 textureMatrix; varying vec4 vM; varying vec3 vW;
         void main(){ vM=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: WORLD + /* glsl */`
-        uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;
-        void main(){
-          vec2 uv=vW.xz/${R}.*.5+.5; vec2 e=vec2(1./2048.,0.);
-          if(terr(vW.xz).x==1.) uv+=(vec2(fbm3(vW.xz*2.6),fbm3(vW.xz*2.6+5.))-.45)*.0026;  // nét tay run
-          vec3 pat=texture2D(uPat,uv).rgb;
-          float hx=texture2D(uPat,uv+e.xy).r-texture2D(uPat,uv-e.xy).r, hz=texture2D(uPat,uv+e.yx).r-texture2D(uPat,uv-e.yx).r;
-          vec3 V=normalize(cameraPosition-vW);
-          vec3 N=normalize(vec3(-hx*.55+(vn(vW.xz*1.3)-.5)*.02,1.,-hz*.55+(vn(vW.xz*1.3+9.)-.5)*.02));
-          vec2 m=vM.xy/vM.w+N.xz*.06;
-          vec3 refl=texture2D(tDiffuse,m).rgb;
-          vec3 col=surface(vW.xz,vW.xz,N,V,pat,refl,feetShadow(vW.xz));
-          gl_FragColor=vec4(col,1.);
-        }`,
+      fragmentShader: WORLD + 'uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
     },
   });
   Object.assign(floor.material.uniforms, shared({ uPat }));
@@ -153,7 +156,7 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
         vec3 pat=vec3(l,smoothstep(.02,.05,fract(y*.11)-.6),0.);
         vec3 rd=reflect(-V,N); vec3 refl=vec3(.55,.25,.08)*exp(-abs(rd.y-.1)*5.)*.5;
         vec2 p=mix(sp,vP,top);
-        gl_FragColor=vec4(surface(vW.xz,p,N,V,pat,refl,1.),1.);
+        gl_FragColor=vec4(surface(terr(vW.xz),vW.xz,p,N,V,pat,refl,1.),1.);
       }`,
   });
 

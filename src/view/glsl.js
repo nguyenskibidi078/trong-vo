@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LITE } from './prefs.js';
 
 export const SKY_HOLE = [0.508, 0.305, -0.805, 25];
 // Uniform dùng chung cho mọi vật thể trong cảnh.
@@ -13,26 +14,41 @@ export const U = {
   uFeet: { value: [new THREE.Vector3(), new THREE.Vector3()] },
   uMoon: { value: new THREE.Vector3(-0.2, 0.3, 0.93).normalize() },
   uL: { value: new THREE.Vector3(-0.45, 0.62, 0.42).normalize() },
+  uNz: { value: null }, uVz: { value: null }, uSky0: { value: null }, uSky1: { value: null }, uSky2: { value: null }, // ảnh tính sẵn cho cảnh nhẹ, xem bake.js
 };
 
-export const NOISE = /* glsl */`
+const HASH = /* glsl */`
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+`;
+const VN = /* glsl */`float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-const mat2 M2=mat2(1.6,1.2,-1.2,1.6);
+`;
+const FBM = /* glsl */`const mat2 M2=mat2(1.6,1.2,-1.2,1.6);
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=M2*p; a*=.5; } return s; }
 float fbm3(vec2 p){ float a=.5,s=0.; for(int i=0;i<3;i++){ s+=a*vn(p); p=M2*p; a*=.5; } return s; }
-// x: khoảng cách tới tâm ô, y: tới cạnh ô, z: mã ô
+`;
+// x: khoảng cách tới tâm ô, y: tới cạnh ô, z: mã ô. CELL để bản tính sẵn lặp lại được khít mép
+const VORO = /* glsl */`
+#ifndef CELL
+#define CELL(v) (v)
+#endif
 vec3 voro(vec2 p){ vec2 n=floor(p),f=fract(p),mg=vec2(0),mr=vec2(0); float md=8.;
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j),r=g+h22(n+g)-f; float d=dot(r,r); if(d<md){md=d;mr=r;mg=g;} }
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j),r=g+h22(CELL(n+g))-f; float d=dot(r,r); if(d<md){md=d;mr=r;mg=g;} }
   float me=8.;
-  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ vec2 g=mg+vec2(i,j),r=g+h22(n+g)-f; if(dot(mr-r,mr-r)>1e-4) me=min(me,dot(.5*(mr+r),normalize(r-mr))); }
-  return vec3(sqrt(md),me,h21(n+mg)); }
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ vec2 g=mg+vec2(i,j),r=g+h22(CELL(n+g))-f; if(dot(mr-r,mr-r)>1e-4) me=min(me,dot(.5*(mr+r),normalize(r-mr))); }
+  return vec3(sqrt(md),me,h21(CELL(n+mg))); }
+`;
+export const FULL = HASH + VN + FBM + VORO;
+// Cảnh nhẹ (mặc định của điện thoại) tra ảnh thay vì tính: một ô vỡ mất 34 vòng lặp, tra ảnh chỉ một lần. Hình ra gần như nhau vì ảnh sinh từ chính các hàm trên
+export const NZ = 256, VZ = 16; // số ô trước khi lặp lại
+export const NOISE = !LITE ? FULL : HASH + /* glsl */`uniform sampler2D uNz,uVz;
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return texture2D(uNz,(mod(i,${NZ}.)+f+.5)/${NZ}.).r; }
+` + FBM + `vec3 voro(vec2 p){ return texture2D(uVz,p/${VZ}.).rgb*vec3(1.5,1.,1.); }
 `;
 
-export const WORLD = NOISE + /* glsl */`
+const LAND = /* glsl */`
 uniform float uTime,uDark; uniform vec3 uBias,uL; uniform vec4 uRing[3]; uniform vec3 uFeet[2];
 
 // Ai giữ điểm p trên mặt sân: x = thế giới (0 sơn mài, 1 thủy mặc, 2 thiên thể), y = mét tới ranh giới
@@ -94,8 +110,8 @@ vec3 stCosmos(vec2 p,vec3 N,vec3 V,float h,float band,float crack,vec3 refl,floa
 }
 
 // Ghép ba phong cách tại một điểm trên sân
-vec3 surface(vec2 xz,vec2 p,vec3 N,vec3 V,vec3 pat,vec3 refl,float sh){
-  vec2 t=terr(xz); vec3 col;
+vec3 surface(vec2 t,vec2 xz,vec2 p,vec3 N,vec3 V,vec3 pat,vec3 refl,float sh){
+  vec3 col;
   if(t.x<.5) col=stLacquer(p,N,V,pat.r,pat.g,pat.b,refl,sh);
   else if(t.x<1.5) col=stInk(p,N,V,pat.r,pat.g,pat.b,refl,sh);
   else col=stCosmos(p,N,V,pat.r,pat.g,pat.b,refl,sh);
@@ -110,7 +126,17 @@ vec3 surface(vec2 xz,vec2 p,vec3 N,vec3 V,vec3 pat,vec3 refl,float sh){
 }
 float feetShadow(vec2 xz){ float s=1.; for(int i=0;i<2;i++){ float d=length((xz-uFeet[i].xz)-vec2(.25,-.2)*uFeet[i].y); s*=1.-.72*smoothstep(.95+uFeet[i].y*.3,.1,d)/(1.+uFeet[i].y*.8); } return s; }
 `;
+export const WORLD = NOISE + LAND, WORLD_FULL = FULL + LAND;
+// Trăng đứng riêng vì cutscene Dâng Nước dời nó đi. a: góc tới tâm trăng
+export const MOON = /* glsl */`uniform vec3 uMoon;
+vec3 moonOf(vec3 d,vec3 col,out float a){ a=acos(clamp(dot(d,uMoon),-1.,1.)); vec3 leaf=voro(d.xy*70.); float tone=.62+.6*leaf.z, ringy=.72+.28*smoothstep(.0,.35,abs(fract(a*42.)-.5));
+  col+=vec3(.55,.16,.03)*exp(-a*5.)*.8; return mix(col,vec3(1.25,.72,.22)*tone*ringy*smoothstep(.0,.06,leaf.y+.02),smoothstep(.172,.168,a)); }
+`;
+// Trời đã tính sẵn. Lưu căn bậc hai để vùng tối đủ mịn trong 8 bit
+export const SKY = MOON + /* glsl */`uniform samplerCube uSky0,uSky1,uSky2;
+vec3 skyOf(float w,vec3 d){ vec3 c; if(w<.5) c=textureCube(uSky0,d+vec3(0.,.004*sin(d.x*24.+d.z*17.+uTime*.9)*smoothstep(.14,.02,abs(d.y)),0.)).rgb; else if(w<1.5) c=textureCube(uSky1,d).rgb; else c=textureCube(uSky2,d).rgb; c*=c*4.; float a; return w<.5?moonOf(d,c,a):c; }
+`;
 
 // Giảm chớp: bớt rung và bớt loé cho người nhạy với ánh sáng nhấp nháy
-export const OPT = { calm: false };
+export const OPT = { calm: false, sparks: 1 }; // sparks: phần số hạt được sinh ra
 export const shared = (extra = {}) => ({ ...U, ...extra });

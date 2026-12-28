@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10201d">
 <script>if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touch');</script>
 <title>Trống Vỡ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Ccircle r='16' fill='%2310201d'/%3E%3Cpath fill='%23f0b94a' d='M0-13 2-4 9-9 4-2 13 0 4 2 9 9 2 4 0 13-2 4-9 9-4 2-13 0-4-2-9-9-2-4Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- media=print rồi đổi lại: mạng chặn Google Fonts thì game vẫn hiện ngay bằng chữ của máy -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Phudu:wght@700;800&family=Sofia+Sans+Semi+Condensed:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="./src/view/style.css">
 <link rel="stylesheet" href="./src/view/mobile.css">
 <script type="importmap">
@@ -15,9 +20,9 @@
 <div id="edges" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i></div>
 <div id="hud" hidden>
   <div class="top">
-    <section class="who" id="p0"><h2></h2><div class="hp"><i></i><b></b></div><div class="wins"></div></section>
+    <section class="who" id="p0"><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
     <div id="clock">90</div>
-    <section class="who foe" id="p1"><h2></h2><div class="hp"><i></i><b></b></div><div class="wins"></div></section>
+    <section class="who foe" id="p1"><div class="hp"><i></i><b></b></div><div class="tag"><h2></h2><div class="wins"></div></div></section>
   </div>
   <div id="combo" aria-hidden="true"></div>
   <div id="aim"></div>
@@ -28,28 +33,34 @@
   <div id="net"></div>
 </div>
 <form id="menu">
-  <div class="left">
+  <div id="hole"></div>
+  <header>
     <h1>Trống Vỡ</h1>
     <button type="button" id="info">Xem chiêu</button>
-    <fieldset id="mine"><legend>Bạn</legend><div class="row" data-pick="me"></div></fieldset>
-    <fieldset id="foe"><legend>Đối thủ</legend><div class="row" data-pick="foe"></div></fieldset>
+    <button type="button" id="setup">Cài đặt</button>
+  </header>
+  <section class="side">
+    <fieldset id="mine"><legend>Bạn</legend><h2 id="mname"></h2><div class="row pick" data-pick="me"></div></fieldset>
+    <div id="about"></div>
+  </section>
+  <section class="side">
+    <fieldset id="foe"><legend>Đối thủ</legend><h2 id="rname"></h2><div class="row pick" data-pick="foe"></div></fieldset>
     <fieldset id="level"><legend>Độ khó</legend><div class="row" data-pick="level"></div></fieldset>
-    <label class="calm"><input type="checkbox" name="calm"> Giảm chớp và rung màn hình</label>
     <div id="room" hidden>
       <p class="note" id="rstat" role="status"></p>
       <div class="share" id="share"><output id="rcode" aria-label="Mã phòng"></output><button type="button" id="copy">Chép link</button></div>
     </div>
-    <button class="go" id="go" disabled>Đang dựng sân…</button>
     <div id="online">
       <button type="button" id="invite" disabled>Tạo phòng chơi với bạn bè</button>
       <div class="share"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Nhập mã phòng" aria-label="Mã phòng của bạn bè"><button type="button" id="join" disabled>Vào phòng</button></div>
     </div>
     <button type="button" id="leave" hidden>Rời phòng</button>
-  </div>
-  <div class="right" id="about"></div>
+  </section>
+  <button class="go" id="go" disabled>Đang dựng sân…</button>
 </form>
-<div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
+<div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row foot"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
 <noscript>Game cần JavaScript để chạy.</noscript>
+<script type="module" src="./src/view/shell.js"></script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

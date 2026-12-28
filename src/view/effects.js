@@ -169,7 +169,7 @@ function buildParticles(N = 7000) {
   const R = (a) => a[0] + (a[1] - a[0]) * Math.random();
   // at: tâm, box: độ rải, v: vận tốc chung, speed: toả đều, up: chỉ toả nửa trên
   function emit(n, kind, { at: c, box = 0.1, v = [0, 0, 0], speed = [1, 4], up = false, life = [0.4, 0.9], size = [0.05, 0.14], g: grav = 9, inward = 0 }) {
-    n = Math.round(n * (OPT.calm ? 0.6 : 1)); const from = head;
+    n = Math.round(n * (OPT.calm ? 0.6 : 1) * OPT.sparks); const from = head;
     for (let k = 0; k < n; k++) {
       const i = head * 4, th = Math.random() * 2 * PI, y = up ? Math.random() : Math.random() * 2 - 1, q = Math.sqrt(1 - y * y), d = [Math.cos(th) * q, y, S(th) * q], sp = R(speed), L = R(life);
       const o = inward ? d.map((e) => e * inward * (0.55 + 0.45 * Math.random())) : [0, 1, 2].map(() => (Math.random() - 0.5) * 2 * box), w = inward ? o.map((e) => (-e * 1.7) / (1 - Math.exp(-1.7 * L))) : d.map((e, j) => e * sp + v[j]);
@@ -334,7 +334,7 @@ export function buildEffects(scene) {
     },
     clear() { parts.uniforms.uBorn.value = U.uTime.value; for (const L of live.values()) free(L.g); live.clear(); winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); temps.splice(0).forEach((T) => free(T.o)); rings.forEach((r) => (r.t = 9)); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); },
     // Mỗi loại vật liệu một mẫu, để biên dịch trước khi vào trận
-    warm() { const g = new THREE.Group(); g.add(decal(0, 1), glow(GEO.quad, 14), glow(GEO.ball, 1, { solid: true }), aHole(), aHead(), new THREE.Mesh(GEO.chip, mat('ink')), blade(CUT_GEO.arc, ARC, 0), surge(1, 1)); scene.add(g); return () => { g.visible = false; }; }, // giữ lại một mẫu ẩn, nếu không chương trình shader bị xoá rồi phải biên dịch lại giữa trận
+    warm() { const g = new THREE.Group(); g.add(decal(0, 1), glow(GEO.quad, 14), glow(GEO.ball, 1, { solid: true }), aHole(), aHead(), new THREE.Mesh(GEO.chip, mat('ink')), blade(CUT_GEO.arc, ARC, 0), surge(1, 1), makeZone.seal({ r: 1 }).g); scene.add(g); return () => { g.visible = false; }; }, // giữ lại một mẫu ẩn, nếu không chương trình shader bị xoá rồi phải biên dịch lại giữa trận
     count: () => live.size + temps.length,
   };
 }
