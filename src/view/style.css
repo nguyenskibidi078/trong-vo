@@ -30,6 +30,10 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 @media (hover: hover) { .row span:hover { color: var(--men); } } .row input:checked + span { background: var(--c, var(--men)); color: var(--day); }
 #mine:disabled { opacity: .6; } #mine:disabled span { cursor: default; }
 
+/* Thanh tải: nút Đấu đầy dần từ trái sang, dựng sân xong thì thành nút thật */
+@property --p { syntax: "<percentage>"; inherits: false; initial-value: 0%; } @keyframes tai { to { --p: 10%; } }
+#menu:not(.ready) > #go:disabled:disabled { background: linear-gradient(90deg, color-mix(in srgb, var(--me) 50%, var(--den)) var(--p), var(--noi) 0); color: var(--men); opacity: 1; font-variant-numeric: tabular-nums; transition: --p .3s; animation: tai 4s ease-out both; }
+
 /* ---------- Màn hình chọn ---------- */
 #menu { position: fixed; inset: 0; z-index: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px; padding: calc(var(--st) + 10px) 44vw calc(var(--sb) + 10px) calc(var(--sl) + 16px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
 #shell { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }

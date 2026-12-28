@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KITS } from '../src/sim/data.js';
 import { playMatch } from '../tools/balance.mjs';
+import { createBot } from '../src/bot.js';
+import { createMatch, step } from '../src/sim/match.js';
+import { createAimer } from '../src/view/touchaim.js';
 
 // Người chơi giả lập: thấy chậm, ngắm lệch, ít né. Trả về tỉ lệ thắng trận trước bot ở một mức, qua đủ chín cặp nhân vật
 const MOI = { delay: 28, read: 22, miss: 2, dodge: 0.12, combo: 1, think: 48 }, QUEN = { delay: 19, read: 14, miss: 0.9, dodge: 0.4, combo: 3, think: 20 };
@@ -13,3 +16,13 @@ test('người mới: thắng phần lớn trận ở Dễ, khoảng một nửa
 test('người quen tay: qua Vừa dễ dàng, vất vả ở Khó, hiếm khi thắng Cực khó', () => {
   const vua = odds(QUEN, 'vua'), kho = odds(QUEN, 'kho'), cuc = odds(QUEN, 'cuc'); assert.ok(vua >= 0.85, `Vừa ${vua}`); assert.ok(kho >= 0.25 && kho <= 0.6, `Khó ${kho}`); assert.ok(cuc < kho, `Cực khó ${cuc}`);
 });
+
+// Cùng tay nghề, một người chạm điện thoại (tự ngắm), một người ngắm chuột
+export function touchOdds(who, n) {
+  const ids = Object.keys(KITS), win = {}; for (const a of ids) { win[a] = 0; for (const b of ids) for (let k = 0; k < n; k++) {
+    const m = createMatch(a, b), P = [createBot(who, k * 2 + 1), createBot(who, k * 2 + 2)], A = createAimer();
+    while (m.phase !== 'done') { const f = m.f[0], I = P.map((p, i) => p(m, i)); if (m.phase === 'fight') { for (const c of 'zxcvf') if (I[0][c] && !f.prev[c]) A.cast(c); I[0].aim = A.at(f, m.f[1]); } else A.reset(); step(m, I); }
+    win[a] += (m.winner === 0) / (n * 3); } }
+  return win;
+}
+test('tự ngắm trên điện thoại không lấn át người ngắm chuột cùng tay nghề', () => { const w = Object.values(touchOdds(QUEN, 10)), all = w.reduce((s, v) => s + v / 3, 0); assert.ok(all >= 0.38 && all <= 0.64, `${all}`); });

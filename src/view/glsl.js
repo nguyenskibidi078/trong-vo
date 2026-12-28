@@ -14,7 +14,7 @@ export const U = {
   uFeet: { value: [new THREE.Vector3(), new THREE.Vector3()] },
   uMoon: { value: new THREE.Vector3(-0.2, 0.3, 0.93).normalize() },
   uL: { value: new THREE.Vector3(-0.45, 0.62, 0.42).normalize() },
-  uNz: { value: null }, uVz: { value: null }, uSky0: { value: null }, uSky1: { value: null }, uSky2: { value: null }, // ảnh tính sẵn cho cảnh nhẹ, xem bake.js
+  uNz: { value: null }, uVz: { value: null }, uSky0: { value: null }, uSky1: { value: null }, uSky2: { value: null }, // ảnh tính sẵn, xem bake.js. Cảnh đầy đủ chỉ dùng uNz
 };
 
 const HASH = /* glsl */`
@@ -22,8 +22,10 @@ float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); retur
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
 `;
-const VN = /* glsl */`float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+export const NZ = 256, VZ = 16; // số ô trước khi lặp lại
+// Bốn góc của mỗi ô nhiễu nằm sẵn trong một điểm ảnh (bake.js), nên mỗi lần gọi chỉ tra một lần. Tính ngay tại chỗ thì hình y hệt, nhưng hàm này bị chép lại hàng trăm lần và trình duyệt phải dịch lâu gấp ba: lần mở game đầu tiên chờ hơn mười giây
+const VN = /* glsl */`uniform sampler2D uNz;
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 c=texelFetch(uNz,ivec2(i)&${NZ - 1},0); c.xy=mix(c.xz,c.yw,f.x); return mix(c.x,c.y,f.y); }
 `;
 const FBM = /* glsl */`const mat2 M2=mat2(1.6,1.2,-1.2,1.6);
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=M2*p; a*=.5; } return s; }
@@ -40,9 +42,8 @@ vec3 voro(vec2 p){ vec2 n=floor(p),f=fract(p),mg=vec2(0),mr=vec2(0); float md=8.
   for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ vec2 g=mg+vec2(i,j),r=g+h22(CELL(n+g))-f; if(dot(mr-r,mr-r)>1e-4) me=min(me,dot(.5*(mr+r),normalize(r-mr))); }
   return vec3(sqrt(md),me,h21(CELL(n+mg))); }
 `;
-export const FULL = HASH + VN + FBM + VORO;
+export const CELLS = HASH + VORO, FULL = HASH + VN + FBM + VORO;
 // Cảnh nhẹ (mặc định của điện thoại) tra ảnh thay vì tính: một ô vỡ mất 34 vòng lặp, tra ảnh chỉ một lần. Hình ra gần như nhau vì ảnh sinh từ chính các hàm trên
-export const NZ = 256, VZ = 16; // số ô trước khi lặp lại
 export const NOISE = !LITE ? FULL : HASH + /* glsl */`uniform sampler2D uNz,uVz;
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return texture2D(uNz,(mod(i,${NZ}.)+f+.5)/${NZ}.).r; }
 ` + FBM + `vec3 voro(vec2 p){ return texture2D(uVz,p/${VZ}.).rgb*vec3(1.5,1.,1.); }

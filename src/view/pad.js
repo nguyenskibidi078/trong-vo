@@ -60,8 +60,8 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
     aim(f, e, yaw) { const w = aiming; return aimer.at(f, e, w?.hold && w.v ? { key: w.k, plan: plan(f, w.s, w.v, yaw) } : null); },
     // Vùng cần vẽ trên sân lúc đang giữ nút. Vòi Bạch Tuộc đã có vòng riêng nên không vẽ thêm
     guide(f, e, yaw) {
-      const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const d = Math.hypot(e.x - f.x, e.z - f.z) || 1, near = w.s.kind === 'spot' || w.s.kind === 'pool';
-      return { s: w.s, q: w.v ? plan(f, w.s, w.v, yaw) : near ? { spot: true, x: e.x, z: e.z } : { dx: (e.x - f.x) / d, dz: (e.z - f.z) / d, len: w.s.kind === 'hop' ? Math.min(w.s.len, d + 2) : 0 }, out: w.out };
+      const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const p = aimer.spot(f, e, w.k), d = Math.hypot(p.x - f.x, p.z - f.z) || 1, near = w.s.kind === 'spot' || w.s.kind === 'pool';
+      return { s: w.s, q: w.v ? plan(f, w.s, w.v, yaw) : near ? { spot: true, x: p.x, z: p.z } : { dx: (p.x - f.x) / d, dz: (p.z - f.z) / d, len: w.s.kind === 'hop' ? Math.min(w.s.len, d + 2) : 0 }, out: w.out };
     },
     drop() { if (aiming) give(aiming); }, // vào cảnh chiêu cuối: bỏ chiêu đang ngắm, ngón ở cần gạt vẫn giữ nguyên
     reset() { this.drop(); for (const w of on.values()) if (w.k) light(w.k, ''); on.clear(); home(); mouse(false); aimer.reset(); },

@@ -35,21 +35,25 @@ export function point(q, f, e) {
   return { x, y: q.len && Math.hypot(x - e.x, z - e.z) > 1.2 ? f.y + 1.2 : e.y + 0.9, z };
 }
 
-// Chạm: ngắm vào thân địch, đúng chỗ họ đang đứng. Không đón đầu hộ, vì chừng này đã mạnh hơn ngắm chuột rồi (đo bằng người giả lập), và để kéo tay vẫn có lợi
-export const autoAim = (e) => ({ x: e.x, y: e.y + 0.9, z: e.z });
+// Chạm: ngắm vào thân địch, nhưng là chỗ họ đứng cách đây LATE nhịp, chậm như mắt và tay người ngắm chuột. Bám tức thời thì cùng tay nghề mà người chạm thắng người ngắm chuột gần chín trên mười trận (đo ở test/level.test.js)
+export const LATE = 18;
+const body = (e) => ({ x: e.x, y: e.y + 0.9, z: e.z });
 
 // Nhớ hướng đã kéo cho tới khi chiêu đó tung xong, vì chiêu nào cũng có vài nhịp lấy đà sau lúc bấm
 const WAIT = RULES.buffer + 4; // nhịp: quá chừng này mà chiêu chưa ra thì là bấm hụt
 export function createAimer() {
-  let lock = {}, last = null, wait = 0, was = null;
+  let lock = {}, last = null, wait = 0, was = null, past = [];
   return {
-    reset() { lock = {}; last = was = null; wait = 0; },
+    reset() { lock = {}; last = was = null; wait = 0; past = []; },
+    // Chỗ sẽ nhắm nếu chạm chiêu này. Đánh thường và cú chém xuyên người thì bám ngay, vì đứng sát nhau mà lệch một nhịp là hụt vô lý
+    spot(f, e, key) { return key && SHAPES[f.id][key].kind !== 'hop' && past.length ? past[0] : body(e); },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
     // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc), thì ngắm theo ngón tay ngay lúc này
     at(f, e, live = null) {
+      past.push(body(e)); if (past.length > LATE + 1) past.shift();
       const now = f.act && f.act.key !== 'atk' ? f.act.key : null; if (was && was !== now) { delete lock[was]; if (last === was) wait = 0; } was = now;
       const key = now ?? (wait > 0 ? last : null); if (wait > 0 && --wait === 0 && last !== now) delete lock[last];
-      const q = (live?.key === key && live?.plan) || (key && lock[key]); return q ? point(q, f, e) : autoAim(e);
+      const q = (live?.key === key && live?.plan) || (key && lock[key]); return q ? point(q, f, e) : this.spot(f, e, key);
     },
   };
 }

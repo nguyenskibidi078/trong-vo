@@ -76,7 +76,7 @@ export function buildStage() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000); document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1000);
-  if (LITE) bakeNoise(renderer); buildSky(scene); buildDrum(renderer, scene, TOUCH ? [512, 288] : [1024, 576], TOUCH ? 2048 : 4096); // hoa văn 4096 ngốn khoảng 85 MB bộ nhớ, nhiều điện thoại không kham nổi
+  bakeNoise(renderer); buildSky(scene); buildDrum(renderer, scene, TOUCH ? [512, 288] : [1024, 576], TOUCH ? 2048 : 4096); // hoa văn 4096 ngốn khoảng 85 MB bộ nhớ, nhiều điện thoại không kham nổi
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: AA, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false, storeMultisampledColorBuffer: !LITE }));
   const main = new RenderPass(scene, cam); composer.addPass(main);
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.5, 1.05);
@@ -93,7 +93,7 @@ export function buildStage() {
     cam.aspect = w / h; post.uAsp.value = w / h; cam.updateProjectionMatrix();
   }
   addEventListener('resize', () => size()); size();
-  if (LITE) renderer.domElement.addEventListener('webglcontextrestored', () => { bakeNoise(renderer); bakeSkies(renderer); }); // rời sang app khác rồi quay lại, điện thoại có thể đã xoá bộ nhớ card; three tự nạp lại mọi thứ trừ ảnh tính sẵn
+  renderer.domElement.addEventListener('webglcontextrestored', () => { bakeNoise(renderer); if (LITE) bakeSkies(renderer); }); // rời sang app khác rồi quay lại, điện thoại có thể đã xoá bộ nhớ card; three tự nạp lại mọi thứ trừ ảnh tính sẵn
   const p = new THREE.Vector3(); let page = null;
   return {
     renderer, scene, cam, main, post, size,
@@ -109,7 +109,9 @@ export function buildStage() {
     get scale() { return scale; },
     // Biên dịch đúng cho khung vẽ có hậu kỳ. Không đặt đích thì three biên dịch bản vẽ thẳng ra màn hình, game không dùng tới, và lần vẽ đầu phải biên dịch lại
     compile(s) { renderer.setRenderTarget(composer.renderTarget1); const p = renderer.compileAsync(s, cam); renderer.setRenderTarget(null); return p; },
-    bake: () => (LITE ? bakeSkies(renderer) : null),
+    // Hai bản hậu kỳ vẽ thẳng ra màn hình nên phải dịch đúng cho màn hình
+    compilePost() { const g = new THREE.Group(), q = new THREE.PlaneGeometry(2, 2); g.add(new THREE.Mesh(q, lean), new THREE.Mesh(q, full)); return renderer.compileAsync(g, cam); },
+    bake: (step) => (LITE ? bakeSkies(renderer, step) : step(1)),
     // chụp cảnh đang dựng thành trang giấy để xé
     snap() {
       const q = renderer.getDrawingBufferSize(new THREE.Vector2()); page ??= new THREE.WebGLRenderTarget(q.x, q.y, { type: THREE.HalfFloatType, samples: aa });

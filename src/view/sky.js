@@ -95,24 +95,28 @@ const HEAD = /* glsl */`
 `;
 // Cả ba bầu trời tính đủ, để vẽ thẳng trên máy tính và để tính sẵn cho cảnh nhẹ
 export const SKIES = HEAD + MOON + '#define STEPS 110\n#define STRIDE 1.\n' + EARTH + SPACE;
+export const SKY_FN = ['skyLac', 'skyInk', 'skyCos'];
 export const SKY_VERT = `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`;
 
+// Máy tính: mỗi thế giới một vòm, chỉ tô phần trời của mình. Gộp cả ba vào một shader thì riêng nó đã phải dịch gần sáu giây, tách ra thì dịch song song và bỏ được các nhánh rẽ
 export function buildSky(scene) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: shared(), vertexShader: SKY_VERT,
-    fragmentShader: WORLD + (LITE ? HEAD + '#define STEPS 56\n#define STRIDE 1.9\n' + SKY + SPACE : SKIES) + /* glsl */`
-      void main(){
-        vec3 d=normalize(vD);
-        vec2 xz=d.xz*42./(abs(d.y)*1.1+.55); vec2 t=terr(xz); vec3 col;
-        ${LITE ? `if(t.x<1.5||uHole.w==${SKY_HOLE[3].toFixed(1)}) col=skyOf(t.x,d); else col=skyCos(d); // hố đen chỉ tính thẳng lúc nó lao tới trong cutscene` : 'if(t.x<.5) col=skyLac(d); else if(t.x<1.5) col=skyInk(d); else col=skyCos(d);'}
-        float e=t.y;
-        if(t.x<.5) col+=vec3(1.4,.75,.2)*smoothstep(.9,.0,e)*step(.35,vn(d.xy*110.));
-        else if(t.x<1.5) col*=mix(vec3(.05),vec3(1.),smoothstep(0.,4.,e+3.*(fbm3(d.xy*14.+d.z*9.)-.4)));
-        else col+=vec3(2.0,.75,.22)*exp(-e*2.6)+vec3(.10,.025,.17)*exp(-e*.4);
-        gl_FragColor=vec4(col*(1.-.72*uDark),1.);
-      }`,
-  }));
-  m.renderOrder = 1; m.frustumCulled = false; // vẽ sau cùng, chỉ tô chỗ chưa bị che
-  scene.add(m);
-  return m;
+  const dome = new THREE.SphereGeometry(400, 48, 32);
+  for (const w of LITE ? [0] : [0, 1, 2]) {
+    const m = new THREE.Mesh(dome, new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, uniforms: shared(), vertexShader: SKY_VERT,
+      fragmentShader: WORLD + (LITE ? HEAD + '#define STEPS 56\n#define STRIDE 1.9\n' + SKY + SPACE : SKIES) + /* glsl */`
+        void main(){
+          vec3 d=normalize(vD);
+          vec2 xz=d.xz*42./(abs(d.y)*1.1+.55); vec2 t=terr(xz); vec3 col;
+          ${LITE ? `if(t.x<1.5||uHole.w==${SKY_HOLE[3].toFixed(1)}) col=skyOf(t.x,d); else col=skyCos(d); // hố đen chỉ tính thẳng lúc nó lao tới trong cutscene` : `if(t.x!=${w}.) discard; t.x=${w}.; col=${SKY_FN[w]}(d);`}
+          float e=t.y;
+          if(t.x<.5) col+=vec3(1.4,.75,.2)*smoothstep(.9,.0,e)*step(.35,vn(d.xy*110.));
+          else if(t.x<1.5) col*=mix(vec3(.05),vec3(1.),smoothstep(0.,4.,e+3.*(fbm3(d.xy*14.+d.z*9.)-.4)));
+          else col+=vec3(2.0,.75,.22)*exp(-e*2.6)+vec3(.10,.025,.17)*exp(-e*.4);
+          gl_FragColor=vec4(col*(1.-.72*uDark),1.);
+        }`,
+    }));
+    m.renderOrder = 1; m.frustumCulled = false; // vẽ sau cùng, chỉ tô chỗ chưa bị che
+    scene.add(m);
+  }
 }

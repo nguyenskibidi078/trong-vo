@@ -41,6 +41,11 @@ function play(id, foe, key, v, { n = 90, run = 0, at = [0, 0, 9] } = {}) {
 test('chạm một cái là chiêu tự trúng địch đứng yên', () => { for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'x', 9], ['thuy', 'c', 9], ['thuy', 'v', 9], ['hoa', 'z', 7], ['hoa', 'x', 9], ['hoa', 'v', 9], ['ho', 'z', 9], ['ho', 'x', 9], ['ho', 'c', 9]]) assert.ok(play(id, 'hoa', k, null, { at: [0, 0, z] }) > 0, `${id} ${k}`); });
 test('kéo sang hướng khác thì đánh ra hướng đó, không tự kéo về địch', () => { for (const [id, k] of [['thuy', 'z'], ['thuy', 'v'], ['ho', 'z'], ['ho', 'c'], ['hoa', 'v']]) { assert.equal(play(id, 'hoa', k, { x: 1, y: 0 }), 0, `${id} ${k}`); assert.ok(play(id, 'hoa', k, { x: 0, y: k === 'v' ? -9 / SHAPES[id].v.len : -1 }) > 0, `${id} ${k} kéo thẳng`); } });
 test('tự ngắm không phải là trúng chắc: địch chạy ngang ở xa vẫn thoát được đạn', () => { assert.equal(play('ho', 'hoa', 'z', null, { run: 1, at: [0, 0, 22] }), 0); });
+test('chạm thì ngắm chậm hơn địch một nhịp: địch đang chạy phải kéo tay đón đầu mới trúng', () => {
+  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(), go = (key) => { let p; if (key) A.cast(key); for (let i = 0; i < 5; i++) { m.f[1].x += 0.1; p = A.at(m.f[0], m.f[1]); } return m.f[1].x - p.x; };
+  for (let i = 0; i < 40; i++) A.at(m.f[0], m.f[1]); near(go(null), 0); near(go('z'), 1); A.reset(); near(go('c'), 0); // đánh thường và chém xuyên người thì bám ngay
+  near(A.spot(m.f[0], m.f[1], 'x').x, m.f[1].x - 0.4); // vòng báo trên sân phải chỉ đúng chỗ sẽ nhắm
+});
 test('chiêu tung xong thì hết khoá hướng, chiêu sau lại tự ngắm địch', () => {
   const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); A.cast('z', plan(m.f[0], SHAPES.ho.z, { x: 1, y: 0 }, 0)); let side = 0;
   for (let i = 0; i < 60; i++) { const aim = A.at(m.f[0], m.f[1]); if (m.f[0].act) side = Math.max(side, aim.x); step(m, [{ ...idle(), z: i === 0, aim }, idle()]); }

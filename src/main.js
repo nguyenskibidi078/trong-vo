@@ -290,10 +290,15 @@ function frame(ms) {
 }
 
 // ---------- Tải: vẽ thử mọi thứ một lần để lần tung chiêu đầu tiên không bị khựng ----------
+// Nút Đấu đầy dần thành thanh tải. 10% đầu là lúc tải mã, chạy bằng CSS
+let loaded = 0.1; const bar = (k) => { loaded = Math.max(loaded, k); const s = `${Math.round(loaded * 100)}%`; $('go').style.animation = 'none'; $('go').style.setProperty('--p', s); $('go').textContent = `Đang dựng sân ${s}`; };
+const breath = () => (document.hidden ? null : new Promise((ok) => setTimeout(ok))); // nhường cho thanh tải vẽ. Tab đang ẩn thì trình duyệt kéo mỗi lần chờ thành một giây
 about(); applyPad(); apply(); for (const id in FIGURES) { cast[0][id] = FIGURES[id](); scene.add(cast[0][id].root); }
 setTimeout(async () => {
-  const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); await Promise.all([scene, ...cuts.scenes].map(stage.compile)); await stage.bake();
-  stage.render(); cool(); const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); } cuts.end(); cuts.after(9); stage.clearPost(); }
+  const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); const P = stage.renderer.info.programs; let baked = 0;
+  const watch = setInterval(() => bar(0.1 + 0.65 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
+  await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);
+  stage.render(); cool(); let n = 0; const C = cast[0]; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]]]) { cuts.start(C[a], C[b]); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.0125 * ++n); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
   booted(); for (const id in C) C[id].root.visible = false; state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame);
 }, 60);
 
