@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES } from '../src/sim/data.js';
-import { mountUp } from '../src/sim/skills.js';
+import { doll, hole, mountUp, prey, ringOf, risen } from '../src/sim/skills.js';
 import { fight, press, run, tap } from './helpers.js';
 
 const lost = (m, i) => Math.round(m.f[i].max - m.f[i].hp);
@@ -11,7 +11,7 @@ const cuts = (ev) => ev.filter((e) => e.t === 'cut').length;
 
 for (const [id, key, dist, hits] of [
   ['thuy', 'z', 12, 3], ['thuy', 'c', 8, 1],
-  ['hoa', 'z', 5, 2], ['hoa', 'x', 12, 1], ['ho', 'c', 6, 1],
+  ['hoa', 'z', 7, 2], ['son', 'z', 12, 1],
 ]) test(`${KITS[id][key].name} trúng ${hits} lần, mỗi lần đúng sát thương trong bảng`, () => {
   const dmg = KITS[id][key].dmg * hits, foe = id === 'thuy' ? 'ho' : 'thuy', m = fight(id, foe, [0, 0, dist]);
   run(m, 200, tap(key));
@@ -38,32 +38,7 @@ function caught(id, key, from) {
   const k = KITS[id].v, m = fight(id, id === 'ho' ? 'thuy' : 'ho', from), path = []; for (let i = 0; i < 90 && !m.f[1].force?.ride; i++) run(m, 1, i ? {} : { [key]: true }); assert.equal(lost(m, 1), k.dmg);
   while (m.f[1].force?.ride) { run(m, 1, {}, { jump: true, dash: true }); path.push({ ...m.f[1] }); } return { k, m, path, e: m.f[1] };
 }
-test('Vẽ Rồng Điểm Mắt: rồng quấn nhấc địch vào giữa vòng, ấn son đóng thẳng xuống đất', () => {
-  const { k, m, path, e } = caught('hoa', 'v', [3, 0, 12]); assert.equal(path.length, k.air); const mid = path[k.air >> 1]; assert.ok(Math.abs(mid.y - k.high) < 0.1, `${mid.y}`);
-  assert.equal(lost(m, 1), k.dmg + k.slam); assert.ok(e.vy < -10); run(m, 8); assert.equal(e.y, 0); assert.ok(e.stun > 20 && Math.hypot(e.x, e.z) < 0.5);
-});
-test('Siêu Tân Tinh: hút địch vào quay hai vòng quanh ngôi sao rồi nổ hất ra đúng hướng cũ', () => {
-  const { k, m, path, e } = caught('ho', 'v', [0, 0, 7]), c = m.f[0], turn = path.reduce((s, p, i) => { if (!i) return 0; const a = Math.atan2(p.z - c.z, p.x - c.x) - Math.atan2(path[i - 1].z - c.z, path[i - 1].x - c.x); return s + Math.atan2(Math.sin(a), Math.cos(a)); }, 0);
-  assert.equal(lost(m, 1), k.dmg + k.slam); assert.ok(Math.abs(turn / Math.PI - 4) < 0.15, `${turn / Math.PI}`); assert.ok(path.at(-8).y > k.high - 0.5); run(m, 60); assert.ok(e.z < c.z - 4 && Math.abs(e.x) < 1.5, `${e.x} ${e.z}`); assert.equal(e.y, 0);
-  const n = fight('ho', 'thuy', [0, 0, 7]); run(n, k.wind - 5, tap('v')); assert.ok(n.f[1].z > 1.5, 'chưa bị hút lại gần'); // đứng yên lúc đang gồng thì bị kéo dần vào
-  const o = fight('ho', 'thuy', [0, 0, 12]); run(o, k.wind + 2, tap('v')); assert.equal(o.f[0].act, null); assert.equal(lost(o, 1), 0); // đứng ngoài tầm thì không sao, người tung cũng không phải đứng chờ
-});
-test('Trăng Khuyết: cắt lúc bay đi, quay về cắt thêm nhát nữa và lôi địch lại gần', () => {
-  const k = KITS.ho.z, m = fight('ho', 'thuy', [0, 0, 12]), hits = run(m, 120, tap('z')).filter((e) => e.t === 'hit').map((e) => e.dmg); assert.deepEqual(hits, [k.dmg, k.back]); assert.ok(m.f[1].z > 1.2, `${m.f[1].z}`); assert.equal(m.shots.length, 0);
-  const n = fight('ho', 'thuy', [0, 0, 12], [9, 0, 0]), away = { x: 0, y: 1, z: -30 }; let ev = run(n, 60, (t) => ({ z: t === 0, aim: away })); assert.equal(ev.filter((e) => e.t === 'turn').length, 0); Object.assign(n.f[1], { x: 0, z: 4 }); ev = run(n, 60); // né lượt đi mà đứng vào đường về thì vẫn dính một nhát
-  assert.deepEqual(ev.filter((e) => e.t === 'hit').map((e) => e.dmg), [k.back]);
-});
-test('Hệ Hành Tinh: đập từng nhịp trong lúc hút, cuối cùng đổ sập vào tâm', () => {
-  const k = KITS.ho.x, m = fight('ho', 'thuy', [0, 0, 10]), hits = run(m, 220, tap('x')).filter((e) => e.t === 'hit').map((e) => e.dmg); assert.deepEqual(hits, [...Array(Math.floor((k.life - 1) / k.every)).fill(k.dmg), k.crunch]);
-});
-test('đang bị kéo đi mà hiệp kết thúc thì rơi xuống, không treo lơ lửng', () => {
-  const { m } = (() => { const m = fight('ho', 'thuy', [0, 0, 5]); run(m, KITS.ho.v.wind + 20, tap('v')); return { m }; })(); assert.ok(m.f[1].force?.ride); m.f[0].hp = 0; run(m, KITS.ho.v.air + 50); assert.equal(m.phase, 'over'); assert.equal(m.f[1].y, 0);
-});
 
-test('Lỗ Sâu: chém xuyên qua địch và dừng sau lưng, ai đứng ngoài đường rạch thì không sao', () => {
-  const m = fight('ho', 'thuy', [0, 0, 6]); run(m, 20, tap('c')); assert.ok(m.f[0].z < m.f[1].z - 1, `${m.f[0].z} ${m.f[1].z}`); assert.equal(lost(m, 1), KITS.ho.c.dmg);
-  const n = fight('ho', 'thuy', [0, 0, 6]); run(n, 20, (t) => ({ c: t === 0, aim: { x: 6, y: 0.9, z: 0 } })); assert.equal(lost(n, 1), 0);
-});
 
 test('Giáo Xuyên Trận: một nhát thật dài, trúng mũi giáo thì đau hơn áp sát, đứng lệch sang bên thì trượt', () => {
   const k = KITS.giong.z, go = (z, x = 0) => { const m = fight('giong', 'thuy', [0, 0, z], [x, 0, 0]), ev = run(m, 40, tap('z', { aim: { x: 0, y: 1, z: -20 } })); return [lost(m, 1), ev.filter((e) => e.t === 'tip').length]; };
@@ -124,20 +99,108 @@ test('Nhổ Tre Đằng Ngà: quét trúng, nhấc lên cao rồi quật xuống
   assert.ok(top > k.high - 0.2, `${top}`); assert.equal(lost(m, 1), k.dmg + k.slam); run(m, 8); assert.equal(e.y, 0); assert.ok(Math.hypot(e.x, e.z) < 0.6); assert.equal(m.f[0].act, null);
   const n = mounted('ho', [0, 0, 10]); run(n, k.wind + 5, tap('v')); damage(n, 1, { dmg: 0, stun: 20, key: 'z' }); run(n, 90); assert.equal(lost(n, 1), 0); assert.equal(n.zones.length, 0);
 });
-test('Gà Chín Cựa: bám lấy địch bổ đủ ba cựa, lướt né thì hất được nó ra', () => {
-  const k = KITS.son.z, m = fight('son', 'thuy', [0, 0, 9]); assert.deepEqual(run(m, 120, tap('z')).filter((e) => e.t === 'hit').map((e) => e.dmg), [k.dmg, k.dmg, k.dmg]); assert.equal(m.shots.length, 0);
-  const n = fight('son', 'thuy', [0, 0, 9]); let ev = []; for (let i = 0; i < 90 && !n.shots[0]?.on; i++) run(n, 1, i ? {} : { z: true }); n.f[1].iframes = 30; ev = run(n, 60); assert.ok(ev.some((e) => e.t === 'gone' && e.why === 'shed')); assert.equal(lost(n, 1), k.dmg);
+// ---------- Họa Sư ----------
+const hitsOf = (ev) => ev.filter((e) => e.t === 'hit' && e.by === 0).map((e) => e.dmg), landed = (ev, kind) => ev.filter((e) => e.t === 'land' && e.kind === kind).length;
+test('Song Hổ: tự đuổi địch từ hai bên, con sau vồ chậm hơn nên một lần né không tránh được cả hai', () => {
+  const k = KITS.hoa.z, go = (b) => { const m = fight('hoa', 'thuy', [0, 0, 8]), ev = run(m, 150, tap('z'), b); return { m, ev, jump: ev.filter((e) => e.t === 'pounce').map((e) => [e.n, e.x]) }; }, a = go({}); assert.deepEqual(a.jump.map(([n]) => n), [0, 1]); assert.ok(a.jump[0][1] * a.jump[1][1] < 0, 'vồ từ hai phía'); assert.equal(a.m.shots.length, 0);
+  const b = go((t) => ({ dash: t === 0 })); assert.ok(lost(b.m, 1) > 0); let at = 0; const m = fight('hoa', 'thuy', [0, 0, 8]); for (let t = 0; t < 150; t++) if (run(m, 1, t ? {} : { z: true }, { dash: at === t && t > 0, side: 1 }).some((e) => e.t === 'pounce' && e.n === 0)) at = t + 1; assert.ok(at && lost(m, 1) <= k.dmg, 'né con thứ nhất'); 
 });
-test('Dời Núi: chạy sát đất tới chỗ ngắm, ai đứng gần thì bị hất lên, nhảy đúng lúc thì qua', () => {
+test('Tranh Thế Thân: hình nhân chạy tới địch, người thật tàng hình và chạy nhanh hơn; ra chiêu hay trúng đòn là lộ mặt', () => {
+  const k = KITS.hoa.x, m = fight('hoa', 'thuy', [0, 0, 12]); run(m, k.wind + 20, tap('x', { side: 1 })); const f = m.f[0], q = doll(m, 0); assert.ok(f.hide > 0 && q.z < 11 && f.x > 1); assert.equal(prey(m, 0), q, 'địch chỉ thấy hình nhân');
+  assert.ok(Math.hypot(f.vx, f.vz) > RULES.run * KITS.hoa.speed * 1.1); run(m, 1, { z: true }); assert.deepEqual([f.hide, prey(m, 0) === f], [0, true]);
+  const n = fight('hoa', 'thuy', [0, 0, 12]); run(n, k.wind + 10, tap('x')); damage(n, 1, { dmg: 5, stun: 0, key: 'z' }); assert.equal(n.f[0].hide, 0);
+});
+test('Tranh Thế Thân: đánh vỡ hình nhân thì bị mực bắn choáng và mù mắt; không ai đánh thì nó tự vỡ', () => {
+  const k = KITS.hoa.x, m = fight('hoa', 'thuy', [0, 0, 9]); run(m, 60, tap('x', { side: 1 })); const q = doll(m, 0); assert.ok(Math.hypot(q.x - m.f[1].x, q.z - m.f[1].z) < 4); const ev = run(m, 30, { side: 1 }, { atk: true, aim: { x: q.x, y: 1, z: q.z } });
+  assert.equal(landed(ev, 'doll'), 1); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[1].blind > 0); assert.equal(doll(m, 0), undefined);
+  const n = fight('hoa', 'thuy', [0, 0, 20], [20, 0, 0]), v = run(n, k.wind + k.life + 2, tap('x', { aim: { x: 0, y: 0, z: 10 } })); assert.deepEqual([landed(v, 'doll'), lost(n, 1)], [1, 0]);
+});
+test('Tranh Thế Thân: đạn trúng hình nhân thì mất, người thật không sao', () => {
+  const m = fight('thuy', 'hoa', [0, 0, 12]); run(m, 30, {}, tap('x', { side: 1 })); const ev = run(m, 60, (t) => { const q = prey(m, 1); return { z: t === 0, aim: { x: q.x, y: 1, z: q.z } }; }, { side: 1 }); assert.equal(landed(ev, 'doll'), 1); assert.equal(lost(m, 1), 0);
+});
+test('Hóa Hạc: bay theo phím, đòn sát đất không tới; ấn lần nữa thì bổ xuống chỗ ngắm, để yên thì tự bổ', () => {
+  const k = KITS.hoa.c, m = fight('hoa', 'thuy', [0, 0, 14]), f = m.f[0]; run(m, 40, tap('c', { fwd: 1, yaw: 0 })); assert.ok(f.y > k.high - 0.4 && f.z < 9, `${f.y} ${f.z}`); const ev = run(m, k.dive + 2, tap('c')); assert.equal(landed(ev, 'crane'), 1); assert.equal(lost(m, 1), k.dmg); assert.deepEqual([f.y, f.act], [0, null]);
+  const n = fight('hoa', 'thuy', [0, 0, 12]); run(n, k.time + k.dive + 3, tap('c', { fwd: 1, yaw: 0 })); assert.equal(n.f[0].act, null); assert.equal(lost(n, 1), k.dmg);
+});
+test('Vẽ Rồng Điểm Mắt: đầu rồng bay theo tâm ngắm, ấn lần nữa thì cả thân nổ; bị ngắt thì rồng tự nổ', () => {
+  const k = KITS.hoa.v, m = fight('hoa', 'thuy', [0, 0, 12], [8, 0, 0]), aim = { x: 8, y: 1, z: 0 }; run(m, k.wind + 1, tap('v', { aim: { x: -8, y: 1, z: 6 } })); const s = () => m.shots.find((q) => q.kind === 'dragon'), x0 = s().vx; assert.ok(x0 < 0); run(m, 50, { aim }); assert.ok(s().vx > 3 && s().p.length > 30, `${s().vx}`);
+  let ev = run(m, 80, (t) => ({ aim, v: t === 40 })); assert.equal(landed(ev, 'ink'), 1); assert.ok(hitsOf(ev).includes(k.burst) || lost(m, 1) >= k.dmg); assert.equal(m.f[0].act, null);
+  const n = fight('hoa', 'thuy', [0, 0, 12]); run(n, k.wind + 14, tap('v')); damage(n, 1, { dmg: 5, stun: 40, key: 'x' }); ev = run(n, 80); assert.equal(landed(ev, 'ink'), 1);
+  const o = fight('hoa', 'thuy', [0, 0, 10]); assert.deepEqual(hitsOf(run(o, 120, (t) => ({ v: t === 0 || t === k.wind + 40 }))).filter((d) => d !== k.tick), [k.dmg, k.burst], 'đớp một phát, nổ một phát');
+});
+test('Nhất Bút: nét chém nối hai chỗ ngắm, đứng ngoài nét thì không sao', () => {
+  const go = (x) => { const m = fight('hoa', 'thuy', [0, 0, 14], [x, 0, 0]); full(m, 0); return cuts(run(m, RULES.ult.wind + KITS.hoa.f.delay + 3, (t) => ({ f: t === 0, aim: { x: 0, y: 0, z: t < 5 ? 4 : -4 } }))); }; assert.deepEqual([go(0), go(6)], [1, 0]);
+});
+
+// ---------- Hố Đen ----------
+test('Trăng Khuyết: vòng nở ra cắt một nhát, thu về cắt nhát nữa và lôi địch theo; địch đang né thì không sao', () => {
+  const k = KITS.ho.z, m = fight('ho', 'thuy', [0, 0, 6]), ev = run(m, k.wind + k.life + 4, tap('z')), d = hitsOf(ev); assert.ok(d.includes(k.dmg) && d.includes(k.back), `${d}`); assert.ok(m.f[1].z > 0.5, `${m.f[1].z}`); assert.equal(m.shots.length, 0); assert.equal(ev.filter((e) => e.t === 'turn').length, 1);
+  const n = fight('ho', 'thuy', [0, 0, 7]); run(n, k.wind + 30, tap('z', { side: 1 })); const s = n.shots[0]; assert.ok(Math.hypot(s.x - n.f[0].x, s.z - n.f[0].z) > 4); run(n, 5, { side: 1 }); assert.ok(n.shots.every((q) => Math.abs(q.y - n.f[0].y - 1) < 0.05), 'trăng đi theo người');
+});
+test('Miệng Vực: hút địch vào nuốt rồi nhổ về phía ngắm, nuốt luôn đạn; hụt thì thôi', () => {
+  const k = KITS.ho.x, m = fight('ho', 'thuy', [0, 0, 8]), ev = run(m, k.wind + k.hold + k.keep + 6, (t) => ({ x: t < k.wind + k.hold, aim: m.zones.length ? { x: 20, y: 1, z: 8 } : { x: 0, y: 1, z: 0 } })); assert.deepEqual(hitsOf(ev), [k.bite, k.dmg]); run(m, 20); assert.ok(m.f[1].x > 5, `${m.f[1].x}`); assert.equal(m.f[1].force, null);
+  const n = fight('ho', 'thuy', [0, 0, 11]), e = []; for (let t = 0; t < 100; t++) e.push(...run(n, 1, { x: true }, { z: t === 6, dash: t % 20 === 1, fwd: -1, yaw: Math.PI })); assert.ok(e.some((q) => q.t === 'eat')); assert.equal(lost(n, 0), 0);
+  const o = fight('ho', 'thuy', [0, 0, 20]); run(o, k.min + 2, tap('x')); assert.equal(o.f[0].act, null); assert.equal(lost(o, 1), 0);
+});
+test('Miệng Vực: đang ngậm địch mà bị đánh choáng thì địch thoát ra', () => {
+  const k = KITS.ho.x, m = fight('ho', 'thuy', [0, 0, 5]); for (let t = 0; t < 90 && !m.f[1].force?.ride; t++) run(m, 1, { x: true }); assert.equal(m.f[1].force.kind, 'maw'); damage(m, 1, { dmg: 5, stun: 20, key: 'x' }); run(m, 60); assert.equal(m.f[1].force, null); assert.equal(lost(m, 1), k.bite);
+});
+test('đang bị ngậm mà hiệp kết thúc thì rơi xuống, không kẹt lại', () => {
+  const m = fight('ho', 'thuy', [0, 0, 5]); for (let t = 0; t < 90 && !m.f[1].force?.ride; t++) run(m, 1, { x: true }); m.f[0].hp = 0; run(m, 80); assert.equal(m.phase, 'over'); assert.deepEqual([m.f[1].y, m.f[1].force], [0, null]);
+});
+test('Lỗ Sâu: ngắm vào địch thì hiện ra sau lưng; ấn lần nữa thì về chỗ cũ, cả hai cửa cùng sập', () => {
+  const k = KITS.ho.c, m = fight('ho', 'thuy', [0, 0, 6]), f = m.f[0]; run(m, k.wind + 2, tap('c')); assert.ok(f.z < m.f[1].z - 1, `${f.z}`); assert.equal(lost(m, 1), 0); assert.ok(hole(m, 0)); const cd = f.cd.c; run(m, 30); let ev = run(m, 8, tap('c')); assert.ok(f.z > 5, `${f.z}`); assert.equal(landed(ev, 'crush'), 2); assert.equal(lost(m, 1), k.dmg); assert.ok(f.cd.c < cd); assert.equal(hole(m, 0), undefined);
+  const n = fight('ho', 'thuy', [0, 0, 20], [20, 0, -5]); run(n, k.wind + 2, tap('c', { aim: { x: 0, y: 1, z: -40 } })); assert.ok(Math.abs(n.f[0].z - 10) < 0.8, `${n.f[0].z}`); ev = run(n, k.life + 2); assert.equal(landed(ev, 'crush'), 1); assert.equal(hole(n, 0), undefined); // để yên thì cửa cũ tự sập
+  Object.assign(n.f[0], { x: 0, y: 0, z: 28 }); n.f[0].cd.c = 0; run(n, k.wind + 2, tap('c', { aim: { x: 0, y: 1, z: 80 } })); assert.ok(Math.hypot(n.f[0].x, n.f[0].z) <= 30);
+});
+test('Nhật Thực: địch và đạn của địch chậm đúng một nửa, phím bấm trúng nhịp đứng yên không bị mất, hết giờ thì nổ', () => {
+  const k = KITS.ho.v, on = () => { const m = fight('ho', 'thuy', [0, 0, 4]); run(m, k.wind + 2, tap('v')); return m; }, walk = (m) => { const z = m.f[1].z; run(m, 40, {}, { side: 1, yaw: Math.PI / 2 }); return Math.abs(m.f[1].z - z); }, far = walk(fight('ho', 'thuy', [0, 0, 4]));
+  let m = on(); const slow = walk(m); assert.ok(slow < far * 0.56 && slow > far * 0.35, `${slow} ${far}`); assert.equal(m.f[0].lag, 0);
+  for (const late of [0, 1]) { m = on(); run(m, 4 + late); run(m, 1, {}, { jump: true }); const ev = run(m, 3); assert.ok(m.f[1].y > 0 || ev.some((e) => e.t === 'jump'), `lệch ${late}`); }
+  m = on(); m.shots.push({ id: 99, by: 1, kind: 'blade', x: 6, y: 1.2, z: 4, vx: 0, vy: 0, vz: -16, r: 0.8, t: 0, life: 200, dmg: 1, stun: 0 }); run(m, 20); assert.ok(Math.abs(m.shots[0].z - 4 + 16 / 6) < 0.3, `${m.shots[0].z}`);
+  m = on(); const ev = run(m, k.life + 2); assert.equal(landed(ev, 'eclipse'), 1); assert.equal(lost(m, 1), k.dmg); assert.equal(m.f[1].lag, 0);
+});
+test('Nhật Thực: Z và đánh thường không ngắt được lúc gồng, V thì ngắt', () => {
+  const start = () => { const m = fight('ho', 'thuy', [0, 0, 6]); run(m, 12, tap('v')); return m; }; let m = start(); damage(m, 1, { dmg: 30, stun: 20, key: 'z' }); damage(m, 1, { dmg: 25, stun: 20, key: 'atk' }); assert.equal(lost(m, 0), 55); assert.equal(m.f[0].stun, 0); run(m, 30); assert.ok(m.zones.some((q) => q.kind === 'eclipse'));
+  m = start(); damage(m, 1, { dmg: 170, stun: 20, key: 'v' }); run(m, 60); assert.equal(m.zones.length, 0);
+});
+test('Chân Trời Sự Kiện: hố đen đuổi theo và lớn dần, nhưng chạy bộ thẳng một mạch thì thoát', () => {
+  const k = KITS.ho.f, go = (b) => { const m = fight('ho', 'thuy', [0, 0, 20], [0, 0, 6]); full(m, 0); let r = 0, ev = []; for (let t = 0; t < 420 && m.phase === 'fight'; t++) { ev.push(...run(m, 1, t ? {} : { f: true }, b(m))); r = Math.max(r, m.shots[0]?.r ?? 0); } return [cuts(ev), r]; };
+  const [hit] = go(() => ({ side: 0.3 })); assert.equal(hit, 1); const [no, r] = go((m) => { const e = m.f[1], a = Math.atan2(e.x, e.z) + 0.5; return { fwd: 1, aim: { x: Math.sin(a) * 26, y: 1, z: Math.cos(a) * 26 }, yaw: Math.atan2(-(Math.sin(a) * 24 - e.x), -(Math.cos(a) * 24 - e.z)) }; }); assert.equal(no, 0); assert.ok(r > k.r - 0.05, `${r}`);
+});
+
+// ---------- Sơn Tinh ----------
+const build = (m, x, z, sx = 0, sz = -1) => { m.zones.push({ id: m.nextId++, by: 0, kind: 'wall', x, y: 0, z, sx, sz, r: 3.6, delay: 2, t: 0, life: 400, hp: KITS.son.x.hp }); run(m, 3); return m.zones.find((q) => q.kind === 'wall'); };
+test('Gà Chín Cựa: bật vách núi hay vành trống thì quay đầu về phía địch, đau thêm; bật nhiều nhất hai lần', () => {
+  const k = KITS.son.z, m = fight('son', 'thuy', [0, 0, 10], [6, 0, 4]); build(m, 0, -2); let ev = run(m, 90, tap('z', { aim: { x: 0, y: 1.2, z: -20 } })); assert.ok(ev.some((e) => e.t === 'bounce')); assert.deepEqual(hitsOf(ev), [k.dmg + k.more]);
+  const n = fight('son', 'thuy', [0, 0, -6], [9, 0, -10]); ev = run(n, 160, tap('z', { aim: { x: 0, y: 1.2, z: -40 } })); assert.ok(ev.filter((e) => e.t === 'bounce').length <= k.n); assert.ok(hitsOf(ev)[0] > k.dmg, `${hitsOf(ev)}`); assert.equal(n.shots.length, 0);
+});
+test('Dời Núi: mọc trúng địch thì hất lên; chặn địch và đạn của địch, chủ nhân đi xuyên, nhảy thì qua được', () => {
   const k = KITS.son.x, m = fight('son', 'thuy', [0, 0, 12]); let top = 0; run(m, 1, tap('x')); for (let i = 0; i < 80; i++) { run(m, 1); top = Math.max(top, m.f[1].y); } assert.equal(lost(m, 1), k.dmg); assert.ok(top > 1, `${top}`);
-  const n = fight('son', 'thuy', [0, 0, 12]); run(n, 1, tap('x', { aim: { x: 9, y: 0, z: 12 } })); run(n, 80, { aim: { x: 9, y: 0, z: 12 } }); assert.equal(lost(n, 1), 0);
+  const n = fight('son', 'thuy', [0, 0, 6], [0, 0, -6]), w = build(n, 0, 0); run(n, 90, {}, { fwd: 1, yaw: Math.PI }); assert.ok(n.f[1].z < -0.89, `${n.f[1].z}`); run(n, 30, {}, (t) => ({ fwd: 1, yaw: Math.PI, jump: t === 0 || t === 14 })); assert.ok(n.f[1].z > 0.5, `${n.f[1].z}`);
+  const o = fight('son', 'thuy', [0, 0, 8], [0, 0, -8]); build(o, 0, 0); run(o, 60, {}, tap('z')); assert.equal(lost(o, 0), 0); run(o, 40, { fwd: 1, yaw: 0 }); assert.ok(o.f[0].z < 4, 'chủ nhân không bị cản'); assert.ok(w.hp > 0);
 });
-test('Ngựa Chín Hồng Mao: lượn theo tâm ngắm, húc đúng một lần rồi chạy thẳng qua', () => {
-  const k = KITS.son.c, m = fight('son', 'thuy', [0, 0, 7]); run(m, k.time + 2, tap('c')); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[0].z < -2, `${m.f[0].z}`);
-  const n = fight('son', 'thuy', [0, 0, 20], [25, 0, 0]); run(n, k.time, (t) => ({ c: t === 0, aim: t < 2 ? { x: 0, y: 1, z: 0 } : { x: 25, y: 1, z: 20 } })); assert.ok(n.f[0].x > 4, `${n.f[0].x}`);
+test('Dời Núi: tối đa hai vách, ăn đủ đạn thì đổ, để lâu cũng đổ', () => {
+  const k = KITS.son.x, m = fight('son', 'thuy', [0, 0, 20], [20, 0, 0]); for (const x of [-6, 0, 6]) { m.f[0].cd.x = 0; run(m, 40, tap('x', { aim: { x, y: 0, z: 10 } })); } assert.equal(m.zones.filter(risen).length, 2); run(m, k.life + 30); assert.equal(m.zones.length, 0);
+  const n = fight('son', 'thuy', [0, 0, 12], [0, 0, -4]), w = build(n, 0, 2); w.hp = 2; run(n, 60, {}, tap('z')); assert.equal(n.zones.some(risen), false);
 });
-test('Voi Chín Ngà: xúc lên ngà, hất tung rồi quật xuống phía trước', () => {
-  const { k, m, path, e } = caught('son', 'v', [0, 0, 12]); assert.equal(path.length, k.air); assert.ok(Math.max(...path.map((p) => p.y)) > k.high - 0.3); assert.equal(lost(m, 1), k.dmg + k.slam); assert.ok(Math.abs(e.z + k.over) < 0.6, `${e.z}`); run(m, 60); assert.equal(e.y, 0);
+test('Ngựa Chín Hồng Mao: húc rồi ủi đi, đập được vào vách hay vành trống thì đau gấp ba', () => {
+  const k = KITS.son.c, m = fight('son', 'thuy', [0, 0, 7]); run(m, k.time + k.more + 4, tap('c')); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[1].z < -4, `${m.f[1].z}`); assert.equal(m.f[0].act, null);
+  const n = fight('son', 'thuy', [0, 0, 7]); build(n, 0, -5); let ev = run(n, 70, tap('c')); assert.deepEqual([hitsOf(ev), landed(ev, 'ram'), landed(ev, 'crumble')], [[k.dmg, k.slam], 1, 1]);
+  const o = fight('son', 'thuy', [0, 0, -18], [0, 0, -24]); ev = run(o, 70, tap('c')); assert.deepEqual(hitsOf(ev), [k.dmg, k.slam]);
+  const p = fight('son', 'thuy', [0, 0, 20], [25, 0, 0]); run(p, k.time, (t) => ({ c: t === 0, aim: t < 2 ? { x: 0, y: 1, z: 0 } : { x: 25, y: 1, z: 20 } })); assert.ok(p.f[0].x > 3, `${p.f[0].x}`);
+});
+test('Voi Chín Ngà: ba vòng chấn động, nhảy đúng lúc thì qua, cú thứ ba làm vách núi nổ theo', () => {
+  const k = KITS.son.v, m = fight('son', 'thuy', [0, 0, 14]), aim = { x: 0, y: 0, z: 5 }, ev = run(m, 200, tap('v', { aim })); assert.equal(landed(ev, 'stomp3'), 3); assert.deepEqual(hitsOf(ev), [k.dmg, k.dmg, k.end]);
+  const n = fight('son', 'thuy', [0, 0, 14]); run(n, 200, tap('v', { aim }), () => { const w = n.zones.find((q) => q.kind === 'ripple' && !q.seen && Math.hypot(n.f[1].x - q.x, n.f[1].z - q.z) - (k.wave * q.t) / 60 < 2.4); if (w) w.seen = 1; return { jump: !!w }; }); assert.equal(lost(n, 1), 0);
+  const o = fight('son', 'thuy', [0, 0, 20], [0, 0, -14]); build(o, 0, -8); const v = run(o, 200, tap('v', { aim: { x: 0, y: 0, z: 9 } })); assert.ok(hitsOf(v).includes(k.burst)); assert.equal(landed(v, 'crumble'), 1);
+});
+test('Núi Cao Bấy Nhiêu: vòng núi khép dần giữ người bên trong, lướt né thì chui ra được', () => {
+  const k = KITS.son.f, go = (b) => { const m = fight('son', 'thuy', [0, 0, 14]); full(m, 0); let out = 0, ev = []; for (let t = 0; t < RULES.ult.wind + k.delay + 3 && m.phase === 'fight'; t++) { ev.push(...run(m, 1, t ? {} : { f: true }, b(t))); const q = m.zones.find((z) => z.kind === 'cage'); if (q?.in && q.t < k.delay) out = Math.max(out, Math.hypot(m.f[1].x - q.x, m.f[1].z - q.z) - ringOf(q)); } return [cuts(ev), out]; };
+  const [hit, out] = go(() => ({ side: 1, yaw: 0 })); assert.equal(hit, 1); assert.ok(out <= 0, `${out}`); assert.equal(go((t) => ({ side: 1, yaw: 0, dash: t % 24 === 12 }))[0], 0);
+});
+test('hiệp đấu có đủ chiêu mới thì chép trạng thái ra chữ rồi đọc lại vẫn chạy y hệt, để chơi online tua lại được', () => {
+  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
 });
 test('hai nhà ở gần nhau thì đứng sang hai phía đối diện, cặp nào cũng cách xa', () => {
   for (const a in KITS) for (const b in KITS) { const m = createMatch(a, b); assert.ok(Math.hypot(m.f[0].x - m.f[1].x, m.f[0].z - m.f[1].z) >= 9.9, `${a} ${b}`); }
@@ -182,9 +245,8 @@ test('chưa đủ nộ thì F không ra', () => {
 });
 
 test('hai F trúng cùng nhịp thì triệt tiêu, mỗi người còn nửa nộ', () => {
-  const m = fight('hoa', 'thuy', [0, 0, 10]); full(m, 0); full(m, 1);
-  m.f[0].act = { key: 'f', t: RULES.ult.wind - 1, n: 0, dir: [0, 0, -1], flat: [0, -1] }; m.f[0].rage = 50; m.f[1].rage = 50;
-  m.shots.push({ id: 99, by: 1, kind: 'wave', x: 0, y: 0, z: 9.6, vx: 0, vy: 0, vz: 22, r: 6, t: 0, life: 60 });
+  const m = fight('thuy', 'thuy', [0, 0, 10]); m.f[0].rage = 50; m.f[1].rage = 50;
+  for (const [by, z, v] of [[0, 0.4, -22], [1, 9.6, 22]]) m.shots.push({ id: 98 + by, by, kind: 'wave', x: 0, y: 0, z, vx: 0, vy: 0, vz: v, r: 6, t: 0, life: 60 });
   const ev = run(m, 2);
   assert.equal(ev.filter((e) => e.t === 'clash').length, 1);
   assert.deepEqual([m.phase, m.f[0].rage, m.f[1].rage], ['fight', 50, 50]);
@@ -209,12 +271,6 @@ test('choáng khi gồng thì chiêu bị huỷ và vẫn phải hồi', () => {
   assert.ok(m.f[0].cd.z > 0);
 });
 
-test('Siêu Tân Tinh: Z và đánh thường không ngắt được, V thì ngắt', () => {
-  const start = () => { const m = fight('ho', 'thuy', [0, 0, 6]); run(m, 20, tap('v')); return m; };
-  let m = start(); damage(m, 1, { dmg: 30, stun: 20, key: 'z' }); damage(m, 1, { dmg: 25, stun: 20, key: 'atk' });
-  assert.equal(lost(m, 0), 55); assert.equal(m.f[0].stun, 0); run(m, 110); assert.equal(lost(m, 1), KITS.ho.v.dmg + KITS.ho.v.slam);
-  m = start(); damage(m, 1, { dmg: 170, stun: 20, key: 'v' }); run(m, 60); assert.equal(lost(m, 1), 0);
-});
 
 test('Dâng Nước: nhảy qua được, đứng yên thì dính', () => {
   const m = fight('thuy', 'ho', [0, 0, 14]); full(m, 0);
@@ -236,51 +292,13 @@ test('Cưỡi Cá Mập đi 12 m', () => {
   assert.ok(Math.abs(20 - m.f[0].z - 12) < 0.6, `${20 - m.f[0].z}`);
 });
 
-test('Rừng Trúc: tối đa 3 vũng, địch trong vũng chậm 35%', () => {
-  const m = fight('hoa', 'thuy', [0, 0, 12]);
-  for (let k = 0; k < 4; k++) { m.f[0].cd.x = 0; run(m, 60, tap('x')); m.f[1].combo.dmg = 0; m.f[1].invuln = 0; }
-  run(m, 30); // măng đội lên rồi rơi xuống lại
-  assert.equal(m.zones.filter((z) => z.kind === 'pool').length, 3);
-  assert.equal(m.f[1].slow, 0.65);
-  assert.equal(m.f[0].slow, 1);
-  run(m, 600); assert.equal(m.zones.length, 0);
-});
 
-test('Hóa Hạc: hiện ra ở vũng gần tâm ngắm nhất và gây sát thương', () => {
-  const m = fight('hoa', 'thuy', [0, 0, 14]);
-  m.zones.push({ id: 90, by: 0, kind: 'pool', x: 1, y: 0, z: 1, r: 3, t: 0, delay: 0, life: 600 }, { id: 91, by: 0, kind: 'pool', x: 10, y: 0, z: 14, r: 3, t: 0, delay: 0, life: 600 });
-  run(m, 20, tap('c'));
-  assert.ok(Math.hypot(m.f[0].x - 1, m.f[0].z - 1) < 1, `${m.f[0].x}, ${m.f[0].z}`);
-  assert.equal(lost(m, 1), KITS.hoa.c.dmg);
-});
 
-test('Hóa Hạc không có vũng: lướt 10 m, không gây sát thương', () => {
-  const m = fight('hoa', 'thuy', [0, 0, 6]);
-  run(m, 18, tap('c', { aim: { x: 30, y: 1, z: 6 } }));
-  assert.ok(Math.abs(m.f[0].x - KITS.hoa.c.dist) < 0.7, `${m.f[0].x}`);
-  assert.equal(lost(m, 1), 0);
-});
 
-test('Hệ Hành Tinh bẻ cong đạn của cả hai bên mà không đổi tốc độ', () => {
-  for (const by of [0, 1]) {
-    const m = fight('ho', 'thuy', [-20, 0, 0], [20, 0, 10]);
-    m.zones.push({ id: 90, by: 0, kind: 'field', x: 0, y: 0, z: 4, r: 7, t: 0, delay: 0, life: 180 });
-    m.shots.push({ id: 91, by, kind: 'meteor', x: -5, y: 1.2, z: 0, vx: 16, vy: 0, vz: 0, r: 0.8, t: 0, life: 200, dmg: 100, stun: 20 });
-    run(m, 20); const [s] = m.shots;
-    assert.ok(s.vz > 3, `vz ${s.vz}`);
-    assert.ok(Math.abs(Math.hypot(s.vx, s.vy, s.vz) - 16) < 1e-6);
-  }
-});
 
-test('Lỗ Sâu: đi 10 m, ở rìa vẫn nằm trong sân', () => {
-  const m = fight('ho', 'thuy', [0, 0, 20], [20, 0, -5]);
-  run(m, KITS.ho.c.wind + 2, tap('c', { aim: { x: 0, y: 1, z: -40 } })); assert.ok(Math.abs(m.f[0].z - 10) < 0.8, `${m.f[0].z}`);
-  Object.assign(m.f[0], { x: 0, y: 0, z: 28 }); m.f[0].cd.c = 0;
-  run(m, KITS.ho.c.wind + 2, tap('c', { aim: { x: 0, y: 1, z: 80 } })); assert.ok(Math.hypot(m.f[0].x, m.f[0].z) <= 30);
-});
 
 test('ngắm lên trời: chiêu đặt dưới đất rơi ở rìa tầm', () => {
-  for (const [id, key] of [['thuy', 'v'], ['thuy', 'x'], ['hoa', 'v'], ['ho', 'x'], ['son', 'v']]) {
+  for (const [id, key] of [['thuy', 'v'], ['thuy', 'x'], ['son', 'x'], ['son', 'v']]) {
     const m = fight(id, id === 'ho' ? 'thuy' : 'ho', [0, 0, 20], [20, 0, 0]);
     run(m, 20, tap(key, { aim: { x: 0, y: 60, z: -30 } }));
     const [q] = m.zones; assert.ok(Math.abs(20 - q.z - KITS[id][key].range) < 0.5, `${id} ${key} ${q.z}`);

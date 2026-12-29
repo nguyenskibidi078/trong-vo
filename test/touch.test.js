@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { KITS, tone } from '../src/sim/data.js';
 import { mountUp } from '../src/sim/skills.js';
 import { idle, step } from '../src/sim/match.js';
-import { SHAPES, SIDE, createAimer, drag, nearest, plan, point, stick, track } from '../src/view/touchaim.js';
+import { PLACED, SHAPES, SIDE, createAimer, drag, nearest, plan, point, stick, track } from '../src/view/touchaim.js';
 import { fight } from './helpers.js';
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} khác ${b}`);
@@ -37,28 +37,35 @@ test('thả tay rồi chạy tiếp: chiêu thả xuống đất giữ nguyên c
 function play(id, foe, key, v, { n = 90, run = 0, at = [0, 0, 9], ride = 0 } = {}) {
   const m = fight(id, foe, at, [0, 0, 0]); if (ride) { mountUp(m.f[0]); m.f[0].ride = ride; }
   const A = createAimer(), seen = [], hold = v && plan(m.f[0], SHAPES[tone(m.f[0])][key], v, 0); A.cast(key, hold);
-  for (let i = 0; i < n; i++) { const a = { ...idle(), [key]: i === 0, aim: A.at(m.f[0], m.f[1]) }, b = { ...idle(), yaw: 0, side: run }; step(m, [a, b]); seen.push(...m.events); }
+  for (let i = 0; i < n; i++) { const a = { ...idle(), [key]: SHAPES[tone(m.f[0])][key].hold === true ? i < 70 : i === 0, aim: A.at(m.f[0], m.f[1]) }, b = { ...idle(), yaw: 0, side: run }; step(m, [a, b]); seen.push(...m.events); }
   return seen.filter((e) => (e.t === 'hit' || e.t === 'cut') && e.by === 0).length;
 }
-test('chạm một cái là chiêu tự trúng địch đứng yên', () => { for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'x', 9], ['thuy', 'c', 9], ['thuy', 'v', 9], ['hoa', 'z', 7], ['hoa', 'x', 9], ['hoa', 'v', 9], ['ho', 'z', 9], ['ho', 'x', 9], ['ho', 'c', 9], ['giong', 'z', 5], ['giong', 'x', 8], ['giong', 'c', 9], ['giong', 'v', 9], ['son', 'z', 9], ['son', 'x', 9], ['son', 'c', 7], ['son', 'v', 9]]) assert.ok(play(id, 'hoa', k, null, { at: [0, 0, z] }) > 0, `${id} ${k}`); });
+test('chạm một cái là chiêu tự trúng địch đứng yên', () => { for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'x', 9], ['thuy', 'c', 9], ['thuy', 'v', 9], ['hoa', 'z', 7], ['hoa', 'x', 9], ['hoa', 'c', 7], ['hoa', 'v', 9], ['ho', 'z', 6], ['ho', 'x', 9], ['ho', 'v', 6], ['giong', 'z', 5], ['giong', 'x', 8], ['giong', 'c', 9], ['giong', 'v', 9], ['son', 'z', 9], ['son', 'x', 9], ['son', 'c', 7], ['son', 'v', 9]]) assert.ok(play(id, 'thuy', k, null, { at: [0, 0, z], n: 240 }) > 0, `${id} ${k}`); });
 test('Thánh Gióng cưỡi ngựa: chạm và kéo theo đúng bộ chiêu mới, sắp hết giờ thì chạm F phóng ngựa', () => {
   for (const [k, z] of [['z', 5], ['x', 8], ['c', 9], ['v', 9], ['f', 12]]) { const ride = k === 'f' ? 120 : 600; assert.ok(play('giong', 'hoa', k, null, { at: [0, 0, z], ride }) > 0, k); }
   assert.equal(play('giong', 'hoa', 'v', { x: 1, y: 0 }, { ride: 600 }), 0);
 });
-test('kéo sang hướng khác thì đánh ra hướng đó, không tự kéo về địch', () => { for (const [id, k] of [['thuy', 'z'], ['thuy', 'v'], ['ho', 'z'], ['ho', 'c'], ['hoa', 'v'], ['giong', 'v'], ['son', 'z'], ['son', 'v']]) { assert.equal(play(id, 'hoa', k, { x: 1, y: 0 }), 0, `${id} ${k}`); assert.ok(play(id, 'hoa', k, { x: 0, y: k === 'v' ? -9 / SHAPES[id].v.len : -1 }) > 0, `${id} ${k} kéo thẳng`); } });
-test('tự ngắm không phải là trúng chắc: địch chạy ngang ở xa vẫn thoát được đạn', () => { assert.equal(play('ho', 'hoa', 'z', null, { run: 1, at: [0, 0, 22] }), 0); });
+test('kéo sang hướng khác thì đánh ra hướng đó, không tự kéo về địch', () => { for (const [id, k] of [['thuy', 'z'], ['thuy', 'v'], ['ho', 'x'], ['hoa', 'v'], ['giong', 'v'], ['son', 'z'], ['son', 'x']]) { assert.equal(play(id, 'hoa', k, { x: 1, y: 0 }), 0, `${id} ${k}`); assert.ok(play(id, 'hoa', k, { x: 0, y: SHAPES[id][k].len && PLACED[SHAPES[id][k].kind] ? -9 / SHAPES[id][k].len : -1 }) > 0, `${id} ${k} kéo thẳng`); } });
+test('tự ngắm không phải là trúng chắc: địch chạy ngang ở xa vẫn thoát được đạn', () => { assert.equal(play('son', 'hoa', 'z', null, { run: 1, at: [0, 0, 22], n: 60 }), 0); });
+test('Lỗ Sâu: chạm thì hiện ra sau lưng địch, chạm lần nữa thì về', () => {
+  const m = fight('ho', 'thuy', [0, 0, 7]), A = createAimer(), go = (on) => { if (on) A.cast('c'); for (let i = 0; i < 30; i++) step(m, [{ ...idle(), c: on && i === 0, aim: A.at(m.f[0], m.f[1]) }, idle()]); }; go(true); assert.ok(m.f[0].z < m.f[1].z - 1); go(true); assert.ok(m.f[0].z > 6);
+});
+test('Vẽ Rồng: kéo tới đâu rồng bay tới đó, thả tay ra là bấm lần nữa nên rồng nổ', () => {
+  const m = fight('hoa', 'thuy', [0, 0, 9]), A = createAimer(), s = SHAPES.hoa.v, live = (v) => ({ key: 'v', plan: plan(m.f[0], s, v, 0) }); assert.equal(s.hold, 'steer'); A.cast('v'); let x = 0, boom = 0;
+  for (let i = 0; i < 120; i++) { step(m, [{ ...idle(), v: i === 0 || i === 70, aim: A.at(m.f[0], m.f[1], i < 70 ? live({ x: i < 40 ? 0.8 : -0.8, y: -0.3 }) : null) }, idle()]); const d = m.shots.find((q) => q.kind === 'dragon'); if (d && i < 45) x = Math.max(x, d.x); boom += m.events.some((e) => e.t === 'land' && e.kind === 'ink'); } assert.ok(x > 3, `${x}`); assert.equal(boom, 1);
+});
 test('chạm thì ngắm chậm hơn địch một nhịp: địch đang chạy phải kéo tay đón đầu mới trúng', () => {
   const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(), go = (key) => { let p; if (key) A.cast(key); for (let i = 0; i < 5; i++) { m.f[1].x += 0.1; p = A.at(m.f[0], m.f[1]); } return m.f[1].x - p.x; };
-  for (let i = 0; i < 40; i++) A.at(m.f[0], m.f[1]); near(go(null), 0); near(go('z'), 1); A.reset(); near(go('c'), 0); // đánh thường và chém xuyên người thì bám ngay
+  for (let i = 0; i < 40; i++) A.at(m.f[0], m.f[1]); near(go(null), 0); near(go('x'), 1); A.reset(); near(go('c'), 0); // đánh thường và dịch chuyển ra sau lưng thì bám ngay
   near(A.spot(m.f[0], m.f[1], 'x').x, m.f[1].x - 0.4); // vòng báo trên sân phải chỉ đúng chỗ sẽ nhắm
 });
 test('chiêu tung xong thì hết khoá hướng, chiêu sau lại tự ngắm địch', () => {
-  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); A.cast('z', plan(m.f[0], SHAPES.ho.z, { x: 1, y: 0 }, 0)); let side = 0;
-  for (let i = 0; i < 60; i++) { const aim = A.at(m.f[0], m.f[1]); if (m.f[0].act) side = Math.max(side, aim.x); step(m, [{ ...idle(), z: i === 0, aim }, idle()]); }
+  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); A.cast('x', plan(m.f[0], SHAPES.ho.x, { x: 1, y: 0 }, 0)); let side = 0;
+  for (let i = 0; i < 80; i++) { const aim = A.at(m.f[0], m.f[1]); if (m.f[0].act) side = Math.max(side, aim.x); step(m, [{ ...idle(), x: i === 0, aim }, idle()]); }
   assert.ok(side > 3); const p = A.at(m.f[0], m.f[1]); near(p.x, m.f[1].x, 0.01); near(p.z, m.f[1].z, 0.01);
 });
 test('bấm hụt vì đang hồi chiêu thì khoá hướng cũng tự hết', () => {
-  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); m.f[0].cd.z = 200; A.cast('z', plan(m.f[0], SHAPES.ho.z, { x: 1, y: 0 }, 0));
+  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); m.f[0].cd.x = 200; A.cast('x', plan(m.f[0], SHAPES.ho.x, { x: 1, y: 0 }, 0));
   let p; for (let i = 0; i < 30; i++) p = A.at(m.f[0], m.f[1]); near(p.x, 0, 0.01);
 });
 

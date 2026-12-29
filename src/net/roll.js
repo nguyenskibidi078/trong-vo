@@ -8,7 +8,7 @@ const KEEP = 240, SYNC = 60, KEYS = ['jump', 'dash', 'atk', 'z', 'x', 'c', 'v', 
 const SURE = new Set(['clash', 'cut', 'round', 'done']), NEAR = 20; // NEAR: tính lại mà việc cũ xê dịch trong chừng này nhịp thì vẫn là việc đó, không phát lần hai
 // Số nhịp giữ phím của mình lại trước khi dùng. Mạng gần thì không giữ, mạng xa thì giữ một chút, nhiều nhất 5 nhịp, để người kia đỡ bị giật
 export const holdFor = (ping) => Math.min(5, Math.max(0, Math.round(ping / 50) - 1));
-export const VER = [...JSON.stringify([4, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+export const VER = [...JSON.stringify([5, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
 // Làm tròn sau mỗi nhịp, vì sin và atan2 của hai trình duyệt khác nhau có thể lệch ở số lẻ cuối. Cộng 0 để bỏ dấu của -0
 function trim(o) { for (const k in o) { const v = o[k]; if (typeof v === 'number') o[k] = Math.round(v * GRID) / GRID + 0; else if (v && typeof v === 'object') trim(v); } return o; }
