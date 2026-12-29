@@ -42,9 +42,9 @@ function cloak(torso) {
       void main(){ vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; float v=1.-vT.y,x=vT.x; float tail=.955-.05*abs(sin(x*15.7+.4*sin(uTime)))-.05*vn(vec2(x*23.,uTime*.8)); if(v>tail) discard;
         float flow=fbm3(vec2(x*17.+1.1*vn(vec2(x*5.,v*2.2-uTime*.5)),v*1.5-uTime*.42)); vec3 base=mix(vec3(.003,.045,.105),vec3(.008,.250,.330),smoothstep(.15,.95,flow*.7+.55*v)); float ao=.55+.45*smoothstep(-1.,.6,vF)*smoothstep(-.05,.18,v);
         float g=abs(fract(flow*4.)-.5),ln=smoothstep(.075,.015,g)*smoothstep(.25,.7,v)*.5; base=mix(base,vec3(.06,.60,.66),ln);
-        float hem=tail-v,wv=hem-.085-.018*abs(sin(x*37.7)); base=mix(base,mix(vec3(.02,.34,.38),vec3(.62,.92,.88),smoothstep(.40,.62,vn(vec2(x*60.+v*30.,v*40.-uTime*1.2)))),smoothstep(.012,-.006,wv)); // gấu sóng
-        float gd=smoothstep(.010,.004,abs(wv))+smoothstep(.012,.006,min(x,1.-x)); gd=min(gd,1.); base=mix(base,vec3(.78,.48,.17),gd); float foam=smoothstep(.030,.004,hem); base=mix(base,vec3(.60,.86,.85),foam);
-        vec3 c=shine(base,mix(.38,.30,gd),gd*.9,ao,N,V,mix(1.,shadeOf(vW+N*.04,3.),.55),.45); c+=base*(foam*.10+ln*.22); float back=pow(max(dot(-V,uL),0.),2.); c+=base*uKeyC*back*.35; c+=uRimC*pow(1.-max(dot(N,V),0.),3.)*.14;
+        float hem=tail-v,wv=hem-.085-.018*abs(sin(x*37.7)); base=mix(base,mix(vec3(.02,.30,.36),vec3(.40,.70,.70),smoothstep(.40,.62,vn(vec2(x*60.+v*30.,v*40.-uTime*1.2)))),smoothstep(.012,-.006,wv)); // gấu sóng
+        float gd=smoothstep(.010,.004,abs(wv))+smoothstep(.012,.006,min(x,1.-x)); gd=min(gd,1.); base=mix(base,vec3(.78,.48,.17),gd); float foam=smoothstep(.030,.004,hem); base=mix(base,vec3(.34,.62,.66),foam);
+        vec3 c=shine(base,mix(.38,.30,gd),gd*.9,ao,N,V,mix(1.,shadeOf(vW+N*.04,3.),.55),.45); c+=base*(foam*.04+ln*.18); float back=pow(max(dot(-V,uL),0.),2.); c+=base*uKeyC*back*.35; c+=uRimC*pow(1.-max(dot(N,V),0.),3.)*.14;
         c=mix(c*(1.-.35*uDark),vec3(.012,.013,.018),uInk); gl_FragColor=vec4(c,1.); }` }));
   m.position.set(0, 0.575, 0.0); m.frustumCulled = false; m.userData.noShade = true; torso.add(m); return u;
 }
