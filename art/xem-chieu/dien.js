@@ -7,18 +7,19 @@ import { createLife } from '../../src/view/motion.js';
 import { createShade, tint } from '../../src/view/light.js';
 import { createMatch, idle, step } from '../../src/sim/match.js';
 import { doll, mountUp } from '../../src/sim/skills.js';
-import { KITS, RULES, kitOf, tone } from '../../src/sim/data.js';
+import { KITS, RULES, TICK, kitOf, tone } from '../../src/sim/data.js';
 
 const PI = Math.PI, DT = 1 / 60, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tap = (k, ...at) => (t) => ({ [k]: at.includes(t) }), hold = (k, a, b) => (t) => ({ [k]: t >= a && t < b });
 // d: đứng cách nhau, end: số nhịp của một lượt, off: địch đứng lệch sang bên cho chiêu chạy hết đường, aim: 'thẳng' là ngắm thẳng về trước
 const ATK = { d: 3.2, end: 150, keys: hold('atk', 10, 100) };
+const PHIM = { d: 9, end: 170, keys: tap('f', 12), film: 1 }; // chiêu cuối trúng người thì vào đoạn phim
 export const ACT = {
-  thuy: { atk: ATK, z: { d: 11, end: 105, keys: tap('z', 12) }, x: { d: 9, end: 165, keys: hold('x', 12, 46) }, c: { d: 7, end: 110, keys: tap('c', 12) }, v: { d: 9, end: 190, keys: tap('v', 12) }, f: { d: 15, off: 7.5, straight: 1, end: 150, keys: tap('f', 12) } },
-  hoa: { atk: ATK, z: { d: 11, end: 150, keys: tap('z', 12) }, x: { d: 8, end: 230, keys: tap('x', 12) }, c: { d: 9, end: 140, keys: tap('c', 12, 62) }, v: { d: 10, end: 190, keys: tap('v', 12, 96) }, f: { d: 12, off: 4.5, straight: 1, end: 150, keys: tap('f', 12) } },
-  ho: { atk: ATK, z: { d: 6, end: 165, keys: tap('z', 12) }, x: { d: 9, end: 170, keys: hold('x', 12, 100) }, c: { d: 8, end: 170, keys: tap('c', 12, 84) }, v: { d: 7, end: 290, keys: tap('v', 12) }, f: { d: 15, off: 9, straight: 1, end: 300, keys: tap('f', 12) } },
-  giong: { atk: ATK, z: { d: 7.6, end: 100, keys: tap('z', 12) }, x: { d: 10, end: 200, keys: tap('x', 12, 110) }, c: { d: 4, end: 120, keys: tap('c', 12) }, v: { d: 10, end: 200, keys: tap('v', 12) }, f: { d: 8, end: 110, keys: tap('f', 12) } },
-  'giong+': { atk: { ...ATK, d: 4.4 }, z: { d: 6, end: 130, keys: tap('z', 12) }, x: { d: 8, end: 130, keys: tap('x', 12) }, c: { d: 10, end: 110, keys: tap('c', 12) }, v: { d: 8, end: 180, keys: tap('v', 12) }, f: { d: 16, off: 8, straight: 1, end: 130, keys: tap('f', 12), last: 1 } },
-  son: { atk: ATK, z: { d: 11, end: 120, keys: tap('z', 12) }, x: { d: 7, end: 200, keys: tap('x', 12) }, c: { d: 8, end: 130, keys: tap('c', 12) }, v: { d: 9, end: 220, keys: tap('v', 12) }, f: { d: 9, end: 200, keys: tap('f', 12) } },
+  thuy: { atk: ATK, z: { d: 11, end: 105, keys: tap('z', 12) }, x: { d: 9, end: 165, keys: hold('x', 12, 46) }, c: { d: 7, end: 110, keys: tap('c', 12) }, v: { d: 9, end: 190, keys: tap('v', 12) }, f: { d: 15, off: 7.5, straight: 1, end: 150, keys: tap('f', 12) }, phim: PHIM },
+  hoa: { atk: ATK, z: { d: 11, end: 150, keys: tap('z', 12) }, x: { d: 8, end: 230, keys: tap('x', 12) }, c: { d: 9, end: 140, keys: tap('c', 12, 62) }, v: { d: 10, end: 190, keys: tap('v', 12, 96) }, f: { d: 12, off: 4.5, straight: 1, end: 150, keys: tap('f', 12) }, phim: PHIM },
+  ho: { atk: ATK, z: { d: 6, end: 165, keys: tap('z', 12) }, x: { d: 9, end: 170, keys: hold('x', 12, 100) }, c: { d: 8, end: 170, keys: tap('c', 12, 84) }, v: { d: 7, end: 290, keys: tap('v', 12) }, f: { d: 15, off: 9, straight: 1, end: 300, keys: tap('f', 12) }, phim: PHIM },
+  giong: { atk: ATK, z: { d: 7.6, end: 100, keys: tap('z', 12) }, x: { d: 10, end: 200, keys: tap('x', 12, 110) }, c: { d: 4, end: 120, keys: tap('c', 12) }, v: { d: 10, end: 200, keys: tap('v', 12) }, phim: { ...PHIM, d: 8 } },
+  'giong+': { atk: { ...ATK, d: 4.4 }, z: { d: 6, end: 130, keys: tap('z', 12) }, x: { d: 8, end: 130, keys: tap('x', 12) }, c: { d: 10, end: 110, keys: tap('c', 12) }, v: { d: 8, end: 180, keys: tap('v', 12) }, f: { d: 16, off: 8, straight: 1, end: 130, keys: tap('f', 12), last: 1 }, phim: PHIM },
+  son: { atk: ATK, z: { d: 11, end: 120, keys: tap('z', 12) }, x: { d: 7, end: 200, keys: tap('x', 12) }, c: { d: 8, end: 130, keys: tap('c', 12) }, v: { d: 9, end: 220, keys: tap('v', 12) }, f: { d: 9, end: 200, keys: tap('f', 12) }, phim: PHIM },
 };
 const POSE = { thuyz: ['cutR', 'cutL', 'cutV'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['inkR'], hoax: ['flick'], hoac: ['rise'], hoav: ['paint'], hoaf: ['stroke'], hoz: ['reap'], hox: ['gape'], hoc: ['slip', 'grasp'], hov: ['eclipse'], hof: ['push'], giongz: ['stabC'], giongx: ['rally'], giongc: ['wheel'], giongv: ['hurl'], giongf: ['ignite'], 'giong+z': ['sweepR', 'sweepL', 'sweepV'], 'giong+x': ['breathe'], 'giong+c': ['bound'], 'giong+v': ['wrench'], 'giong+f': ['release'], sonz: ['loose'], sonx: ['heave'], sonc: ['canter'], sonv: ['cleave'], sonf: ['uplift'] };
 const CHAIN = { thuy: ['cutR', 'cutL', 'spin', 'cutV'], hoa: ['inkR', 'inkL', 'spin', 'cutV'], ho: ['cutR', 'cutL', 'spin', 'cleave'], giong: ['stabA', 'cutL', 'spin', 'cutV'], 'giong+': ['sweepR', 'sweepL', 'sweepR', 'sweepV'], son: ['cutR', 'cutL', 'spin', 'cleave'] }, STAY = { canter: 0.5 };
@@ -26,17 +27,19 @@ const QUAKE = { whale: 0.7, slam: 1.25, stomp: 0.95, wheel: 0.6, stake: 0.8, tra
 const SPOT = { toi: { at: [0, 12], bias: [0, -999, -999] }, sang: { at: [-13, -7.5], bias: [-4, 8, -999] }, sao: { at: [13, -7.5], bias: [-4, -999, 8] } };
 
 // figs(id, new): trả về hình người, kits: { tên tướng: (T) => bộ hiệu ứng }. Hình được dựng một lần rồi dùng lại
-export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son' ? 'thuy' : 'son')) {
+export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son' ? 'thuy' : 'son'), cuts = null) {
   const { scene, cam } = stage, shade = createShade(stage.renderer), look = new THREE.Vector3(), want = new THREE.Vector3();
   const buildSide = (make) => { const g = new THREE.Group(); scene.add(g); const fx = buildEffects(g), kit = {}; for (const id in make) kit[id] = fx.install(id, make[id]); return { g, fx, kit }; };
   const sides = { cu: buildSide({}), moi: buildSide(kits) }, bodies = {};
   const fresh = () => ({ g: null, flow: createFlow(), stun: 0, jerk: 0, air: 0, px: 0, py: 0, pz: 0, rise: 0, face: null, pin: 0, gulp: 0, walk: 0, run: 0, dir: [0, 1], up: false });
   const body = (id, ver, slot) => { const k = `${id}/${ver}/${slot}`; if (!bodies[k]) { const fig = figs(id, ver === 'moi'); fig.root.visible = false; scene.add(fig.root); bodies[k] = { fig, life: ver === 'moi' && fig.mesh ? createLife() : null, ...fresh() }; } return bodies[k]; };
-  let m = null, men = [], twin = null, ver = 'moi', mode = 'both', pickKey = 'all', hero = 'thuy', skill = 'v', leg = 0, role = 0, world = 'toi', slow = 1, t = 0, acc = 0, time = 2, freeze = 0, stop = 0, stopIn = 0, shake = 0, kick = 0, lift = 0, eyeY = 0, spin = 0, tip = 0, padTop = 0, padLow = 0, padRight = 0, turn = null, high = 0, log = null;
+  let m = null, men = [], twin = null, ver = 'moi', mode = 'both', pickKey = 'all', hero = 'thuy', skill = 'v', leg = 0, role = 0, world = 'toi', slow = 1, t = 0, acc = 0, time = 2, freeze = 0, stop = 0, stopIn = 0, shake = 0, kick = 0, lift = 0, eyeY = 0, spin = 0, tip = 0, padTop = 0, padLow = 0, padRight = 0, turn = null, high = 0, log = null, film = null;
   const order = () => Object.keys(ACT[hero]), idOf = () => hero.replace('+', '');
   const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24); }, swing = (M, key) => { M.g = { key, wu: 0, t: 0, go: true }; M.flow.cut(42); };
 
+  const cutOff = () => { if (!film) return; cuts.end(); stage.clearPost(); film = null; cam.clearViewOffset(); };
   function begin() {
+    cutOff();
     const A = ACT[hero][skill], S = SPOT[world], [x, z] = S.at, id = idOf(), foe = foeId(id); U.uBias.value.set(...S.bias); m = createMatch(role ? foe : id, role ? id : foe); while (m.phase === 'ready') step(m, [idle(), idle()]); m.events.length = 0;
     m.f.forEach((f, i) => Object.assign(f, { x: x + (i === role ? 0 : A.off ?? 0), y: 0, z: z + (i ? -1 : 1) * A.d / 2, vx: 0, vy: 0, vz: 0, rage: 100, yaw: i ? PI : 0 })); if (hero.endsWith('+')) { mountUp(m.f[role]); if (A.last) m.f[role].ride = 60; }
     for (const k in bodies) bodies[k].fig.root.visible = false; for (const k of ['cu', 'moi']) { sides[k].fx.clear(); sides[k].g.visible = k === ver; }
@@ -51,7 +54,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
     m.f.forEach((f, i) => { if (f.lag !== 2) { men[i].px = f.x; men[i].py = f.y; men[i].pz = f.z; } }); const A = ACT[hero][skill], inp = [idle(), idle()], a = m.f[role], b = m.f[1 - role], aim = A.straight ? { x: a.x, y: 0.9, z: a.z + (role ? 12 : -12) } : { x: b.x, y: b.y + 0.9, z: b.z };
     Object.assign(inp[role], A.keys(t)); inp[0].yaw = 0; inp[1].yaw = PI; inp[role].aim = aim; inp[1 - role].aim = { x: a.x, y: a.y + 0.9, z: a.z }; step(m, inp); t++;
     for (const e of m.events) {
-      log?.(t, e); if (e.t === 'cut') { t = 1e6; return; } fx.on(e, m, 0); const M = e.by != null ? men[e.by] : null, id = M && tone(m.f[e.by], e);
+      log?.(t, e); if (e.t === 'cut') { if (!ACT[hero][skill].film || !cuts) { t = 1e6; return; } fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.g = null; }); film = { t: 0, len: RULES.cut[e.id] / TICK, id: e.id }; cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === 0, ver === 'cu'); return; } fx.on(e, m, 0); const M = e.by != null ? men[e.by] : null, id = M && tone(m.f[e.by], e);
       if (e.t === 'swing') wind(M, CHAIN[id][e.n], 0.07); else if (e.t === 'slash') { swing(M, CHAIN[id][e.n]); if (e.n === 3) kick -= 1.5; }
       else if (e.t === 'cast') { const k = (e.up ? KITS.giong.ride : KITS[idOf()])[e.key]; if (id !== 'hoa' || e.key !== 'c') wind(M, POSE[id + e.key][0], Math.max(0.05, (k.wind ?? (e.key === 'f' ? RULES.ult.wind : 6)) * DT * 0.8)); }
       else if (e.t === 'fire') { const P = POSE[id + e.key]; if (id !== 'hoa' || !'cv'.includes(e.key)) swing(M, id === 'ho' && e.key === 'x' ? 'push' : P[(e.n ?? 0) % P.length]); if (e.by === 0) kick += { z: -1.2, x: -0.8, c: 5, v: -2.5, f: -4 }[e.key]; }
@@ -81,13 +84,20 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
     // Phần màn hình không bị nút che mới là khung hình của trận đấu
     const half = Math.tan(((62 + clamp(kick, -11, 9)) * PI) / 360) / free; cam.fov = (Math.atan(half) * 360) / PI; cam.setViewOffset(1000 * cam.aspect, 1000, 500 * cam.aspect * padRight, 500 * (padLow - padTop), 1000 * cam.aspect, 1000); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
+  // Phim dựng cho màn ngang; trang này hay cầm dọc nên thu cho vừa bề ngang phần trống
+  const WIDE = 2;
+  function screen(dt, fx) {
+    film.t += dt; const real = cam.aspect; if (film.t >= film.len + 0.5) return next(); cam.clearViewOffset(); cam.aspect = WIDE; stage.main.scene = cuts.update(Math.min(film.t, film.len), cam, stage.post) ?? scene; stage.post.uBars.value = 0; cam.aspect = real;
+    const free = 1 - padTop - padLow, W = (real * (1 - padRight)) / free, half = (Math.tan((cam.fov * PI) / 360) * Math.max(1, WIDE / W)) / free; cam.fov = (Math.atan(half) * 360) / PI; cam.setViewOffset(1000 * real, 1000, 500 * real * padRight, 500 * (padLow - padTop), 1000 * real, 1000); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cuts.fit(cam);
+    men.forEach((M, i) => U.uFeet.value[i].copy(M.fig.root.position)); fx.sync(m, 0, 0, dt, dt); stage.lens([]); cuts.setPx(stage.px());
+  }
   const both = () => { if (mode === 'both') ver = 'cu'; begin(); };
   return {
     sides, body, get ver() { return ver; }, get skill() { return skill; }, get hero() { return hero; }, get age() { return t; }, get match() { return m; }, onTurn(f) { turn = f; }, onEvent(f) { log = f; },
     who(h) { hero = h; if (!ACT[h][skill]) skill = 'z'; both(); }, pick(k) { pickKey = k; if (k !== 'all') skill = k; both(); }, show(k) { mode = k; ver = k === 'both' ? 'cu' : k; begin(); }, side(k) { role = +k; both(); }, ground(k) { world = k; both(); }, pace(k) { slow = k; },
     drag(dx, dy) { spin += dx; tip = clamp(tip + dy, -0.15, 0.7); }, pad(a, b, c) { padTop = a; padLow = b; padRight = c; }, start: begin,
     step(raw) {
-      const dt = raw * slow, { fx } = sides[ver]; time += dt; U.uTime.value = time; acc = Math.min(acc + dt, 0.12); fx.look(spin); while (acc >= DT) { acc -= DT; tick(fx); if (t > ACT[hero][skill].end) return next(), this.step(0); }
+      const dt = raw * slow, { fx } = sides[ver]; time += dt; U.uTime.value = time; if (film) return screen(dt, fx); acc = Math.min(acc + dt, 0.12); fx.look(spin); while (acc >= DT) { acc -= DT; tick(fx); if (film) return screen(0, fx); if (t > ACT[hero][skill].end) return next(), this.step(0); }
       const back = freeze > 0 ? 0 : 1 - acc / DT, d = freeze > 0 ? 0 : dt; m.f.forEach((f, i) => { pose(men[i], f, i, back, d); U.uFeet.value[i].copy(men[i].fig.root.position); }); puppet(men[role], back, d); follow(dt); fx.sync(m, 0, back * DT, d, dt); stage.lens(fx.lenses);
     },
     render() { const r = men[0].fig.root.position; sides[ver].fx.setPx(stage.px()); tint(r.x, r.z); shade.draw(men.map((M) => M.fig.root)); stage.render(); },

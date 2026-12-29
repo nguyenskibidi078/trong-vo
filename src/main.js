@@ -290,7 +290,7 @@ function handle(e) {
   else if (e.t === 'tip') { sfx('tip'); shake = Math.max(shake, 0.5 * vol); if (e.by === ME) jolt(-3); }
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
-  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id); sound.CUTS[e.id](); }
+  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === ME); (sound.CUTS[tune] ?? sound.CUTS[e.id])(); }
   else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
   else if (e.t === 'done') result();
 }

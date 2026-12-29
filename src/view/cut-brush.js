@@ -22,7 +22,7 @@ const DROP = /* glsl */`
     gl_FragColor=vec4(vR.y<.24?vec3(1.1,.05,.02):vec3(.012,.013,.02),smoothstep(0.,.25,vA)); }`;
 
 // Cây bút dựng theo cỡ 1, đầu ngòi ở gốc toạ độ
-function buildPen() {
+export function buildPen() {
   const uniforms = shared({ uPress: { value: 0 } }), pen = new THREE.Group(), red = mat('red'), gold = mat('gold');
   const hair = [[0.001, 0], [0.012, 0.03], [0.05, 0.16], [0.115, 0.38], [0.155, 0.62], [0.15, 0.82], [0.11, 1.0], [0.085, 1.06]].map(([x, y]) => new THREE.Vector2(x, y));
   pen.add(new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(hair).getPoints(60), 72), new THREE.ShaderMaterial({ uniforms,

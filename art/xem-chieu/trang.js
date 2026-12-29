@@ -4,20 +4,21 @@ import { createCloset } from '../../src/view/closet.js';
 import { FIGURES } from '../../src/view/figures.js';
 import { createStore } from '../../src/view/kho.js';
 import { createTuner } from '../../src/view/tuner.js';
+import { buildCutscenes } from '../../src/view/cutscene.js';
 import { OPT } from '../../src/view/glsl.js';
 import { KITS } from '../../src/sim/data.js';
 import { ACT, createShow } from './dien.js';
 
 const $ = (id) => document.getElementById(id), WHO = { ho: 'Hố Đen', hoa: 'Họa Sư', giong: 'Gióng', 'giong+': 'Gióng cưỡi ngựa', son: 'Sơn Tinh', thuy: 'Thủy Tinh' }, FOE = (id) => (id === 'son' ? 'thuy' : 'son'), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)); OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
-const title = (hero, k) => (k === 'atk' ? 'Đánh thường' : (hero === 'giong+' ? KITS.giong.ride : KITS[hero])[k].name);
+const title = (hero, k) => (k === 'atk' ? 'Đánh thường' : (k === 'phim' ? 'Phim: ' : '') + (hero === 'giong+' ? KITS.giong.ride : KITS[hero])[k === 'phim' ? 'f' : k].name);
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 
 function group(id, list, pick, first) { // một hàng nút chọn một
   const box = $(id); box.replaceChildren(); for (const [k, text] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.id = `${id}-${k}`; b.setAttribute('aria-pressed', k === first); b.onclick = () => { for (const o of box.children) o.setAttribute('aria-pressed', o === b); pick(k); }; box.append(b); }
 }
 async function start() {
-  const stage = buildStage(), closet = createCloset(() => {}), show = createShow(stage, (id, moi) => (moi ? closet.make(id) : FIGURES[id]()), {}, FOE), store = createStore({ fx: show.sides.moi.fx, cuts: { scenes: [], dress() {} }, stage });
+  const stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id, moi) => (moi ? closet.make(id) : FIGURES[id]()), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
   // Đủ đồ của một tướng: người, đối thủ và bộ hiệu ứng
   async function ready(id, tell) { const pair = [id, FOE(id)]; done = 0; want = 8 + (id === 'thuy' ? 7 : 4) + (store.live.has('chung') ? 0 : 5); closet.want(...pair); store.want(id); const from = performance.now(); while (!store.ready || !pair.every(closet.has)) { tell(Math.min(1, done / want)); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle(); }
   let hero = 'ho', wish = hero, skill = 'x', busy = false; await ready('ho', (k) => say(0.7 * k, 'Đang tải'));
@@ -30,7 +31,7 @@ async function start() {
   show.onTurn((ver, k) => { $('ver').textContent = ver === 'cu' ? 'Bản cũ' : 'Bản mới'; $('ver').className = ver; $('name').textContent = title(hero, k); speed(); });
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));
-  const acts = () => { if (!ACT[hero][skill]) skill = 'z'; group('acts', Object.keys(ACT[hero]).map((k) => [k, title(hero, k)]), (k) => { skill = k; show.pick(k); }, skill); show.who(hero); show.pick(skill); zero(); };
+  const acts = () => { const L = Object.keys(ACT[hero]).filter((k) => k !== 'phim' || cuts.has(hero === 'giong' ? 'mount' : hero.replace('+', ''))); if (!L.includes(skill)) skill = 'z'; group('acts', L.map((k) => [k, title(hero, k)]), (k) => { skill = k; show.pick(k); }, skill); show.who(hero); show.pick(skill); zero(); };
   const mark = (k) => { for (const b of $('who').children) b.setAttribute('aria-pressed', b.id === `who-${k}`); };
   group('who', Object.entries(WHO), async (k) => {
     wish = k; if (k === hero && !busy) return; const id = k.replace('+', ''); busy = true;

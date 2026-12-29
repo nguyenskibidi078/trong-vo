@@ -393,7 +393,7 @@ export function buildEffects(scene) {
   // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
   const kits = {}, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR };
   return {
-    art: () => art, kit: (id) => kits[id],
+    art: () => art, kit: (id) => kits[id], KIND,
     // build: dựng trước một bộ mà chưa dùng, install: đưa bộ đã dựng vào sân. Bộ chung phải đi trước
     build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
     install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
