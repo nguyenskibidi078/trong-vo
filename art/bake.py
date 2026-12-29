@@ -34,7 +34,7 @@ for i, p in enumerate(P):
 lap(f'{tris} tam giác')
 
 # ---------- Trải da ----------
-smart = lambda p: p.get('uv', 'smart' if p['n'] in ('head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer') else 'pat') == 'smart'
+smart = lambda p: p.get('uv', 'smart' if p['mat'] == 'stone' or p['n'] in ('tunic', 'abs', 'leg', 'knee', 'peak', 'gem', 'elbow', 'kneeG', 'pauG', 'bracerG', 'buckleG', 'head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer') else 'pat') == 'smart'
 for p, o in zip(P, objs):
     a = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = a; uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers['pat'].data.foreach_get('uv', uv); a.data.foreach_set('uv', uv)
     if smart(p): only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(p.get('cut', 62)), island_margin=0.0); bpy.ops.object.mode_set(mode='OBJECT')
@@ -97,6 +97,11 @@ def weights(p, V):
     elif w[0] == 'chain':  # theo độ cao: qua mỗi mốc thì chuyển dần sang xương sau
         b, y = [q if q in ix else q + 'L' for q in w[1]], w[2]; W[:, ix[b[0]]] = 1
         for i in range(1, len(b)): k = ss(y[i - 1], (y[i - 1] + y[i]) / 2 if i < len(y) else y[-1] - 0.1, V[:, 1]); W *= (1 - k)[:, None]; W[:, ix[b[i]]] += k
+    elif w[0] == 'path':  # theo đường xương: tính quãng đường dọc theo các khúc rồi chuyển dần ở mỗi khớp
+        b, Q = [q if q in ix else q + 'L' for q in w[1]], np.array(w[2]); best = np.full(len(V), 1e9); f = np.zeros(len(V))
+        for i in range(len(Q) - 1): d = Q[i + 1] - Q[i]; t = (V - Q[i]) @ d / (d @ d); tc = np.clip(t, 0, 1); r = np.linalg.norm(V - Q[i] - tc[:, None] * d, axis=1); k = r < best; best[k] = r[k]; f[k] = i + (t[k] if i == 0 else tc[k])
+        W[:, ix[b[0]]] = 1
+        for i in range(1, len(b)): k = ss(i - 1.22, i - 0.72, f); W *= (1 - k)[:, None]; W[:, ix[b[i]]] += k
     elif w[0] == 'chain0': a, b, e, f = w[1:]; k = ss(0.35, 0.95, (V - e) @ (f - e) / ((f - e) @ (f - e))); W[:, ix[a]] = 1 - k; W[:, ix[b]] = k
     elif w[0] == 'foot': k = ss(0.105, 0.150, V[:, 2]); W[:, ix['footL']] = 1 - k; W[:, ix['toeL']] = k
     return W
@@ -121,6 +126,6 @@ def planes(a, bits):  # tách byte cao, byte thấp theo từng cột thì nén 
     a = delta(a.astype(np.int64), bits); return b''.join(((a[:, c] >> s_) & 255).astype(np.uint8).tobytes() for c in range(a.shape[1]) for s_ in range(0, bits, 8))
 raw = planes(uq[:, :3], 16) + planes(uq[:, 3:5], 8) + planes(uq[:, 5:7], 16) + uq[:, 7:11].astype(np.uint8).T.tobytes() + uq[:, 11:15].astype(np.uint8).T.tobytes() + planes(t.reshape(-1, 1), 16)
 rest = {n: [np.round(H['rest'][n][0], 4).tolist(), np.round(H['rest'][n][1], 4).tolist()] for n in H['names']}
-head = json.dumps(dict(v=nv, t=nt_, mv=mv, mt=mtc, lo=np.round(lo, 5).tolist(), hi=np.round(hi, 5).tolist(), bones=names, rest=rest, extra={k: [np.round(a, 4).tolist(), np.round(b, 4).tolist()] for k, (a, b) in H['extra'].items()}, palm={k: np.round(v, 4).tolist() for k, v in H['palm'].items()}), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4)
+head = json.dumps(dict(v=nv, t=nt_, mv=mv, mt=mtc, lo=np.round(lo, 5).tolist(), hi=np.round(hi, 5).tolist(), bones=names, rest=rest, extra={k: [np.round(a, 4).tolist(), np.round(b, 4).tolist()] for k, (a, b) in H['extra'].items()}, palm={k: np.round(v, 4).tolist() for k, v in H['palm'].items()}, **({'chains': H['chains']} if H.get('chains') else {})), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4)
 blob = gzip.compress(struct.pack('<I', len(head)) + head + raw, 9); open(f'{OUT}/{hero}.bin', 'wb').write(blob)
 lap(f'{nv} đỉnh ({mv} đối xứng), {nt_ + mtc} tam giác, lưới {len(blob) / 1024:.0f} KB, tổng {(len(blob) + sum(kb)) / 1024:.0f} KB')

@@ -163,7 +163,7 @@ def orient(m):
 def trim(m, r=0.008, step=0.028, sides=5, lift=0.0, pick=None, flat=1.0, soft=1):
     step, sides, lift = step * 1.7, 4, lift + 0.42 * r
     """Nẹp kim loại chạy theo mép của mảnh m"""
-    m = orient(m); N = m.normals(); out = None
+    m = orient(m).weld(1e-4); N = m.normals(); out = None
     for l in m.loops():
         if pick is not None and not pick(m.V[l].mean(0), m.V[l]): continue
         P = relax(resample(m.V[l], step, closed=True), soft, True); d = ((P[:, None] - m.V[l][None]) ** 2).sum(-1).argmin(1); U = N[l[d]]; t = sweep(P + U * lift, ngon(sides, r * 1.15, r * flat * 1.15, 0.0), up=U, closed=True); out = t if out is None else out + t
