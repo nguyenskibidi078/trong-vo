@@ -3,3 +3,4 @@ _site/
 .claude/
 docs/
 nhap-3d/
+__pycache__/

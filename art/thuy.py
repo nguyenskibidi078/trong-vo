@@ -135,7 +135,7 @@ def make():
     def bl(sd):
         def f(u, v): i = np.minimum((v * 18).astype(int), 17); q = (v * 18 - i)[:, None]; a = SP[i] * (1 - q) + SP[i + 1] * q; b = ES[i] * (1 - q) + ES[i + 1] * q; r = np.interp(u, [0, .10, .34, .78, 1], [0.55, 1.0, 0.72, 0.62, 0.0]) * 0.0165 * (1 - 0.75 * v ** 3); p = a + (b - a) * u[:, None]; p[:, 2] = sd * r; return p
         g = grid(5, 18, f, scale=(1, 1)); return g
-    aw('blade', bl(1), 'blade', 1.0); aw('bladeB', bl(-1).flip(), 'blade', 1.0)
+    aw('blade', bl(1).flip().sure(), 'blade', 1.0); aw('bladeB', bl(-1).flip(), 'blade', 1.0)
     aw('spineW', sweep(SP + A(-0.004, 0, 0), [(-1, 0), (0, 1.1), (1, 0), (0, -0.7)], size=lambda t: (0.0165 * (1 - 0.8 * t), 0.012 * (1 - 0.7 * t)), up=(-1, 0, 0)), 'gold', 0.7)
     for k, (v0, L) in enumerate([(4, 0.115), (7, 0.095), (10, 0.075)]):  # ba móc sóng trên sống đao
         a = SP[v0]; aw(f'hook{k}', sweep(spline([a + A(0.012, 0.03, 0), a + A(-0.035 * L / 0.1, 0.030, 0), a + A(-0.080 * L / 0.1, -0.010, 0), a + A(-0.088 * L / 0.1, -0.060 * L / 0.1, 0)], 6), [(-1, 0), (0, 1), (1, 0), (0, -1)], size=lambda t: (0.010 * (1 - t) + 0.001, 0.021 * (1 - t) + 0.001), up=(-0.4, 1, 0)), 'gold', 0.7)
