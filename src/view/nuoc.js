@@ -2,6 +2,7 @@
 // Tệp nước tải sau khi vào game; chưa tải xong thì effects.js vẫn vẽ bằng hiệu ứng cũ
 import * as THREE from 'three';
 import { NOISE, OPT, U } from './glsl.js';
+import { inflate, texture } from './flesh.js';
 import { LIT, lit } from './light.js';
 import { CUT_GEO } from './slash.js';
 import { KITS, RULES, TICK } from '../sim/data.js';
@@ -22,6 +23,12 @@ export function unpackWater(raw) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(I), 1)); geo[k] = g;
   }
   return { geo, tung: H.tung };
+}
+
+// get(tên tệp) trả về ArrayBuffer, để trang chơi và trang xem thử tải theo cách riêng
+export async function loadWater(get) {
+  const pic = async (k) => { const t = texture(await createImageBitmap(new Blob([await get(`nuoc-${k}.webp`)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k === 'khoi'); if (k === 'vai' || k === 'voi' || k === 'bot') t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const [bin, ...tex] = await Promise.all([get('nuoc.bin'), ...FILES.map(pic)]); return { ...unpackWater(await inflate(bin)), tex: Object.fromEntries(FILES.map((k, i) => [k, tex[i]])) };
 }
 
 // ---------- Tô nước ----------
@@ -88,7 +95,7 @@ void main(){ float u=vT.x,v=vT.y,head=mix(uQ*1.15,2.,uFly),age=head-u; if(age<0.
   vec2 q=vec2(u*uRep-flow+uSeed,1.-v),dx=dFdx(q),dy=dFdy(q); vec4 A=textureGrad(tV,q,dx,dy); vec3 m=texture2D(tB,vec2(u*uRep*1.7-flow*1.6,v*.55)+uSeed).rgb;
   float eat=(1.-uFade)*1.2,a=A.a*smoothstep(eat-.20,eat+.12,.28+.62*v+.45*(m.g-.45))*smoothstep(1.2,.75,eat); if(a<.02) discard;
   vec3 V=normalize(cameraPosition-vW),n=normalize(cross(dFdx(vW),dFdy(vW))); if(dot(n,V)<0.) n=-n; vec2 b=A.xy*2.-1.; b.x=-b.x; vec3 px=dFdx(vW),py=dFdy(vW),a1=cross(n,px),e1=cross(py,n),T=e1*dFdx(vT.x)+a1*dFdy(vT.x),Bn=e1*dFdx(vT.y)+a1*dFdy(vT.y); vec3 N=normalize(n*.9+(T*b.x/max(length(T),1e-5)+Bn*b.y/max(length(Bn),1e-5))*.95);
-  float foam=smoothstep(.55,1.,A.b+.25*(m.r-.35)*(1.-v))*.92; vec3 c=water(N,V,.18+.70*v*v,foam)*1.05+(uFoe>.5?vec3(.03,.03,.10):vec3(.0,.05,.075))*(1.-foam); vec3 hot=uFoe>.5?vec3(2.2,.42,1.05):vec3(.10,1.25,1.45); float rim=exp(-abs(v-.90)*16.)*(1.-uWall*.7); c+=hot*rim*.30; a*=vF; gl_FragColor=vec4(c*a,a); }`;
+  float foam=smoothstep(.55,1.,A.b+.25*(m.r-.35)*(1.-v))*.92; vec3 c=water(N,V,.18+.70*v*v,foam)*1.05+(uFoe>.5?vec3(.03,.03,.10):vec3(.0,.05,.075))*(1.-foam); vec3 hot=uFoe>.5?vec3(2.2,.42,1.05):vec3(.10,1.25,1.45); float rim=exp(-abs(v-.90)*16.)*(1.-uWall*.7); float top=max(max(c.r,c.g),c.b); c*=(1.-exp(-top*1.5))*.86/max(top,.01); c=mix(c,c*c*1.15,.55*(1.-foam)); c+=hot*rim*.22; a*=vF; gl_FragColor=vec4(c*a,a); }`;
 
 // ----- Nước trên mặt sân -----
 const QUAD = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), LANE = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, 0.5);
