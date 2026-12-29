@@ -17,8 +17,8 @@ export function unpackWater(raw) {
   const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), geo = {};
   for (const [k, { v, t, lo, hi, at: from }] of Object.entries(H.khoi)) {
     let at = 4 + n + from; const plane = (count, bytes) => { const out = new Int32Array(count); for (let b = 0; b < bytes; b++) for (let i = 0; i < count; i++) out[i] |= raw[at++] << (8 * b); const m = (1 << (8 * bytes)) - 1; let s = 0; for (let i = 0; i < count; i++) out[i] = s = (s + out[i]) & m; return out; };
-    const P = [0, 1, 2].map(() => plane(v, 2)), O = [0, 1].map(() => plane(v, 1)), T = [0, 1].map(() => plane(v, 2)), I = plane(t * 3, 2), pos = new Float32Array(v * 3), uv = new Uint16Array(v * 2), g = new THREE.BufferGeometry(); void O;
-    for (let i = 0; i < v; i++) { for (let c = 0; c < 3; c++) pos[i * 3 + c] = lo[c] + (P[c][i] / 65535) * (hi[c] - lo[c]); uv[i * 2] = T[0][i]; uv[i * 2 + 1] = T[1][i]; }
+    const P = [0, 1, 2].map(() => plane(v, 2)), T = [0, 1].map(() => plane(v, 2)), I = plane(t * 3, 2), pos = new Float32Array(v * 3), uv = new Uint16Array(v * 2), g = new THREE.BufferGeometry();
+    for (let i = 0; i < v; i++) { for (let c = 0; c < 3; c++) pos[i * 3 + c] = lo[c] + (P[c][i] / 4095) * (hi[c] - lo[c]); uv[i * 2] = Math.round(T[0][i] * 65535 / 4095); uv[i * 2 + 1] = Math.round(T[1][i] * 65535 / 4095); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(I), 1)); geo[k] = g;
   }
   return { geo, tung: H.tung };
