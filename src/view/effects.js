@@ -135,7 +135,7 @@ const once = (make) => { let o; return () => (o ??= make()).clone(); };
 const aHole = once(holeMesh);
 
 // ---------- Hạt: vị trí tính trên card đồ hoạ, chỉ gửi dữ liệu lúc sinh ra ----------
-const GOLD = 0, WATER = 1, INK = 2, EMBER = 3, STAR = 4, SMOKE = 5, FOAM = 6, SHARD = 7, SPARK = 8, FLICK = 9, SPRAY = 10, MOSS = 11, GUST = 12;
+const GOLD = 0, WATER = 1, INK = 2, EMBER = 3, STAR = 4, SMOKE = 5, FOAM = 6, SHARD = 7, SPARK = 8, FLICK = 9, SPRAY = 10, MOSS = 11, GUST = 12, DROP = 13, MIST = 14;
 function buildParticles(N = 7000) {
   const g = new THREE.BufferGeometry(), at = (n) => { const a = new THREE.BufferAttribute(new Float32Array(N * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); const P = at('aP'), W = at('aV'), K = at('aK'); for (let i = 0; i < N; i++) P.array[i * 4 + 3] = -99;
@@ -145,7 +145,7 @@ function buildParticles(N = 7000) {
       uniform float uTime,uPx,uBorn; attribute vec4 aP,aV,aK; varying vec4 vR; varying float vL,vK,vA;
       void main(){ float t=uTime-aP.w,l=t/aV.w; vA=0.; if(t<0.||l>=1.||aP.w<=uBorn){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
         vec3 p=aP.xyz+aV.xyz*(1.-exp(-1.7*t))/1.7; p.y-=.5*aK.z*t*t; if(aP.y>=0.) p.y=max(p.y,.03); float s=aK.w; if(aK.x<.5||(aK.x>4.5&&aK.x<6.5)) p.xz+=vec2(sin(t*3.+s*40.),cos(t*2.6+s*70.))*.18*t;
-        vR=vec4(s,fract(s*7.13),fract(s*23.7),fract(s*51.3)); vL=l; vK=aK.x; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; float gs=aK.x>4.5&&aK.x<6.5?1.+2.2*l:aK.x>7.5?1.-.55*l:1.; if(aK.x>7.5){ vec3 v=aV.xyz*exp(-1.7*t); v.y-=aK.z*t; vec4 e=projectionMatrix*viewMatrix*vec4(p+v*.02,1.); vec2 q=e.xy/e.w-gl_Position.xy/gl_Position.w; q.x*=projectionMatrix[1][1]/projectionMatrix[0][0]; vA=atan(q.y,q.x); } gl_PointSize=min(aK.y*gs*uPx/-mv.z,aK.x>7.5?260.:140.); if(aK.x>6.5&&aK.x<7.5&&mv.z>-3.) gl_PointSize=0.; }`,
+        vR=vec4(s,fract(s*7.13),fract(s*23.7),fract(s*51.3)); vL=l; vK=aK.x; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; float gs=(aK.x>4.5&&aK.x<6.5)||aK.x>13.5?1.+2.2*l:aK.x>7.5?1.-.55*l:1.; if(aK.x>7.5){ vec3 v=aV.xyz*exp(-1.7*t); v.y-=aK.z*t; vec4 e=projectionMatrix*viewMatrix*vec4(p+v*.02,1.); vec2 q=e.xy/e.w-gl_Position.xy/gl_Position.w; q.x*=projectionMatrix[1][1]/projectionMatrix[0][0]; vA=atan(q.y,q.x); } gl_PointSize=min(aK.y*gs*uPx/-mv.z,aK.x>13.5?170.:aK.x>12.5?34.:aK.x>7.5?260.:140.); if(aK.x>6.5&&aK.x<7.5&&mv.z>-3.) gl_PointSize=0.; }`,
     fragmentShader: NOISE + /* glsl */`
       uniform float uTime; varying vec4 vR; varying float vL,vK,vA;
       void main(){ vec2 p=gl_PointCoord-.5; float r=length(p)*2.; vec3 c; float a; float out1=smoothstep(1.,.6,vL);
@@ -155,6 +155,8 @@ function buildParticles(N = 7000) {
         else if(vK<3.5){ a=smoothstep(1.,.0,r); c=mix(vec3(.9,.16,.03),vec3(3.0,1.7,.7),a*(1.-vL))*a*a*(1.-vL); a=0.; }
         else if(vK<4.5){ float s=exp(-r*7.)*1.4+exp(-abs(p.x)*38.)*exp(-abs(p.y)*7.)+exp(-abs(p.y)*38.)*exp(-abs(p.x)*7.); c=mix(vec3(1.7,1.0,.6),vec3(.8,1.0,1.7),vR.y)*s*out1*smoothstep(1.,.8,r)*smoothstep(0.,.1,vL); a=0.; }
         else if(vK<5.5){ float n=vn(p*5.+vR.x*20.+vL*2.); a=smoothstep(1.,.2,r+n*.5)*.55*(1.-vL)*smoothstep(0.,.08,vL); c=vec3(.016,.018,.025)*a; }
+        else if(vK>13.5){ float n=vn(p*4.+vR.x*20.+vL); a=smoothstep(1.,.05,r+n*.45); a=a*a*.26*(1.-vL)*smoothstep(0.,.12,vL); c=vec3(.50,.78,.86)*a; a*=.6; }
+        else if(vK>12.5){ float cs=cos(vA),sn=sin(vA); p.y=-p.y; p=mat2(cs,-sn,sn,cs)*p; float w=.15*smoothstep(-.48,.20,p.x)*sqrt(max(0.,1.-pow(max(p.x-.12,0.)/.34,2.))),d=abs(p.y)/max(w,.0005); if(d>1.) discard; a=smoothstep(1.,.75,d)*out1; float h=smoothstep(.9,.2,length(vec2(d,(p.x-.18)*5.))); c=mix(vec3(.015,.24,.32),vec3(.55,1.05,1.05),smoothstep(.35,.95,d)*.55+h*.9)*a; a*=.85; }
         else if(vK>7.5){ float cs=cos(vA),sn=sin(vA); p.y=-p.y; p=mat2(cs,-sn,sn,cs)*p; float w=.030*smoothstep(-.5,.32,p.x)*smoothstep(.5,.40,p.x),d=abs(p.y)/max(w,.0005); // tia dài nằm dọc hướng bay
           if(vK>8.5&&vK<9.5){ a=smoothstep(1.,.6,d)*out1; c=vec3(.010,.011,.017)*a; } else { vec3 h=vK<8.5?mix(vec3(1.7,.48,.08),vec3(2.0,1.15,.42),vR.y):vK<10.5?mix(vec3(.08,1.05,.95),vec3(.9,1.7,1.5),vR.y):vK<11.5?mix(vec3(.42,.85,.10),vec3(1.7,1.6,.55),vR.y):mix(vec3(.28,.62,1.4),vec3(1.1,1.6,2.1),vR.y); a=smoothstep(1.2,.3,d)*out1; c=h*a*(1.-.5*vL); a*=.8; } }
         else if(vK>6.5){ float an=vR.x*6.28+uTime*(vR.y-.5)*24.; p=mat2(cos(an),-sin(an),sin(an),cos(an))*p; float d=0.,lit=0.; for(int i=0;i<5;i++){ float h=h21(vec2(float(i)+.5,vR.z*97.)),q=float(i)*1.2566+h*.8,k=dot(p,vec2(cos(q),sin(q)))/(.20+.22*h); if(k>d){ d=k; lit=h; } } if(d>1.) discard; lit=.25+.9*lit; // đa giác lồi năm cạnh, mỗi mặt một độ sáng
@@ -375,7 +377,10 @@ export function buildEffects(scene) {
     L.seen = true; L.g.position.set(pos.x, pos.y + (L.lift ?? 0), pos.z); return L;
   }
 
+  // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
+  const kits = {}, KIND = { GOLD, WATER, FOAM, SHARD, SPRAY, DROP, MIST, SMOKE, EMBER, STAR };
   return {
+    install(id, make) { const k = make({ scene, temp, set, emit, ring, flash, lay, shards, streak, crack, KIND, view: () => view, lag: () => lag }); kits[id] = k; Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); return k; },
     emit, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz
     sync(m, me, back, dt, real = dt) {
@@ -403,7 +408,7 @@ export function buildEffects(scene) {
     on(e, m, me) {
       const f = e.by != null ? m.f[e.by] : null, now = () => m.f[e.by], // chơi online, mỗi lần tua lại là m.f được thay mới, nên hình bám nhân vật phải hỏi lại chứ không giữ f
         id = f && tone(f, e), foe = e.by !== me, matter = MATTER[id], p = [e.x, (e.y ?? 0) + 1, e.z];
-      now.m = () => m;
+      now.m = () => m; if (kits[id]?.on(e, m, foe, now, lean)) return;
       if (e.t === 'cast') { if (RIDES[id]?.includes(e.key)) mount(now, foe, id, e.key, e.by); }
       else if (e.t === 'slash') { // đánh thường: phải, trái, xoay người, bổ dọc
         const yaw = f.yaw + PI, dx = S(yaw), dz = Math.cos(yaw), R = RULES.atk.range + 0.25;
