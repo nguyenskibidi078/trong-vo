@@ -2,7 +2,6 @@
 // Tệp nước tải sau khi vào game; chưa tải xong thì effects.js vẫn vẽ bằng hiệu ứng cũ
 import * as THREE from 'three';
 import { NOISE, OPT, U } from './glsl.js';
-import { inflate, texture } from './flesh.js';
 import { LIT, lit } from './light.js';
 import { CUT_GEO } from './slash.js';
 import { KITS, RULES, TICK } from '../sim/data.js';
@@ -23,12 +22,6 @@ export function unpackWater(raw) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(I), 1)); geo[k] = g;
   }
   return { geo, tung: H.tung };
-}
-
-// get(tên tệp) trả về ArrayBuffer, để trang chơi và trang xem thử tải theo cách riêng
-export async function loadWater(get) {
-  const pic = async (k) => { const t = texture(await createImageBitmap(new Blob([await get(`nuoc-${k}.webp`)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k === 'khoi'); if (k === 'vai' || k === 'voi' || k === 'bot') t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const [bin, ...tex] = await Promise.all([get('nuoc.bin'), ...FILES.map(pic)]); return { ...unpackWater(await inflate(bin)), tex: Object.fromEntries(FILES.map((k, i) => [k, tex[i]])) };
 }
 
 // ---------- Tô nước ----------

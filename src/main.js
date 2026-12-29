@@ -7,6 +7,7 @@ import { OPT, U } from './view/glsl.js';
 import { buildStage } from './view/stage.js';
 import { FIGURES } from './view/figures.js';
 import { createCloset } from './view/closet.js';
+import { createStore } from './view/kho.js';
 import { HEFT } from './view/heroes.js';
 import { createShade } from './view/light.js';
 import { createLife } from './view/motion.js';
@@ -81,7 +82,7 @@ $('menu').onsubmit = (e) => { e.preventDefault(); if (slot) return take(); if (!
 
 // ---------- Nhân vật trên sân ----------
 const cast = [{}, {}], fit = new Set(); let men = [null, null]; // fit: tướng có đồ mới vừa về, chờ tới lúc rảnh thì thay
-const closet = createCloset((id) => { fit.add(id); if (state === 'menu') change(); }), life = (id, fig) => (fig.live ? createLife(HEFT[id]) : null);
+const store = createStore({ fx, cuts, stage }), closet = createCloset((id) => { fit.add(id); if (state === 'menu') change(); }), life = (id, fig) => (fig.live ? createLife(HEFT[id]) : null);
 const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, gulp: 0, flow: createFlow() });
 function dress(a, b) { [a, b].forEach((id, i) => { if (men[i]) { men[i].fig.root.visible = false; men[i].fig.ghost?.(0); if (men[i].twin) men[i].twin.fig.root.visible = false; } const fig = (cast[i][id] ??= closet.make(id)); if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); men[i] = { fig, life: life(id, fig), ...fresh() }; if (id === 'hoa' && m) { const twin = (cast[i].twin ??= closet.make('hoa')); if (!twin.root.parent) scene.add(twin.root); twin.root.visible = false; men[i].twin = { fig: twin, life: life('hoa', twin), ...fresh() }; } }); } // twin: hình nhân của Họa Sư, cùng một mô hình với người thật
 // Đồ mới về: dựng sẵn và dịch shader ở phía sau rồi mới thay, để màn hình không khựng. Chỉ thay lúc ở màn chính, đang đánh thì giữ nguyên người đang đánh
@@ -155,11 +156,11 @@ function begin() {
   ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else { net = null; m = createMatch(...ids); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
-  dress(...ids); fx.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = false; blend = 1; aimAtFoe();
+  store.want(...ids); store.settle(); dress(...ids); fx.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = false; blend = 1; aimAtFoe();
   setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); hud.show(true); state = 'play'; hud.say('Hiệp 1', 1.2); grab(); if (net && !TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 function aimAtFoe() { const [a, b] = m.f; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
-function showcase() { dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); }
+function showcase() { store.want(slot ? cur : pick.me, pick.foe); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); }
 function toMenu() { sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
@@ -366,7 +367,7 @@ function frame(ms) {
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
   if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room.drop(); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   if (m) { const t = [fps.text, net && room && `Trễ mạng ${Math.round(room.ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
-  const now = (U.uTime.value += dt * pace);
+  const now = (U.uTime.value += dt * pace); if (state === 'menu' || (!inCut && (m?.phase === 'ready' || m?.phase === 'over'))) store.settle();
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
     if (state !== 'play') acc = 0; const back = freeze > 0 ? 0 : 1 - acc / DT;
@@ -398,7 +399,7 @@ setTimeout(async () => {
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
 window.__game = {
-  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, fx, keys, tapped, stage, pad,
+  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, fx, keys, tapped, stage, pad, store,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level }); names(); choose(null); begin(); }, choose,
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },
   run(s, hz = 60) { stage.renderer.setAnimationLoop(null); for (let i = 0; i < s * hz; i++) frame(last + 1000 / hz); last = performance.now(); return m && { phase: m.phase, t: m.tick, hp: m.f.map((f) => Math.round(f.hp)), at: m.f.map((f) => [f.x, f.y, f.z].map((v) => +v.toFixed(1))) }; },

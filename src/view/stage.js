@@ -112,6 +112,7 @@ export function buildStage() {
     },
     get scale() { return scale; },
     // Biên dịch đúng cho khung vẽ có hậu kỳ. Không đặt đích thì three biên dịch bản vẽ thẳng ra màn hình, game không dùng tới, và lần vẽ đầu phải biên dịch lại
+    pack: (list) => { const g = new THREE.Group(); g.add(...list); return g; },
     compile(s) { renderer.setRenderTarget(composer.renderTarget1); const p = renderer.compileAsync(s, cam); renderer.setRenderTarget(null); return p; },
     // Hai bản hậu kỳ vẽ thẳng ra màn hình nên phải dịch đúng cho màn hình
     compilePost() { const g = new THREE.Group(), q = new THREE.PlaneGeometry(2, 2); g.add(new THREE.Mesh(q, lean), new THREE.Mesh(q, full)); return renderer.compileAsync(g, cam); },

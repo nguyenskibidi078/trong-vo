@@ -224,5 +224,5 @@ export function createChung(A, T) {
     else T.raw(big ? 26 : mid ? 13 : 6, K.SPARK, { at, box: 0.1, v: [ux * 6, 2, uz * 6], speed: [2, 8 * w], life: [0.15, 0.4], size: [0.3, 0.9], g: 12 });
     return true;
   };
-  return { A, ROW, stoneGeo: (() => { const t = A.geo.tang0.clone(); t.computeBoundingSphere(); const k = 1 / t.boundingSphere.radius, c = t.boundingSphere.center; return t.translate(-c.x, -c.y, -c.z).scale(k, k, k); })(), swap, flash, hit, puff, blast, rubble, slabs, scar, rip, cut, dai, loe, thu, nui, nen, land, stone, DIRT, count, tick() { may.tick(); tang.tick(); }, clear() { may.clear(); tang.clear(); }, warm: () => [may.m, tang.m] };
+  return { A, ROW, stoneGeo: (() => { const t = A.geo.tang0.clone(); t.computeBoundingSphere(); const k = 1 / t.boundingSphere.radius, c = t.boundingSphere.center; return t.translate(-c.x, -c.y, -c.z).scale(k, k, k); })(), swap, flash, hit, puff, blast, rubble, slabs, scar, rip, cut, dai, loe, thu, nui, nen, land, stone, DIRT, count, tick() { may.tick(); tang.tick(); }, clear() { may.clear(); tang.clear(); }, warm: () => [...[may.m, tang.m].map((m) => new THREE.Mesh(m.geometry, m.material)), nen(0, 1, 1, [1, 1, 1], false), dai('arc', 'son', false), mesh(FACE, LOE_V, LOE_F, { ...PRE, depthTest: true }, { uHot: { value: V() }, uFlat: { value: 0 } }, 7)] };
 }
