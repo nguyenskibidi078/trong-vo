@@ -33,7 +33,7 @@ export function createDat(P, T) {
   };
   return {
     zone, models: { steed: (o) => thu(P, 'steed', o), cock: (o) => thu(P, 'cock', o), tusker: (o) => thu(P, 'tusker', o), sprout },
-    warm: () => [nui(P.geo.nui0, false), thu(P, 'steed')],
+    geo: P.geo, warm: () => [nui(P.geo.nui0, false), thu(P, 'steed')],
     on(e, m, foe, now, lean) {
       const f = m.f[e.by], yaw = f.yaw + PI, dx = S(yaw), dz = C(yaw), dust = (n, at, v, o = {}) => puff(n, DUST, { at, v, foe, ...o });
       if (e.t === 'slash') { const s = e.n === 3 ? 0 : e.n === 1 ? 1 : -1; dust(3, [e.x + dx * 2, e.y + 0.8, e.z + dz * 2], [dx * 4 - dz * 5 * s, 0.6, dz * 4 + dx * 5 * s], { size: [0.4, 0.8], life: [0.35, 0.65] }); if (e.n === 3 && e.y < 0.4) blast({ x: e.x + dx * 2.4, y: 0, z: e.z + dz * 2.4 }, 1.5, DUST, { foe, ringN: 6 }); return false; }

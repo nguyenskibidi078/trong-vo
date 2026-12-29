@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
 import { beast } from './beasts.js';
-import { mat } from './figures.js';
+import { LIT, lit } from './light.js';
 import { pose } from './moves.js';
 import { FLAKE, FLOOD, V, buildBurst, lin, ss } from './cutkit.js';
 import { buildBrush } from './cut-brush.js';
@@ -77,7 +77,7 @@ function buildWave() {
     fragmentShader: FLAKE }));
   spray.frustumCulled = false;
   const grp = new THREE.Group(); grp.add(wave, spray); grp.visible = false;
-  return { grp, uniforms };
+  return { grp, uniforms, wave };
 }
 
 // ---------- Dưới nước ----------
@@ -125,7 +125,11 @@ function buildDeep() {
 
   // Hàm thuồng luồng nhìn từ trong họng ra
   const mouth = new THREE.Group(); mouth.visible = false; deep.add(mouth);
-  const red = mat('red'), gold = mat('gold'), black = mat('black');
+  // Răng ngà ướt, vòm miệng thịt đỏ có nếp
+  const wet = (k) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: lit({ uK: { value: k } }), vertexShader: 'varying vec3 vN,vW,vP; void main(){ vP=position; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `precision highp float; uniform float uTime,uK; ${NOISE}${LIT} varying vec3 vN,vW,vP; void main(){ vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; float n=fbm3(vP.xy*3.+vP.z*2.),g=vn(vP.xz*vec2(3.,9.)); N=normalize(N+(vec3(n,g,vn(vP.zy*7.))-.5)*(uK>.5?.25:.8)); vec3 b=uK>.5?mix(vec3(.42,.27,.10),vec3(.86,.80,.62),smoothstep(-.2,1.6,vP.y)*(.7+.5*n)):mix(vec3(.16,.010,.012),vec3(.50,.055,.045),n); float back=max(dot(-V,N),0.),fr=pow(1.-clamp(dot(N,V),0.,1.),2.5);
+      vec3 c=b*(.16+.55*max(dot(N,normalize(vec3(0.,.4,1.))),0.))+vec3(.10,.85,.80)*fr*(uK>.5?.55:.28)+vec3(.8,1.3,1.3)*pow(max(dot(reflect(-V,N),normalize(vec3(.1,.5,1.))),0.),24.)*(uK>.5?.5:.30); gl_FragColor=vec4(c,1.); }` });
+  const red = wet(0), gold = wet(1), black = red;
   const jaw = (up) => {
     const piv = new THREE.Group(); piv.position.set(0, up * 0.6, -12); mouth.add(piv);
     const inn = new THREE.Group(); inn.position.set(0, -up * 0.6, 12); piv.add(inn);
@@ -183,10 +187,10 @@ function buildSchool(deep) {
         vec3 ey=normalize(cameraPosition-vec3(.2,sink(uAge)+.7,0.)), la=o-ey*dot(o,ey); o+=normalize(la+.001)*max(0.,2.3-length(la))*smoothstep(0.,1.2,dot(o,ey))*uIn; // dạt ra để người xem luôn thấy nạn nhân ở giữa đàn
         vec3 p=position; float sz=.55+.5*aS.w; p.x+=sin(p.z*6.-uTime*(20.+uFlee*20.)+aS.x*40.)*.09*smoothstep(.35,-.6,p.z); vP=p; vK=aS.y; vN=X*normal.x+Y*normal.y+T*normal.z;
         vec4 w=modelMatrix*vec4(o+vec3(.2,sink(uAge)+.7,0.)+(X*p.x+Y*p.y+T*p.z)*sz,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: NOISE + /* glsl */`
       uniform float uDim; uniform vec3 uL; varying vec3 vN,vP,vW; varying float vK;
       void main(){ float d=distance(vW,cameraPosition); if(d<1.1) discard; vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; float top=smoothstep(-.03,.05,vP.y), fr=pow(1.-abs(dot(N,V)),2.5), sp=pow(max(dot(reflect(-V,N),normalize(vec3(.2,1.,.3))),0.),12.);
-        vec3 back=vK>.8?vec3(.75,.05,.02):vec3(.01,.20,.20), c=mix(vec3(.80,.74,.58),back,top)*(.35+.65*max(N.y,0.)); c+=vec3(1.45,.84,.26)*(smoothstep(.02,.005,abs(vP.y-.01))*.8+smoothstep(.55,.9,abs(fract(vP.z*9.)-.5)*2.)*top*.35+step(vP.z,-.4)*.5); c+=vec3(.9,1.3,1.1)*sp*1.2+vec3(.05,.7,.62)*fr;
+        vec3 back=vK>.8?vec3(.30,.10,.06):vec3(.012,.10,.13); float sc=vn(vec2(vP.z*34.,vP.y*34.)),eye=smoothstep(.030,.018,length(vP.zy-vec2(.36,.02))); vec3 c=mix(vec3(.50,.62,.62)*(.75+.5*sc),back,top)*(.25+.75*max(N.y,0.)); c+=vec3(.55,.80,.80)*smoothstep(.035,.0,abs(vP.y-.012))*(1.-top*.5)*.5*(.4+sc); c+=vec3(.9,1.3,1.25)*sp*(.8+sc)+vec3(.04,.42,.44)*fr; c=mix(c,vec3(.004),eye);
         c=mix(vec3(.004,.07,.075),c,exp(-max(d-5.,0.)*.09)); gl_FragColor=vec4(c*(1.-.72*uDim),1.); }` }));
   fish.frustumCulled = false; deep.add(fish);
   return { uniforms, roof, plume, fish };
@@ -207,6 +211,7 @@ function buildFlood(scene) {
 
   return {
     deep: D.deep,
+    dress(art, k) { [...pod.map((o, i) => [o, POD[i][0]]), ...ring.map((o) => [o, 'shark'])].forEach(([o, kind]) => { const n = k.beast(kind); o.geometry = n.geometry; o.material = n.material; }); wave.wave.material = k.surf(wave.wave.material); },
     setPx(px) { wave.uniforms.uPx.value = burst.uniforms.uPx.value = D.uniforms.uPx.value = S.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(enemy.root.position).setY(0); hero0.copy(hero.root.position); bias0.copy(U.uBias.value);
@@ -284,6 +289,8 @@ function buildFlood(scene) {
 export function buildCutscenes({ scene, snap }) {
   const all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene) }; let now = all.thuy;
   return {
+    // Bộ hiệu ứng dựng sẵn tải xong thì đoạn phim thay cả thú, sóng, núi, ngựa sắt theo
+    dress(fx, id) { const art = fx.art(), k = fx.kit(id); if (!art || !k) return; all[id]?.dress?.(art, k); if (id === 'giong') all.mount.dress?.(art, k); },
     scenes: [all.thuy.deep], setPx: (px) => { for (const k in all) all[k].setPx(px); },
     start(hero, enemy, id = hero.name) { now = all[id]; now.start(hero, enemy); },
     update: (t, cam, post) => now.update(t, cam, post), end: () => now.end(), after: (age) => now.after(age),

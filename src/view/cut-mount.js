@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fabled } from './legend.js';
 import { pose } from './moves.js';
 import { V, buildBurst, lin, ss } from './cutkit.js';
@@ -9,7 +10,7 @@ export const RISE = { strike: 0.34, ring: 0.5, lift: 0.86, hang: 2, drop: 2.74, 
 const HIGH = 34, SEE = [[-19, -6, 9, 33], [-30, 20, 14, 44], [-44, -30, 17, 52], [16, 26, 12, 30], [30, -22, 13, 40], [44, 12, 18, 55], [4, -38, 14, 36], [-8, 46, 16, 48], [62, -48, 22, 66], [-70, 6, 24, 72], [22, 64, 20, 58], [-52, 58, 22, 62], [70, 40, 24, 60], [-24, -66, 22, 64]]; // [dọc, ngang, bán kính, cao]
 
 const GRIT = NOISE + /* glsl */`
-  varying vec4 vR; varying float vA; void main(){ vec2 p=gl_PointCoord-.5; float r=max(abs(p.x)+.4*abs(p.y),abs(p.y))*2.; if(r>.8) discard; vec3 c=vR.y<.55?mix(vec3(.10,.10,.095),vec3(.46,.44,.38),vR.w):vR.y<.82?vec3(.07,.20,.04):vec3(1.2,1.5,.45); gl_FragColor=vec4(c,smoothstep(0.,.25,vA)); }`;
+  varying vec4 vR; varying float vA; void main(){ vec2 p=gl_PointCoord-.5; float r=max(abs(p.x)+.4*abs(p.y),abs(p.y))*2.; if(r>.8) discard; vec3 c=vR.y<.55?mix(vec3(.10,.10,.095),vec3(.46,.44,.38),vR.w):vR.y<.90?mix(vec3(.30,.26,.20),vec3(.62,.57,.47),vR.w):vec3(.10,.15,.05); gl_FragColor=vec4(c,smoothstep(0.,.25,vA)); }`;
 
 export function buildRise(scene) {
   const F = RISE, u = shared({ uAge: { value: 0 } }), burst = buildBurst(GRIT), rock = (kind = 'rock') => { const o = fabled(kind); o.visible = false; scene.add(o); return o; };
@@ -21,7 +22,7 @@ export function buildRise(scene) {
       uniform float uAge; attribute vec4 aR; varying vec3 vW,vO; varying float vS;
       void main(){ float a=aR.x*6.2832,s=.10+.62*aR.y*aR.y*aR.y,vy=6.+15.*aR.z,T=min(uAge,(vy+sqrt(vy*vy+60.))/22.),k=T; vec3 c=vec3(cos(a),0.,sin(a))*(1.6+(3.+13.*aR.w)*k); c.y=max(s*.5,1.5+vy*k-11.*k*k); vec3 q=position*vec3(1.,.55+.4*aR.z,.75)*s*smoothstep(1.7,1.1,uAge+.4*aR.x),ax=normalize(aR.xyz-.45); float n=k*(4.+9.*aR.w); q=q*cos(n)+cross(ax,q)*sin(n)+ax*dot(ax,q)*(1.-cos(n)); vO=position; vS=aR.w; vec4 w=modelMatrix*vec4(c+q,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: NOISE + /* glsl */`
-      uniform vec3 uL; varying vec3 vW,vO; varying float vS; void main(){ vec3 N=normalize(cross(dFdx(vW),dFdy(vW))),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float nl=max(dot(N,uL),0.),n=fbm3(vO.xy*2.4+vO.z*1.7+vS*9.); vec3 v=voro(vO.xy*1.7+vO.z); vec3 c=mix(vec3(.12,.12,.115),vec3(.60,.57,.49),n)*(.25+1.1*nl); c=mix(c,vec3(.10,.22,.05)*(.4+nl),smoothstep(.35,.7,N.y)*.8); c+=vec3(1.3,1.7,.45)*smoothstep(.05,.0,v.y)*.7; gl_FragColor=vec4(c,1.); }` }));
+      uniform vec3 uL; varying vec3 vW,vO; varying float vS; void main(){ vec3 N=normalize(cross(dFdx(vW),dFdy(vW))),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float nl=max(dot(N,uL),0.),n=fbm3(vO.xy*2.4+vO.z*1.7+vS*9.); vec3 v=voro(vO.xy*1.7+vO.z); vec3 c=mix(vec3(.12,.12,.115),vec3(.60,.57,.49),n)*(.60+1.0*nl); c*=.55+.6*smoothstep(.0,.16,v.y); c=mix(c,vec3(.10,.15,.05)*(.4+nl),smoothstep(.55,.85,N.y+.4*(n-.5))*.6); gl_FragColor=vec4(c,1.); }` }));
   slabs.frustumCulled = false; slabs.visible = false; scene.add(slabs, burst.m); const all = [ring, pillar, fall, ...far, ...path];
 
   let hero, enemy, face = 0; const E = V(), f = V(), r = V(), a = V(), b = V(), perch = V(), hero0 = V(), bias0 = V(), goal = V(0, 130, 0), set = (o, k, v) => { o.material.uniforms[k].value = v; };
@@ -29,6 +30,12 @@ export function buildRise(scene) {
   const grow = (o, w, h) => { o.visible = h > 0.02; o.scale.set(w, Math.max(h, 0.01), w); };
 
   return {
+    dress(art, k) { // núi đá nặn sẵn, da đá và rêu thật
+      const unit = [k.geo.nui0, k.geo.nui1].map((q) => { const o = q.clone(), p = o.attributes.position; let t = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > p.getY(t)) t = i; const x = p.getX(t), y = p.getY(t), z = p.getZ(t); for (let i = 0; i < p.count; i++) { const h = Math.max(0, p.getY(i) / y), w = 0.92 - 0.50 * h ** 2.4, g = h ** 1.6; p.setXYZ(i, (p.getX(i) - x * g) * w, h, (p.getZ(i) - z * g) * w); } return o; }) /* kéo ngọn về giữa và vuốt nhọn để có chỗ đứng trên đỉnh */, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0);
+      const wear = (o, geo, grain, near = 0.6) => { const n = art.nui(geo, false, { near }); n.material.uniforms.uGrain.value = grain; n.material.uniforms.uCool.value = 0.8; o.geometry = geo; o.material = n.material; };
+      const rim = mergeGeometries(Array.from({ length: 22 }, (_, i) => { const a = i * Math.PI / 11, out = i % 2, R = out ? 1.16 : 0.94, w = out ? 0.24 : 0.32, h = (out ? 0.42 : 0.78) + 0.32 * Math.abs(Math.sin(i * 7.3)); return unit[i % 2].clone().applyMatrix4(M.compose(V(Math.cos(a) * R, 0, Math.sin(a) * R), Q.setFromAxisAngle(Y, i * 2.4), V(w, h, w))); }));
+      wear(ring, rim, 1); wear(pillar, unit[1], 0.42, 0.3); wear(fall, unit[0], 0.16, 0.3); far.forEach((o, i) => wear(o, unit[i % 2], 0.14)); path.forEach((o, i) => wear(o, unit[i % 2], 1)); const t = art.stoneGeo; if (t) { g.setAttribute('position', t.attributes.position); g.setIndex(t.index); }
+    },
     setPx(px) { burst.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(e.root.position).setY(0); hero0.copy(h.root.position); bias0.copy(U.uBias.value); f.copy(E).sub(hero0).setY(0); if (f.lengthSq() < 0.01) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); face = Math.atan2(f.x, f.z); burst.m.position.copy(E); slabs.position.copy(E);

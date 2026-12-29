@@ -393,6 +393,7 @@ export function buildEffects(scene) {
   // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
   const kits = {}, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR };
   return {
+    art: () => art, kit: (id) => kits[id],
     install(id, make) { const k = make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, seat, riders, free, models, art: () => art, now: () => now, view: () => view, lag: () => lag }); if (id === 'chung') return (art = k); kits[id] = k; Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
     emit, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz

@@ -137,6 +137,14 @@ void main(){ if(vW.y<-.6||h21(floor(gl_FragCoord.xy))>smoothstep(2.6,4.8,distanc
 
 // ---------- Bộ hiệu ứng ----------
 // A: { geo, tung, tex }, T: đồ nghề của effects.js
+// Bức tường sóng trong đoạn phim: nước thật, gân bọt kéo dọc thân sóng, ánh trăng lọt qua chỗ mỏng ở ngọn
+const SONG_F = HEAD + /* glsl */`varying vec2 vT; varying vec3 vW,vN; varying float vZ;
+void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float v=vT.y,tip=5./9.,up=v*1.0-uTime*.16,d=distance(vW,cameraPosition),near=smoothstep(60.,10.,d); vec2 w=vec2(.03*sin(v*14.+vZ*.2+uTime),0.);
+  vec3 a=texture2D(tB,vec2(vZ*.030,up*1.3)+w).rgb,b=texture2D(tB,vec2(vZ*.085,up*2.1)+w*2.+.37).rgb,e=texture2D(tB,vec2(vZ*.26,up*9.)).rgb; N=normalize(N+vec3(b.b-.5,(a.b-.5)*.8,b.g-.5)*.85+vec3(e.b-.5,e.g-.5,e.r-.5)*.45*near);
+  float hi=smoothstep(.10,tip,v)*smoothstep(1.02,tip,v),thin=pow(hi,1.6)*(.55+.5*a.r),web=smoothstep(.50,.86,b.r*.75+e.r*.35*near+.18*hi),str=smoothstep(.50,.80,a.r)*(.35+.65*hi);
+  float edge=abs(v-tip+.012)-.050*a.g-.030*b.r,foam=max(smoothstep(.045,.0,edge)*(.55+.6*e.r),max(web*.62*(.25+.75*hi),str*.42)); float foot=smoothstep(.0,1.6,2.6*texture2D(tB,vec2(vZ*.055,uTime*.16)).r+.7-vW.y); foam=max(foam,foot*(.45+.7*texture2D(tB,vec2(vZ*.16,vW.y*.22-uTime*.5)).r)); foam=clamp(foam,0.,1.);
+  vec3 c=water(N,V,clamp(thin+.18*e.g*near,0.,1.),foam); c+=vec3(.02,.36,.40)*thin*thin*.9; float fr=pow(1.-clamp(dot(N,V),0.,1.),3.); c+=vec3(.95,.55,.20)*fr*.05*(1.-foam)*smoothstep(8.,18.,vW.y); c*=mix(.55,1.,smoothstep(-1.,11.,vW.y))*1.5; c*=mix(vec3(.62,1.02,1.10),vec3(.95,1.,1.),foam*.8); gl_FragColor=vec4(c,1.); }`;
+
 export function createNuoc(A, T) {
   const { temp, set, emit, ring, flash, lay, shards, streak, KIND } = T, { GOLD, MIST, DROP } = KIND;
   const mesh = (geo, vert, frag, o, u, order) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...o, uniforms: uni(A, u), vertexShader: vert, fragmentShader: frag })); m.frustumCulled = false; m.renderOrder = order; return m; };
@@ -201,6 +209,8 @@ export function createNuoc(A, T) {
 
   return {
     shot, zone,
+    // Cho đoạn phim: thú và chất nước của tường sóng (giữ nguyên phần dựng hình của lưới sóng)
+    beast: (k, low = -99) => khoi(k, false, { low }), surf: (m) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: m.vertexShader, fragmentShader: SONG_F, uniforms: { ...uni(A, {}), uCurl: m.uniforms.uCurl, uRise: m.uniforms.uRise } }),
     warm: () => [khoi('shark'), khoi('re'), grip({ x: 0, z: 0, r: 1 }), san(0, false, 1), dai(CUT_GEO.arc, false), mesh(CARD, TUNG_V, TUNG_F, PRE, { tT: { value: A.tex.tung }, uCell: { value: new THREE.Vector4(0.1, 0.1, 0, 0) }, uN: { value: 24 }, uSize: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 1 }, uPull: { value: 0 }, uSpin: { value: 0 } }, 5)],
     // Trả về true nếu đã vẽ xong sự kiện này, false thì effects.js vẽ như cũ
     on(e, m, foe, now, lean) {

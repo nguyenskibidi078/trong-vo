@@ -12,12 +12,10 @@ export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Vụn vàng lá xoay lấp lánh
 export const FLAKE = NOISE + /* glsl */`
   uniform float uTime; varying vec4 vR; varying float vA;
-  void main(){ vec2 p=gl_PointCoord-.5; float a=vR.x*6.28+uTime*(vR.y-.5)*9.; p=mat2(cos(a),-sin(a),sin(a),cos(a))*p; p.y/=.25+.75*abs(cos(uTime*(3.+vR.z*7.)+vR.w*20.));
-    float d=max(max(abs(p.x),abs(p.y)),dot(abs(p),vec2(.62+.3*vR.z,.8)))*2.; if(d>.85) discard;
+  void main(){ vec2 p=gl_PointCoord-.5; float a=vR.x*6.28+uTime*(vR.y-.5)*9.; p=mat2(cos(a),-sin(a),sin(a),cos(a))*p; p.y*=1.+.7*vR.z; float d=length(p)*2.; if(d>.9) discard; // giọt nước
     float fl=pow(abs(sin(uTime*(3.+vR.z*7.)+vR.w*20.)),8.);
-    vec3 c=mix(vec3(.75,.36,.07),vec3(1.25,.85,.38),vR.w)+vec3(3.,2.,.9)*fl*step(.35,vR.y);
-    if(vR.y<.22) c=vec3(1.05,.96,.78);
-    gl_FragColor=vec4(c,smoothstep(0.,.25,vA)); }`;
+    vec3 c=mix(vec3(.16,.46,.52),vec3(.86,1.02,1.02),.35+.65*vR.w*smoothstep(-.4,.4,p.y+.2))+vec3(1.1,1.3,1.3)*fl*step(.6,vR.y);
+    gl_FragColor=vec4(c,smoothstep(0.,.25,vA)*(1.-smoothstep(.45,.9,d)*.85)); }`;
 
 // Bụi bắn toả từ một điểm, uAge là số giây từ lúc nổ
 export function buildBurst(frag) {

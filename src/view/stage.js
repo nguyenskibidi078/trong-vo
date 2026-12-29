@@ -47,7 +47,7 @@ void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
   c=mix(c,c*vec3(.62,.88,.86)+vec3(0.,.004,.006),uUnder*.7);
   if(uFlood>.001){ float body=smoothstep(0.,mix(.42,1.6,uClear),dep); vec3 w=mix(vec3(.008,.13,.125),vec3(.001,.022,.026),smoothstep(0.,.8,dep));
     if(dep>0.) c=mix(c*mix(vec3(.35,.85,.80),vec3(.86,.97,.95),uClear),w,body*mix(1.,.32,uClear));
-    vec3 v=voro(q*vec2(26.,30.)+vec2(0.,uTime*4.)); float fo=smoothstep(.055,.0,abs(dep-.012)-.035*vn(vec2(q.x*9.,uTime*3.)))*step(.28,v.z); c=mix(c,mix(vec3(1.05,.92,.68),vec3(1.1,.62,.2),v.z),fo*smoothstep(.02,.09,v.y)*min(1.,uFlood*6.)); }
+    float b1=fbm3(q*13.+vec2(0.,uTime*2.)),b2=fbm3(q*31.-uTime*2.),fo=smoothstep(.045,.0,abs(dep-.014)-.06*b1)*smoothstep(.34,.66,b1*.6+b2*.5); c=mix(c,vec3(.74,.96,1.)*(.65+.45*b2),fo*min(1.,uFlood*6.)); }
   c=mix(c,vec3(.001,.022,.026),uTeal);
   c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(1.055,1.,.89),uDrain); // rút hết màu, còn sắc giấy ngà
   if(uTear>0.){ // trang giấy chụp lại, rách đôi theo nét bút, sau lưng là sân đấu thật
