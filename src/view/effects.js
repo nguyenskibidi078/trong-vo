@@ -192,7 +192,7 @@ export function buildEffects(scene) {
   const parts = buildParticles(); scene.add(parts.m);
   // Bộ vật liệu dựng sẵn (chung.js) tải xong thì khói, đá, vết nứt, nhát chém đều lấy ở đó. who: tướng đang ra chiêu, để khói bụi đúng chất của người ấy
   let art = null; const who = { id: null, foe: false }, models = {}, as = (id, foe, fn) => { const a = who.id, b = who.foe; who.id = id; who.foe = foe; try { return fn(); } finally { who.id = a; who.foe = b; } };
-  const emit = (n, kind, o) => { if (!art?.swap(n, kind, o, who)) parts.emit(n, kind, o); }, fab = (k, o) => models[k]?.(o) ?? fabled(k, o), inkd = (k, o) => models[k]?.(o) ?? inked(k, o), cel = (k, o) => models[k]?.(o) ?? celestial(k, o), hole = (o) => models.hole?.(o) ?? aHole();
+  const emit = (n, kind, o) => { if (!art?.swap(n, kind, o, who)) parts.emit(n, kind, o); }, fab = (k, o) => models[k]?.(o) ?? fabled(k, o), inkd = (k, o) => models[k]?.(o) ?? inked(k, o), cel = (k, o) => models[k]?.(o) ?? celestial(k, o), hole = (o) => models.hole?.({ foe: who.foe, ...o }) ?? aHole();
   const live = new Map(), temps = [], winds = [null, null]; let ripple = 0, now = null; const rings = U.uRing.value.map(() => ({ t: 9, p: 0 }));
   const free = (o) => { scene.remove(o); o.traverse((c) => { if (c.material?.uniforms?.uSeed) c.material.dispose(); }); };
   const temp = (o, life, fn, { delay = 0, raw = false } = {}) => { scene.add(o); o.visible = !delay; temps.push({ o, t: -delay, life, fn, raw, id: who.id, foe: who.foe }); fn?.(o, 0); return o; };
@@ -539,7 +539,7 @@ export function buildEffects(scene) {
       else if (e.t === 'dodge') emit(16, STAR, { at: p, speed: [1, 5], life: [0.2, 0.5], size: [0.08, 0.22], g: 0 });
       else if (e.t === 'clash') { emit(120, GOLD, { at: [e.x, 1.4, e.z], speed: [4, 16], life: [0.6, 1.6], size: [0.06, 0.2], g: 6 }); ring(e.x, e.z, 3); flash(e.x, 1.4, e.z, 9); }
     },
-    clear() { parts.uniforms.uBorn.value = U.uTime.value; for (const L of live.values()) free(L.g); live.clear(); winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); temps.splice(0).forEach((T) => free(T.o)); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); rings.forEach((r) => (r.t = 9)); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); },
+    clear() { parts.uniforms.uBorn.value = U.uTime.value; art?.clear(); for (const L of live.values()) free(L.g); live.clear(); winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); temps.splice(0).forEach((T) => free(T.o)); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); rings.forEach((r) => (r.t = 9)); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); },
     // Mỗi loại vật liệu và mỗi con vật một mẫu, để dựng và biên dịch xong trước khi vào trận
     warm() { const g = new THREE.Group(); g.add(decal(0, 1), glow(GEO.quad, 14), glow(GEO.ball, 1, { solid: true }), hole(), new THREE.Mesh(GEO.chip, mat('ink')), ...['sword', 'shark', 'whale', 'arms'].map((k) => beast(k)), ...['tiger', 'crane', 'serpent', 'head'].map((k) => inkd(k)), ...['sun', 'moon', 'worm', 'orbit', 'shock', 'corona'].map((k) => cel(k)), gale(false), lance(), ...['steed', 'iron', 'tusker', 'cock', 'clump', 'rock', 'range', 'cliff'].map((k) => fab(k)), blade(CUT_GEO.arc, ARC, 0), surge(1, 1)); scene.add(g); return () => { g.visible = false; }; }, // giữ lại một mẫu ẩn, nếu không chương trình shader bị xoá rồi phải biên dịch lại giữa trận
     count: () => live.size + temps.length,
