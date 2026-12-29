@@ -93,7 +93,9 @@ class Hero:
         if ankle: s.add('ankle', lathe([(0.052, 0.030), (0.061, 0.022), (0.061, -0.004), (0.054, -0.012)], 16, 1, 1.12).at(None, (0.139, 0.098, -0.024)), ankle, 'shinL', mirror=True, dens=0.6)
     # --- vai, vũ khí ---
     def pau_at(s, m, tilt=-34, dy=0.0, o=(0.012, 0.004, 0)): R = rot((0, 0, 1), tilt); return m.at(R, s.a1 + A(*o) + R @ A(0, dy, 0))
-    def aw(s, n, m, mat, dens=0.8, w='hold', **k): return s.add(n, orient(m).at(None, s.O), mat, w, dens=dens, **k)
+    def aw(s, n, m, mat, dens=0.8, w='hold', **k):  # mảnh hở quanh cán thì quay mặt ra xa trục cán
+        if not m.ok and m.weld(1e-5).loops(): m = (m if (m.normals() * m.V * A(1, 0, 1)).sum() >= 0 else m.flip()).sure()
+        return s.add(n, orient(m).at(None, s.O), mat, w, dens=dens, **k)
     def rings(s, name, ys, r, mat='gold', n=9, h=0.012, d=0.008):
         for k, yy in enumerate(ys): s.aw(f'{name}{k}', lathe([(r, yy + h), (r + d, yy + h * 0.6), (r + d, yy - h * 0.6), (r, yy - h)], n), mat, 0.6)
     def done(s, **pal):
@@ -114,7 +116,7 @@ def blade2(E, S_, prof, th, n, tw=None):  # lưỡi hai mặt giữa mép E và 
     for sd in (1, -1):
         def f(u, v, sd=sd): i = np.minimum((v * n).astype(int), n - 1); q = (v * n - i)[:, None]; a = S_[i] * (1 - q) + S_[i + 1] * q; b = E[i] * (1 - q) + E[i + 1] * q; p = a + (b - a) * u[:, None]; p[:, 2] = p[:, 2] + sd * np.interp(u, *zip(*prof)) * th * (1 if tw is None else np.interp(v, *zip(*tw))); return p
         g = grid(len(prof) - 1 if len(prof) > 5 else 6, n, f, scale=(1, 1)); g = g if sd > 0 else g.flip(); out = g.sure() if out is None else (out + g.sure())
-    return out.sure()
+    return (out if (np.sign(out.V[:, 2]) * out.normals()[:, 2]).sum() > 0 else out.flip()).sure()
 
 def peak(c, r, h, lean=(0, 0), n=6, seed=1, rows=(0.0, 0.30, 0.62, 0.86), jit=0.16, tip=0.10):  # chóp núi đẽo: c chân núi, lean ngọn ngả đi đâu
     g = np.random.default_rng(seed); V, F = [], []; c = np.array(c, float); ph = g.uniform(0, 6)
