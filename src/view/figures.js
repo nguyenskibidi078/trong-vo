@@ -10,7 +10,7 @@ varying vec3 vW,vN,vO; varying vec2 vT;
 void main(){ vO=position; vT=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 // Trời sao đứng yên ở vô cùng: nhìn vào thân như nhìn qua ô cửa, người đi mà sao không đi theo
-const STARS = /* glsl */`
+export const STARS = /* glsl */`
 vec3 deep(vec3 w){ vec3 d=normalize(w-cameraPosition); vec2 p=vec2(atan(d.x,d.z),d.y*1.15); float n=fbm3(p*9.+3.); vec3 c=vec3(.004,.004,.013)+vec3(.13,.035,.27)*smoothstep(.38,.78,n)+vec3(.02,.07,.20)*smoothstep(.45,.8,fbm3(p*13.+9.));
   for(int i=0;i<2;i++){ vec2 q=p*(i==0?64.:112.),k=floor(q),r=h22(k+float(i)*7.); c+=mix(vec3(1.6,1.1,.75),vec3(.9,1.1,1.8),r.x)*step(.84,h21(k+3.))*smoothstep(.19,.0,length(fract(q)-.28-.44*r))*(.25+2.4*r.y*r.y*r.y); } return c; }
 `;
@@ -256,6 +256,35 @@ export function crescent(R, a, thick, depth, bevelEnabled = true) {
   s.setFromPoints(pts); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled, bevelSize: 0.012, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -depth / 2);
 }
 
+// Phần trời của Hố Đen: đầu là hố đen, vành tia sau gáy, vành thiên thạch quanh hông, áo choàng trời đêm
+export function eclipse({ head, hips, torso }, { dusk = mat('dusk'), gold = mat('gold'), ember = lightMat([2.4, 0.62, 0.1]) } = {}) {
+  // Đầu: hố đen, sau lưng nó là mặt trời trống đồng đã bị nuốt, chỉ còn vành và các tia
+  const hole = holeMesh(); hole.position.y = 0.24; hole.scale.setScalar(1.16); head.add(hole);
+  const crown = joint(head, 0, 0.27, -0.13); crown.rotation.x = -0.16; const sun = joint(crown, 0, 0, 0);
+  mesh(rays(14, 0.29, 0.56, 0.036), gold, sun); mesh(new THREE.TorusGeometry(0.285, 0.013, 6, 56), gold, sun); mesh(new THREE.TorusGeometry(0.262, 0.0065, 5, 56), ember, sun);
+  // Vành thiên thạch quanh hông, nghiêng như vành sao Thổ
+  const belt = joint(hips, 0, -0.02, 0); belt.rotation.set(0.2, 0, -0.16); const rocks = joint(belt, 0, 0, 0);
+  mesh(mergeGeometries(Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2 + 0.2 * Math.sin(i * 7), r = 0.52 + 0.1 * Math.sin(i * 12.9), k = 0.016 + 0.02 * Math.abs(Math.sin(i * 5.3)); return new THREE.IcosahedronGeometry(k, 0).scale(1.5, 0.75, 1).rotateY(i * 2.1).rotateX(i).translate(Math.cos(a) * r, 0.02 * Math.sin(i * 3.7), Math.sin(a) * r); })), dusk, rocks).frustumCulled = false;
+  const ring = mesh(new THREE.RingGeometry(0.4, 0.68, 64, 1).rotateX(-Math.PI / 2), beltMat(), belt); ring.renderOrder = 4;
+  // Áo choàng: một mảnh trời đêm cháy mép, giữa lưng là nhật thực
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
+  const cloak = mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: cloakU,
+    vertexShader: NOISE + /* glsl */`
+      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW;
+      void main(){ vT=uv; float v=1.-uv.y,x=uv.x-.5; float w=mix(.60,1.62,pow(v,.75));
+        vec3 p=vec3(x*w+uSway*v*v,-v*(1.52-uSpeed*.03-uLift*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uSpeed*.12)+(sin(v*6.-uTime*(2.4+uSpeed*.4)+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
+        vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+    fragmentShader: NOISE + STARS + /* glsl */`
+      uniform float uTime,uInk; varying vec2 vT; varying vec3 vW;
+      void main(){ float v=max(1.-vT.y,0.),x=(vT.x-.5)*mix(.60,1.62,pow(v,.75)),n=fbm3(vec2(vT.x*9.,v*7.-uTime*.5)),up=smoothstep(.0,.45,v);
+        float tail=.80+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
+        vec3 c=deep(vW)*1.25; vec2 q=vec2(x,(v-.36)*1.5); float r=length(q),a=atan(q.y,q.x);
+        c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r); // nhật thực, tán lửa toả mười bốn tia
+        c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e); gl_FragColor=vec4(mix(c,vec3(.03),uInk),1.); }` }), torso, 0, 0.64, 0);
+  cloak.frustumCulled = false;
+  return { cloakU, crown, cloak, hole, tick() { const t = shared().uTime.value; sun.rotation.z = t * 0.22; rocks.rotation.y = -t * 0.9; } };
+}
+
 // Vua nhật thực: nuốt mất mặt trời trống đồng nên mười bốn tia của nó thành vương miện, thân là khoảng trời sao nhìn xuyên qua được, giáp đen viền lửa
 export function hoDen() {
   const root = new THREE.Group();
@@ -282,38 +311,15 @@ export function hoDen() {
     const a = ((i + 0.5) / 6) * Math.PI * 2, g = joint(hips, Math.sin(a) * 0.15, 0, Math.cos(a) * 0.115), l = i === 0 || i === 5 ? 0.62 : 0.5; g.rotation.set(-0.24, a, 0, 'YXZ');
     mesh(new THREE.ConeGeometry(0.1, l, 4).rotateY(Math.PI / 4).scale(1, 1, 0.22).rotateX(Math.PI).translate(0, -l / 2, 0), dusk, g); mesh(new THREE.ConeGeometry(0.016, l * 0.8, 4).scale(1, 1, 0.7).rotateX(Math.PI).translate(0, -l * 0.42, 0.02), coal, g); return g;
   });
-  // Đầu: hố đen, sau lưng nó là mặt trời trống đồng đã bị nuốt, chỉ còn vành và các tia
-  const hole = holeMesh(); hole.position.y = 0.24; hole.scale.setScalar(1.16); head.add(hole);
-  const crown = joint(head, 0, 0.27, -0.13); crown.rotation.x = -0.16; const sun = joint(crown, 0, 0, 0);
-  mesh(rays(14, 0.29, 0.56, 0.036), gold, sun); mesh(new THREE.TorusGeometry(0.285, 0.013, 6, 56), gold, sun); mesh(new THREE.TorusGeometry(0.262, 0.0065, 5, 56), ember, sun);
+  const sky = eclipse(J, { dusk, gold, ember });
   mesh(lathe([[0.12, -0.06], [0.165, 0.03], [0.225, 0.13]], 9).scale(1, 1, 0.85), dusk, head, 0, 0.0, -0.015).rotation.x = -0.14; // cổ áo loe
-  // Vành thiên thạch quanh hông, nghiêng như vành sao Thổ
-  const belt = joint(hips, 0, -0.02, 0); belt.rotation.set(0.2, 0, -0.16); const rocks = joint(belt, 0, 0, 0);
-  mesh(mergeGeometries(Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2 + 0.2 * Math.sin(i * 7), r = 0.52 + 0.1 * Math.sin(i * 12.9), k = 0.016 + 0.02 * Math.abs(Math.sin(i * 5.3)); return new THREE.IcosahedronGeometry(k, 0).scale(1.5, 0.75, 1).rotateY(i * 2.1).rotateX(i).translate(Math.cos(a) * r, 0.02 * Math.sin(i * 3.7), Math.sin(a) * r); })), dusk, rocks).frustumCulled = false;
-  const ring = mesh(new THREE.RingGeometry(0.4, 0.68, 64, 1).rotateX(-Math.PI / 2), beltMat(), belt); ring.renderOrder = 4;
   // Đại kiếm Nhật Thực: lưỡi đen chẻ đôi, giữa là khe lửa, chắn tay là vầng trăng khuyết
   mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.52, 10), dusk, J.hold, 0, 0.1, 0); mesh(new THREE.OctahedronGeometry(0.052).scale(1, 1.4, 1), ember, J.hold, 0, 0.4, 0);
   mesh(crescent(0.2, 0.95, 0.075, 0.045), dusk, J.hold, 0, -0.1, 0); mesh(crescent(0.22, 0.95, 0.024, 0.01, false), ember, J.hold, 0, -0.1, 0);
   forge(J.hold, [[0.055, 0.24], [0.155, 0.36], [0.135, 0.8], [0.175, 1.25], [0.12, 1.6], [0.0, 1.86]], [[0.0, 1.86], [-0.075, 1.5], [-0.125, 1.2], [-0.085, 0.8], [-0.12, 0.36], [-0.055, 0.24]], dusk, gold, [3.4, 1.3, 0.35], 0.045);
   mesh(new THREE.OctahedronGeometry(1).scale(0.021, 0.62, 0.042), ember, J.hold, 0.015, -0.95, 0);
-  // Áo choàng: một mảnh trời đêm cháy mép, giữa lưng là nhật thực
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
-  const cloak = mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: cloakU,
-    vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW;
-      void main(){ vT=uv; float v=1.-uv.y,x=uv.x-.5; float w=mix(.60,1.62,pow(v,.75));
-        vec3 p=vec3(x*w+uSway*v*v,-v*(1.52-uSpeed*.03-uLift*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uSpeed*.12)+(sin(v*6.-uTime*(2.4+uSpeed*.4)+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
-        vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
-    fragmentShader: NOISE + STARS + /* glsl */`
-      uniform float uTime,uInk; varying vec2 vT; varying vec3 vW;
-      void main(){ float v=max(1.-vT.y,0.),x=(vT.x-.5)*mix(.60,1.62,pow(v,.75)),n=fbm3(vec2(vT.x*9.,v*7.-uTime*.5)),up=smoothstep(.0,.45,v);
-        float tail=.80+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
-        vec3 c=deep(vW)*1.25; vec2 q=vec2(x,(v-.36)*1.5); float r=length(q),a=atan(q.y,q.x);
-        c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r); // nhật thực, tán lửa toả mười bốn tia
-        c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e); gl_FragColor=vec4(mix(c,vec3(.03),uInk),1.); }` }), torso, 0, 0.64, 0);
-  cloak.frustumCulled = false;
-  const sway = hipPlates(J, plates), drape = () => { sway(); const t = shared().uTime.value; sun.rotation.z = t * 0.22; rocks.rotation.y = -t * 0.9; };
-  return { ...J, drape, cloakU, jade: night, grip: [0.13, 0.3], name: 'ho' };
+  const sway = hipPlates(J, plates), drape = () => { sway(); sky.tick(); };
+  return { ...J, drape, cloakU: sky.cloakU, jade: night, grip: [0.13, 0.3], name: 'ho' };
 }
 const beltMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: shared(),
   vertexShader: `varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -333,7 +339,7 @@ function fuse(J) {
 }
 
 // Áo choàng. tone 0: vải son cháy sém, lửa liếm từ gấu lên; 1: vải xanh thêu núi chồng lên núi, nét vàng; 2: cả tấm là lửa
-function cape(torso, y, top, low, len, tone) {
+export function cape(torso, y, top, low, len, tone) {
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
   mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
@@ -368,6 +374,9 @@ function pike(p, { wood, plate, lac, edge }) {
 // Cây giáo ấy phóng to, mũi ở gốc toạ độ, chĩa xuống
 export function lance(foe) { const root = new THREE.Group(), p = joint(root, 0, 2.45, 0); pike(p, { wood: mat('black'), plate: mat('plate'), lac: mat('lac'), edge: lightMat(foe ? [2.4, 0.4, 1.05] : [0.9, 1.6, 2.4]) }); fuse({ root }); return root; }
 
+// Búi tóc bốc lửa của Thánh Gióng
+export function hairFire(head, lac = mat('lac'), ember = lightMat([2.9, 0.95, 0.15])) { const blaze = joint(head, 0, 0.42, -0.02); for (const [n, l, m] of [[6, 0.52, lac], [5, 0.34, ember]]) { const f = mesh(fin(fan(n, 1.45, 2.9, (t) => l * (0.7 + 0.4 * Math.sin(t * 2.7))), 0.5), m, blaze); f.rotation.y = -Math.PI / 2; } return blaze; }
+
 // Thánh Gióng: tráng sĩ trẻ cởi trần tay và bụng, giáp chàm, vai vảy xanh nhạt, tóc búi cao, tay cầm ngọn giáo sắt dài. form(k): 0 là lúc đi bộ, 1 là lúc cháy: giáp đỏ rực, lưng khoác lửa, giáo đổi thành bó tre. bare: đang ôm cả bụi tre, hoặc giáo đã phóng đi, nên tay không cầm gì
 export function thanhGiong() {
   const root = new THREE.Group(), plate = mat('plate'), scale = mat('scale'), lac = mat('lac'), skin = mat('skin'), hair = mat('black'), wood = mat('black'), cane = mat('cane'), frond = mat('frond'), ember = lightMat([2.9, 0.95, 0.15]), edge = lightMat([0.75, 1.35, 2.1]);
@@ -389,7 +398,7 @@ export function thanhGiong() {
   mesh(new THREE.SphereGeometry(0.12, 22, 16).scale(0.88, 1.12, 0.95), skin, head, 0, 0.15, 0); mesh(new THREE.BoxGeometry(0.056, 0.03, 0.05), skin, head, 0, 0.052, 0.072); mesh(new THREE.BoxGeometry(0.026, 0.055, 0.04), skin, head, 0, 0.142, 0.113); for (const s of [1, -1]) { mesh(new THREE.SphereGeometry(0.016, 10, 8).scale(1.8, 0.62, 0.7), hair, head, s * 0.042, 0.168, 0.102); mesh(new THREE.BoxGeometry(0.056, 0.014, 0.026), hair, head, s * 0.045, 0.196, 0.104).rotation.z = s * 0.22; const g = mesh(new THREE.BoxGeometry(0.03, 0.15, 0.1), plate, head, s * 0.112, 0.125, 0.012); g.rotation.z = s * 0.08; }
   mesh(new THREE.SphereGeometry(0.127, 20, 12, 0, Math.PI * 2, 0, 1.7).scale(0.92, 1.1, 1), hair, head, 0, 0.17, -0.012); mesh(lathe([[0.118, -0.03], [0.137, -0.01], [0.142, 0.03], [0.124, 0.06]], 11).scale(0.93, 1, 1.02), plate, head, 0, 0.222, 0); mesh(new THREE.OctahedronGeometry(0.034).scale(0.9, 1.25, 0.6), lac, head, 0, 0.245, 0.142); mesh(new THREE.ConeGeometry(0.05, 0.12, 4).scale(1, 1, 0.45), plate, head, 0, 0.31, 0.118).rotation.x = -0.3;
   mesh(new THREE.CylinderGeometry(0.036, 0.05, 0.075, 9), lac, head, 0, 0.335, -0.02); mesh(new THREE.SphereGeometry(0.062, 14, 10).scale(1, 1.15, 1), hair, head, 0, 0.415, -0.02); for (const [l, a, r] of [[0.42, 1.65, 0.35], [0.5, 2.05, -0.2], [0.44, 2.4, 0.1]]) { const f = mesh(fin(fan(3, a, a + 0.5, (t) => l * (1 - 0.25 * t)), 0.62), hair, head, 0, 0.42, -0.03); f.rotation.set(0, -Math.PI / 2 + r, 0); }
-  const blaze = joint(head, 0, 0.42, -0.02); for (const [n, l, m] of [[6, 0.52, lac], [5, 0.34, ember]]) { const f = mesh(fin(fan(n, 1.45, 2.9, (t) => l * (0.7 + 0.4 * Math.sin(t * 2.7))), 0.5), m, blaze); f.rotation.y = -Math.PI / 2; } // búi tóc bốc lửa
+  const blaze = hairFire(head, lac, ember);
   const spear = joint(J.hold, 0, 0, 0); pike(spear, { wood, plate, lac, edge });
   // Bó tre: bảy cây tre đằng ngà buộc chạc, ngọn xoè còn nguyên lá, đốm lửa ở gốc
   const bundle = joint(J.hold, 0, 0, 0); for (let i = 0; i < 7; i++) { const a = i * 1.05, r = i ? 0.058 : 0, s = i ? 0.17 : 0, at = (v) => [Math.cos(a) * (r + s * v * v), 0.62 - 3.35 * v, Math.sin(a) * (r + s * v * v)], c = new THREE.CatmullRomCurve3([0, 0.35, 0.7, 1].map((v) => new THREE.Vector3(...at(v)))); mesh(new THREE.TubeGeometry(c, 14, 0.033, 8), cane, bundle);

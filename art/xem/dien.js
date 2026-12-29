@@ -7,19 +7,24 @@ import { createShade, tint } from '../../src/view/light.js';
 import { RULES } from '../../src/sim/data.js';
 
 const PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-const COMBO = ['cutR', 'cutL', 'spin', 'cutV'], SKILL = ['stir', 'heave', 'cutR', 'cutL', 'cutV'];
+// đòn thường và dáng tung chiêu của từng tướng, lấy theo CHAIN và POSE trong main.js
+const COMBO = { thuy: ['cutR', 'cutL', 'spin', 'cutV'], hoa: ['inkR', 'inkL', 'spin', 'cutV'], ho: ['cutR', 'cutL', 'spin', 'cleave'], giong: ['stabA', 'cutL', 'spin', 'cutV'], son: ['cutR', 'cutL', 'spin', 'cleave'] };
+const SKILL = { thuy: ['stir', 'heave', 'cutR', 'cutL', 'cutV'], hoa: ['flick', 'paint', 'rise', 'stroke'], ho: ['reap', 'gape', 'eclipse', 'push'], giong: ['stabC', 'rally', 'wheel', 'hurl'], son: ['loose', 'heave', 'cleave', 'uplift'] };
+const WIND = { heave: 0.5, stir: 0.3, paint: 0.7, gape: 0.7, eclipse: 0.4, stroke: 0.5, push: 0.5, uplift: 0.5, wheel: 0.2, rally: 0.25, hurl: 0.3, reap: 0.2, loose: 0.2, cleave: 0.25, flick: 0.15, stabC: 0.15 };
+export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16 }; // tướng nặng thì đà trễ hơn
 export const ACTS = { auto: 'Tự diễn', idle: 'Đứng', run: 'Chạy', jump: 'Nhảy', dash: 'Né', hit: 'Đánh', skill: 'Chiêu', hurt: 'Trúng đòn' };
 const TOUR = [['idle', 2.6], ['run', 3.6], ['hit', 2.7], ['idle', 0.9], ['jump', 1.7], ['dash', 1.1], ['skill', 3.2], ['hurt', 1.5], ['idle', 1.2]];
 const PATH = 9, MID = new THREE.Vector3(0, 0, 14); // chạy vòng tròn trong miền sơn mài
 
-export function createShow(stage, figs) { // figs: [bản đang chơi, bản mới]
+export function createShow(stage, figs, id = 'thuy') { // figs: [bản đang chơi, bản mới]
   const { scene, cam } = stage, shade = createShade(stage.renderer), look = new THREE.Vector3(), want = new THREE.Vector3(), centre = new THREE.Vector3(), side = new THREE.Vector3(), n = new THREE.Vector3(), eye = new THREE.Vector3();
-  const men = figs.map((fig, i) => { scene.add(fig.root); return { fig, i, x: 0, z: 0, walk: 0, run: 0, air: 0, vy: 0, y: 0, land: 0, dash: null, hurt: 0, jerk: 0, stun: 0, g: null, list: [], flow: createFlow(), life: i ? createLife() : null }; });
+  let men = []; function cast(list, name) { for (const M of men) M.fig.root.visible = false; id = name; men = list.map((fig, i) => { if (!fig.root.parent) scene.add(fig.root); return { fig, i, x: 0, z: 0, walk: 0, run: 0, air: 0, vy: 0, y: 0, land: 0, dash: null, hurt: 0, jerk: 0, stun: 0, g: null, list: [], flow: createFlow(), life: i ? createLife(HEFT[id]) : null }; }); }
+  cast(figs, id);
   let act = 'auto', rise = 0, burst = 0, leg = 0, left = 0, now = '', go = 0, speed = 0, turn = PI, gap = 0, t = 1, spin = 0, tip = 0, near = 0, nearTo = 0, view = 'both', first = true, start = true, padTop = 0, padLow = 0, padRight = 0;
-  const swing = (M, key) => { M.g = { key, t: 0, wu: key === 'heave' ? 0.5 : key === 'stir' ? 0.3 : 0.07, go: false }; M.flow.cut(24); };
+  const swing = (M, key) => { M.g = { key, t: 0, wu: WIND[key] ?? 0.07, go: false }; M.flow.cut(24); };
   function begin(name) {
     now = name; go = name === 'run' ? 1 : 0; gap = 0; if (name === 'dash') burst = 0.2;
-    for (const M of men) { M.list = []; if (name === 'hit') M.list = [...COMBO]; if (name === 'skill') M.list = [...SKILL]; if (name === 'jump' && M.y <= 0) { M.vy = RULES.jump; M.up = true; M.flow.cut(20); } if (name === 'dash') { M.dash = { t: 0 }; M.g = null; M.flow.cut(34); } if (name === 'hurt') { M.stun = 0.34; M.jerk = 1; M.g = null; M.flow.cut(30); } }
+    for (const M of men) { M.list = []; if (name === 'hit') M.list = [...COMBO[id]]; if (name === 'skill') M.list = [...SKILL[id]]; if (name === 'jump' && M.y <= 0) { M.vy = RULES.jump; M.up = true; M.flow.cut(20); } if (name === 'dash') { M.dash = { t: 0 }; M.g = null; M.flow.cut(34); } if (name === 'hurt') { M.stun = 0.34; M.jerk = 1; M.g = null; M.flow.cut(30); } }
   }
   function direct(dt) {
     if (act === 'auto') { if ((left -= dt) <= 0) { const [k, s] = TOUR[leg++ % TOUR.length]; left = s; begin(k); } return; }
@@ -38,7 +43,7 @@ export function createShow(stage, figs) { // figs: [bản đang chơi, bản m�
     const p = { walk: M.walk, run: M.run * (1 - M.air), dir: [0, 1], air: M.air, vy: M.vy, land: M.land, lean: 0, act: a, dash: M.dash && { k: ease(M.dash.t / 0.045) * (1 - ease((M.dash.t - 0.2) / 0.16)), x: 0, z: 1 }, hurt: M.hurt * (0.72 + 0.28 * M.jerk) }, P = M.flow.step(compose(F, p, t), dt); solve(F, M.life ? M.life.step(P, p, dt, t) : P);
   }
   return {
-    men, figs, get act() { return act; }, get now() { return now; },
+    cast(list, name) { cast(list, name); left = 0; leg = 0; if (act !== 'auto') begin(act); }, get men() { return men; }, get act() { return act; }, get now() { return now; },
     choose(k) { act = k; left = 0; leg = 0; if (k !== 'auto') begin(k); }, see(k) { view = k; }, zoom(k) { nearTo = k; }, drag(dx, dy) { spin += dx; tip = clamp(tip + dy, -0.12, 0.75); }, pad(a, b, c = 0) { padTop = a; padLow = b; padRight = c; }, // phần màn hình bị chữ và nút che
     at(x, z) { MID.set(x, 0, z); first = start = true; },
     step(dt, jumpTo = false) {
