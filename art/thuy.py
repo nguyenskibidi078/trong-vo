@@ -88,7 +88,7 @@ def make():
         tm = grid(6, 10, tl, scale=(w0, L)); add(f'tail{k}', tm, 'red', ('chain', ['hips', 'tailA', 'tailB'], [1.0, 0.86, 0.68]), dens=0.75)
 
     # ---------- Chân: quần vải thẫm phồng, xà cạp giáp, ủng mũi cong ----------
-    leg = part((wt('hips', 'thighL', 'thighR', 'shinL', 'shinR', 'spine') > 0.7) & (skin.V[:, y] > 0.36) & (skin.V[:, y] < 1.10)); leg = half(leg.smooth(6)); fold = lambda V: 0.016 + 0.020 * ss(0.95, 0.60, V[:, y]) * ss(0.44, 0.56, V[:, y]) + 0.007 * np.sin(V[:, y] * 62 + 2.2 * np.sin(np.arctan2(V[:, x] - 0.12, V[:, z]) * 2 + V[:, y] * 9))
+    leg = part((wt('hips', 'thighL', 'thighR', 'shinL', 'shinR', 'spine') > 0.7) & (skin.V[:, y] > 0.36) & (skin.V[:, y] < 1.10)); leg = half(leg.smooth(6)); fold = lambda V: 0.004 + 0.012 * ss(0.92, 0.80, V[:, y]) + 0.018 * ss(0.95, 0.60, V[:, y]) * ss(0.44, 0.56, V[:, y]) + 0.007 * np.sin(V[:, y] * 62 + 2.2 * np.sin(np.arctan2(V[:, x] - 0.12, V[:, z]) * 2 + V[:, y] * 9))
     add('pants', cyl(leg.inflate(fold(leg.V)), (0.12, 0), 0.09), 'trouser', 'body', mirror=True, dens=0.6, lod=0.5)
     sh = part((wt('shinL', 'footL', 'thighL') > 0.8) & (skin.V[:, y] > 0.03) & (skin.V[:, y] < 0.60) & (skin.V[:, x] > 0)).smooth(5); kx = 0.128
     gr = sh.inflate(0.017 + 0.012 * ss(0.36, 0.46, sh.V[:, y])).clip(lambda V: np.minimum(V[:, y] - (0.095 + 0.02 * (V[:, z] < -0.02)), 0.435 + 0.075 * ss(0.0, 0.05, V[:, z]) - V[:, y])); add('greave', cyl(gr.rim(0.010), (0.13, -0.01), 0.06), 'lacquer', 'shinL', mirror=True, dens=1.0, lod=0.45); add('greaveT', trim(gr, 0.0075, 0.028, 5, 0.002), 'gold', 'shinL', mirror=True, dens=0.75)

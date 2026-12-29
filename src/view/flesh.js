@@ -47,7 +47,7 @@ export function rig(J, body, extra) {
   const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), q1 = Q(), q2 = Q(), q3 = Q(), qh = Q(), qt = Q(), qH = Q(), H = new THREE.Vector3(), Ps = new THREE.Vector3(), G = new THREE.Vector3(), E = new THREE.Vector3(), F = new THREE.Vector3(), W = new THREE.Vector3(), pole = new THREE.Vector3(), hq = Q(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), IDQ = Q();
   const put = (n, parent, d) => { const b = B[n], p = B[parent]; b.p.copy(R[n].a).sub(R[parent].a).applyQuaternion(p.d).add(p.p); if (d) b.d.copy(d); else b.d.copy(p.d); return b; };
   const world = (o, m) => { m.identity(); for (let x = o; x !== root; x = x.parent) { M2.compose(x.position, x.quaternion, x.scale); m.premultiply(M2); } return m; };
-  let shrug = [0, 0], last = null;
+  const puff = new THREE.Vector3(); let last = null;
 
   // ----- Dây mềm: tóc, vạt áo, dải lụa -----
   const chains = [], wm = new THREE.Matrix4(), wi = new THREE.Matrix4(), old = new THREE.Vector3(), now = new THREE.Vector3();
@@ -86,7 +86,7 @@ export function rig(J, body, extra) {
       const sg = k ? -1 : 1, A = k ? J.aR : J.aL, el = k ? J.eR : J.eL, pm = palm[s], U0 = R['arm' + s].dir, rr = RL[s].arm;
       // vai: khớp cũ, cộng xương đòn nhấc theo tay
       Ps.set(sg * J.size.shoulder, J.size.shoulderY, 0).applyQuaternion(qt).add(H); q1.copy(qt).multiply(A.quaternion); E.set(0, -J.size.upper, 0).applyQuaternion(q1).add(Ps); pole.copy(E).sub(Ps);
-      const lift = clamp((pole.dot(u.set(0, 1, 0).applyQuaternion(qt)) / J.size.upper + 0.62) / 1.5), fwd = pole.dot(u.set(0, 0, 1).applyQuaternion(qt)) / J.size.upper; q2.setFromAxisAngle(u.set(0, 0, 1), sg * lift * 24 * RAD).multiply(q3.setFromAxisAngle(u.set(0, 1, 0), -sg * fwd * 13 * RAD)); const cl = put('clav' + s, 'chest', q3.copy(qt).multiply(q2)); Ps.copy(R['arm' + s].a).sub(R['clav' + s].a).applyQuaternion(cl.d).add(cl.p);
+      const lift = clamp((pole.dot(u.set(0, 1, 0).applyQuaternion(qt)) / J.size.upper + 0.62) / 1.5), fwd = pole.dot(u.set(0, 0, 1).applyQuaternion(qt)) / J.size.upper; q2.setFromAxisAngle(u.set(0, 0, 1), sg * (lift * 24 + 1.6 * (P.breath ?? 0)) * RAD).multiply(q3.setFromAxisAngle(u.set(0, 1, 0), -sg * fwd * 13 * RAD)); const cl = put('clav' + s, 'chest', q3.copy(qt).multiply(q2)); Ps.copy(R['arm' + s].a).sub(R['clav' + s].a).applyQuaternion(cl.d).add(cl.p);
       // bàn tay: tay phải luôn theo cán, tay trái theo cán khi P.ok
       const grip = k ? (P.bare ? 0 : 1) : clamp(P.ok ?? 0); world(J.hold, M); hq.setFromRotationMatrix(M); if (k && B.hold) { B.hold.p.setFromMatrixPosition(M); B.hold.d.copy(hq); } // trục y của chỗ cầm là trục cán, lưỡi ở phía -y
       world(el, M); G.set(0, -J.size.fore - 0.06, 0).applyMatrix4(M); F.copy(G).sub(Ps).normalize(); w.setFromMatrixPosition(M); F.copy(G).sub(w).normalize(); // F: hướng cẳng tay
@@ -110,10 +110,10 @@ export function rig(J, body, extra) {
       // chân
       const TH = k ? J.lR : J.lL, K = k ? J.kR : J.kL, AN = k ? J.fR : J.fL, rl = RL[s].leg, pitch = (k ? P.rp : P.lp) || 0; q1.copy(qh).multiply(TH.quaternion); const tb = B['thigh' + s]; tb.d.copy(q1).multiply(rl.a); tb.p.copy(v.set(sg * 0.105, -0.02, 0).applyQuaternion(qh).add(H)); q2.copy(q1).multiply(K.quaternion); put('shin' + s, 'thigh' + s, q3.copy(q2).multiply(rl.b)); q2.multiply(AN.quaternion); put('foot' + s, 'shin' + s, q2); put('toe' + s, 'foot' + s, q3.copy(q2).multiply(q1.setFromAxisAngle(u.set(1, 0, 0), -clamp(pitch, 0, 70) * 0.8 * RAD)));
       if (B['knee' + s]) { const kb = B['knee' + s]; kb.p.copy(B['shin' + s].p); kb.d.copy(tb.d).slerp(B['shin' + s].d, 0.5); kb.p.copy(R['knee' + s].a).sub(R['shin' + s].a).applyQuaternion(kb.d).add(B['shin' + s].p); }
-      if (B['tas' + s]) { const tt = B['tas' + s]; q1.copy(qh).invert().multiply(tb.d); arc(u.copy(R['thigh' + s].dir), w.copy(R['thigh' + s].dir).applyQuaternion(q1).normalize(), q2); q3.identity().slerp(q2, 0.62); tt.d.copy(qh).multiply(q3); tt.p.copy(R['tas' + s].a).applyQuaternion(qh).add(H); }
+      if (B['tas' + s]) { const tt = B['tas' + s]; q1.copy(qh).invert().multiply(tb.d); arc(u.copy(R['thigh' + s].dir), w.copy(R['thigh' + s].dir).applyQuaternion(q1).normalize(), q2); const up = clamp(w.y + 1, 0, 1); q3.identity().slerp(q2, 0.80); tt.d.copy(qh).multiply(q3).multiply(q1.setFromAxisAngle(u.set(0, 0, 1), sg * (4 + 26 * up) * RAD)); tt.p.copy(R['tas' + s].a).applyQuaternion(qh).add(H); }
     }
     soft(dt); last = t;
-    body.bones.forEach((n, i) => { list[i].matrix.compose(B[n].p, B[n].d, one); });
+    const br = 1 + 0.010 * (P.breath ?? 0); body.bones.forEach((n, i) => { list[i].matrix.compose(B[n].p, B[n].d, n === 'chest' ? puff.set(br, 1, br * br) : one); });
   }
   return { skel, drive, B, R, reset() { last = null; } };
 }
