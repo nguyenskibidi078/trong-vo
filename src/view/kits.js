@@ -1,6 +1,16 @@
-// Bộ hiệu ứng dựng sẵn của từng tướng. make({ bin(tên), tex(tên, màu, lặp) }) trả về { dạng: (T) => bộ hiệu ứng }
+// Bộ hiệu ứng dựng sẵn của từng tướng. make({ bin(tên), tex(tên) }) trả về { dạng: (T) => bộ hiệu ứng }. chung: phần mọi trận đều cần, phải cài trước
 import { FILES, createNuoc, unpackWater } from './nuoc.js';
+import { createChung, unpackKit } from './chung.js';
+import { createDat } from './dat.js';
+import { createLua } from './lua.js';
 
+// tex: [tên tệp, có phải màu không, có lặp không]
+const two = (k) => [[k, true], [k + '-huong', false]], pack = (k) => ({ bin, tex }) => ({ ...unpackKit(bin(k)), mau: tex(k), huong: tex(k + '-huong') });
 export const KITS = {
-  thuy: { bin: ['nuoc'], tex: FILES.map((k) => ['nuoc-' + k, k === 'khoi', k === 'vai' || k === 'voi' || k === 'bot']), make: ({ bin, tex }) => { const A = { ...unpackWater(bin('nuoc')), tex: Object.fromEntries(FILES.map((k) => [k, tex('nuoc-' + k, k === 'khoi', k === 'vai' || k === 'voi' || k === 'bot')])) }; return { thuy: (T) => createNuoc(A, T) }; } },
+  chung: { bin: ['chung'], tex: [['chung-may', false], ['chung-da', false, true], ['chung-nen', false], ['chung-dai', false, true]], make: ({ bin, tex }) => { const A = { ...unpackKit(bin('chung')), tex: { may: tex('chung-may'), da: tex('chung-da'), nen: tex('chung-nen'), dai: tex('chung-dai') } }; return { chung: (T) => createChung(A, T) }; } },
+  thuy: { bin: ['nuoc'], tex: FILES.map((k) => ['nuoc-' + k, k === 'khoi', k === 'vai' || k === 'voi' || k === 'bot']), make: ({ bin, tex }) => { const A = { ...unpackWater(bin('nuoc')), tex: Object.fromEntries(FILES.map((k) => [k, tex('nuoc-' + k)])) }; return { thuy: (T) => createNuoc(A, T) }; } },
+  giong: { bin: ['lua'], tex: two('lua'), make: (G) => { const P = pack('lua')(G); let k; const once = (T) => (k ??= createLua(P, T)); return { giong: once, 'giong+': once }; } },
+  son: { bin: ['dat'], tex: two('dat'), make: (G) => { const P = pack('dat')(G); return { son: (T) => createDat(P, T) }; } },
 };
+// Các tệp của một nhóm tướng, đã bỏ trùng
+export const filesOf = (ids) => { const L = ['chung', ...new Set(ids)].map((k) => KITS[k]).filter(Boolean); return { bin: L.flatMap((k) => k.bin), tex: L.flatMap((k) => k.tex) }; };
