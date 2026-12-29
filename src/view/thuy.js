@@ -30,23 +30,31 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         c=mix(c*(1.-.35*uDark),vec3(.012,.013,.018),uInk); gl_FragColor=vec4(c,1.); }` });
 }
 
-// Áo choàng nước: vai xếp nếp, gấu là sóng bọt, sọc sóng chảy xuống
+// Áo choàng nước của bản đầu: Thuận thích tấm này hơn nên giữ nguyên dòng chảy, vân vàng, gấu bọt rách và cách bay; chỉ lùi ra sau cho vừa lưng giáp
 function cloak(torso) {
-  const u = { uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } }, uni = lit(u), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 30, 26).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni,
-    vertexShader: NOISE + /* glsl */`uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW,vN; varying float vF;
-      vec3 f(vec2 u){ float v=max(1.-u.y,0.),x=(u.x-.5)*2.,t=uTime,ax=abs(x),run=uSpeed*.1; float wd=mix(.27,.62+.10*run,pow(v,.75)); float fold=cos(x*13.+.8*sin(v*2.6-t*(1.1+run)))*(.012+.040*smoothstep(.0,.6,v));
-        float wave=(sin(v*5.2-t*(3.0+uSpeed*.45)+x*1.6)*.050+sin(v*10.-t*(4.4+uSpeed*.5)+x*4.)*.018)*v*(.6+run*1.5);
-        float dn=v*(1.22-.10*run-uLift*.34)-.035*ax*ax*(1.-v)*2.; float bk=-.165-.060*(1.-x*x)*(1.-.4*v)-v*v*(.10+.55*run+uLift*.30)-v*.10; return vec3(x*wd*(1.-.04*cos(x*13.))+uSway*v*v,-dn,bk+fold+wave); }
-      void main(){ vT=uv; vec3 p=f(uv),a=f(uv+vec2(.012,0.))-p,b=p-f(uv-vec2(0.,.014)); vF=cos((uv.x-.5)*26.); vN=normalize(mat3(modelMatrix)*cross(a,b)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: NOISE + LIT + /* glsl */`uniform float uTime; varying vec2 vT; varying vec3 vW,vN; varying float vF;
-      void main(){ vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; float v=1.-vT.y,x=vT.x; float tail=.955-.05*abs(sin(x*15.7+.4*sin(uTime)))-.05*vn(vec2(x*23.,uTime*.8)); if(v>tail) discard;
-        float flow=fbm3(vec2(x*17.+1.1*vn(vec2(x*5.,v*2.2-uTime*.5)),v*1.5-uTime*.42)); vec3 base=mix(vec3(.003,.045,.105),vec3(.008,.250,.330),smoothstep(.15,.95,flow*.7+.55*v)); float ao=.55+.45*smoothstep(-1.,.6,vF)*smoothstep(-.05,.18,v);
-        float g=abs(fract(flow*4.)-.5),ln=smoothstep(.075,.015,g)*smoothstep(.25,.7,v)*.5; base=mix(base,vec3(.06,.60,.66),ln);
-        float hem=tail-v,wv=hem-.085-.018*abs(sin(x*37.7)); base=mix(base,mix(vec3(.02,.30,.36),vec3(.40,.70,.70),smoothstep(.40,.62,vn(vec2(x*60.+v*30.,v*40.-uTime*1.2)))),smoothstep(.012,-.006,wv)); // gấu sóng
-        float gd=smoothstep(.010,.004,abs(wv))+smoothstep(.012,.006,min(x,1.-x)); gd=min(gd,1.); base=mix(base,vec3(.78,.48,.17),gd); float foam=smoothstep(.030,.004,hem); base=mix(base,vec3(.34,.62,.66),foam);
-        vec3 c=shine(base,mix(.38,.30,gd),gd*.9,ao,N,V,mix(1.,shadeOf(vW+N*.04,3.),.55),.45); c+=base*(foam*.04+ln*.18); float back=pow(max(dot(-V,uL),0.),2.); c+=base*uKeyC*back*.35; c+=uRimC*pow(1.-max(dot(N,V),0.),3.)*.14;
-        c=mix(c*(1.-.35*uDark),vec3(.012,.013,.018),uInk); gl_FragColor=vec4(c,1.); }` }));
-  m.position.set(0, 0.575, 0.0); m.frustumCulled = false; m.userData.noShade = true; torso.add(m); return u;
+  const cg = new THREE.PlaneGeometry(1, 1, 22, 30).translate(0, -0.5, 0);
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
+  const m = new THREE.Mesh(cg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: cloakU,
+    vertexShader: NOISE + /* glsl */`
+      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW,vN;
+      vec3 f(vec2 u){ float v=max(1.-u.y,0.), x=(u.x-.5); float wd=mix(.52,1.42,pow(v,.8)); float t=uTime;
+        float bil=uSpeed*.10+uLift*.12; float wav=(sin(v*7.-t*(3.4+uSpeed*.5)+x*3.)*.055+sin(v*13.-t*5.+x*9.)*.022)*v*(1.+uSpeed*.14);
+        float fold=sin(x*21.+sin(v*3.+t)*.8)*.040*smoothstep(.05,.5,v);
+        return vec3(x*wd+uSway*v*v,-v*(1.40-uSpeed*.035-uLift*.35),-.168-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
+      void main(){ vT=uv; vec3 p=f(uv),a=f(uv+vec2(.012,0.))-p,b=p-f(uv-vec2(0.,.012)); vN=normalize(mat3(modelMatrix)*cross(a,b)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: NOISE + /* glsl */`
+      uniform float uTime,uDark,uInk; uniform vec3 uL; varying vec2 vT; varying vec3 vW,vN;
+      void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<0.)N=-N; float v=1.-vT.y;
+        float flow=fbm(vec2(vT.x*7.+fbm3(vec2(vT.x*4.,v*3.-uTime*.7))*1.6,v*2.6-uTime*.95));
+        float ln=abs(fract(flow*7.)-.5); float gold=smoothstep(.10,.0,.5-ln)*smoothstep(.1,.55,v);
+        float edge=.90+.10*vn(vec2(vT.x*13.,uTime*1.4))-.14*vn(vec2(vT.x*31.,uTime*2.1)); float a=smoothstep(edge,edge-.05,v);
+        float foam=smoothstep(edge-.13,edge-.01,v)*step(.42,vn(vec2(vT.x*46.,v*40.-uTime*5.)));
+        float fr=pow(clamp(1.-dot(N,V),0.,1.),2.5), sp=pow(max(dot(reflect(-V,N),uL),0.),34.);
+        float lit=.35+.9*max(dot(N,uL),0.); vec3 c=mix(vec3(.001,.022,.028),vec3(.02,.30,.28),smoothstep(.25,.8,flow)*lit+fr*.55);
+        c+=vec3(1.05,.62,.2)*gold*.60+vec3(1.4,1.05,.6)*foam*.8+vec3(1.5,1.7,1.4)*sp;
+        c=mix(c,vec3(1.1,.66,.22),smoothstep(.022,.008,min(min(vT.x,1.-vT.x),v*1.2)));
+        c=mix(c*(1.-.3*uDark),vec3(.03),uInk); gl_FragColor=vec4(c,a*(.80+.2*fr)); }` }));
+  m.position.set(0, 0.585, 0); m.renderOrder = 3; m.frustumCulled = false; m.userData.noShade = true; torso.add(m); return cloakU;
 }
 
 // body: kết quả unpack(), map: { color, bump, stuff }
