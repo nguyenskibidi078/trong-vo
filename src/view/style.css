@@ -92,7 +92,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 
 @media (orientation: portrait) {
   #menu { --lo: -30px; gap: 10px; } #menu #info { display: block; } #peek { display: none; } #home { grid-template: "go go" auto "me foe" auto "lv lv" auto "net net" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } #foe { display: contents; } #cfoe { grid-area: foe; z-index: 0; } #level { grid-area: lv; margin: 0; transition: opacity .4s .25s; } #menu:not(.ready) :is(#cfoe, #level) { opacity: 0; }
-  .hero { --anh: 62px; min-height: 96px; padding: 8px 12px 9px calc(var(--anh) + 18px); } #foe .hero { padding: 8px calc(var(--anh) + 18px) 9px 12px; } .hero b { font-size: 23px; } .hero small { font-size: 13px; } #menu header h1 { font-size: 26px; } .hero img { left: 11px; } #foe .hero img { right: 11px; }
+  .hero { --anh: 62px; min-height: 96px; padding: 8px 12px 9px calc(var(--anh) + 18px); } #foe .hero { padding: 8px calc(var(--anh) + 18px) 9px 12px; } .hero b { font-size: 23px; } .hero small { font-size: 13px; } #menu header h1 { font-size: 23px; line-height: 1; white-space: normal; text-wrap: balance; } .hero img { left: 11px; } #foe .hero img { right: 11px; }
   #menu[data-view=pick] { grid-template: auto minmax(150px, 1fr) auto auto / minmax(0, 1fr); --lo: -8px; } #bio { grid-area: 4 / 1; max-height: 50dvh; padding: 4px 2px 0; } #roster { --the: 92px; } #roster label { max-width: none; }
 }
 /* Điện thoại cầm ngang: thấp nên lỗ vỡ ăn lên cả đầu trang và luồn xuống dưới các thẻ */

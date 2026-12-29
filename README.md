@@ -1,4 +1,4 @@
-# Trống Vỡ
+# Đông Sơn Đại Chiến
 
 Game đấu tay đôi 3D trên trình duyệt: Thủy Tinh, Họa Sư, Hố Đen, Thánh Gióng và Sơn Tinh đánh nhau trên mặt trống đồng.
 

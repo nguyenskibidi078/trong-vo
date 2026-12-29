@@ -37,7 +37,7 @@ const $ = (id) => document.getElementById(id), DT = 1 / TICK, PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 
 if (!document.createElement('canvas').getContext('webgl2')) {
-  document.body.innerHTML = '<div class="fail"><h1>Trống Vỡ</h1><p>Trình duyệt hoặc card đồ họa này không hỗ trợ WebGL2 nên game không chạy được.<br>Hãy cập nhật trình duyệt, hoặc bật tăng tốc phần cứng trong phần cài đặt.</p></div>';
+  document.body.innerHTML = '<div class="fail"><h1>Đông Sơn Đại Chiến</h1><p>Trình duyệt hoặc card đồ họa này không hỗ trợ WebGL2 nên game không chạy được.<br>Hãy cập nhật trình duyệt, hoặc bật tăng tốc phần cứng trong phần cài đặt.</p></div>';
   throw new Error('Không có WebGL2');
 }
 
@@ -57,7 +57,7 @@ function names() {
 }
 // Đổi giữa màn chính và màn chọn tướng. who: 'me', 'foe', hay null là về màn chính
 function choose(who, id = pick[who]) {
-  const from = slot; slot = who; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Trống Vỡ';
+  const from = slot; slot = who; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Đông Sơn Đại Chiến';
   if (who) { cur = id; part = 'z'; $('roster').innerHTML = `<legend class="sr">Các tướng</legend>${Object.keys(KITS).map((k) => `<label style="--c:${COLOR[k]}"${shut(k) ? ' class="khoa"' : ''}><input type="radio" name="hero" value="${k}"${k === cur ? ' checked' : ''}><span><img alt="" src="${FACE[k]}">${shut(k) ? LOCK : ''}<b>${KITS[k].name}${shut(k) ? '<span class="sr">, chưa mở khóa</span>' : ''}</b></span></label>`).join('')}`; bio(); $('roster').querySelector(':checked').focus({ preventScroll: true }); }
   else { $('menu').style.cssText = ''; if (from) $(from === 'me' ? 'cme' : 'cfoe').focus({ preventScroll: true }); }
   shell.draw(); showcase();
@@ -204,15 +204,15 @@ function enter(code, host) {
   $('rcode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`; note(host ? 'Đang mở phòng…' : 'Đang vào phòng…'); lobby();
 }
 function ready() { sound.wake(); wide(); if (!room.linked) return; room.go = room.game + 1; if (state === 'result') { $('pgo').disabled = true; $('pgo').textContent = 'Đang chờ bạn của bạn…'; } tell(); lobby(); both(); }
-function both() { if (room.go > room.game && room.foeGo > room.game) { room.game++; document.title = 'Trống Vỡ'; begin(); lobby(); } }
+function both() { if (room.go > room.game && room.foeGo > room.game) { room.game++; document.title = 'Đông Sơn Đại Chiến'; begin(); lobby(); } }
 function stopMatch(t, go) { state = 'result'; aside = false; document.exitPointerLock?.(); if (inCut) leaveCut(); panel(t, '', go, ['Chơi với máy', quitRoom]); }
-function leave(t, live, code) { room?.close(); room = null; document.title = 'Trống Vỡ'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
+function leave(t, live, code) { room?.close(); room = null; document.title = 'Đông Sơn Đại Chiến'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
 function quitRoom() { leave(); history.replaceState(null, '', location.pathname + location.search); toMenu(); }
 $('invite').onclick = () => { sound.wake(); enter(newCode(), true); }; $('leave').onclick = quitRoom;
 function join() { sound.wake(); const c = findCode($('code').value); if (c) return enter(c, false); $('room').hidden = false; $('share').hidden = true; note('Mã phòng gồm 6 chữ số, ví dụ 472 918.'); $('code').focus(); }
 $('join').onclick = join;
 const COPY = TOUCH && navigator.share ? 'Gửi link' : 'Chép link'; $('copy').textContent = COPY;
-$('copy').onclick = async () => { const link = linkTo(room.code, location); if (COPY === 'Gửi link') return navigator.share({ title: 'Trống Vỡ', text: `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
+$('copy').onclick = async () => { const link = linkTo(room.code, location); if (COPY === 'Gửi link') return navigator.share({ title: 'Đông Sơn Đại Chiến', text: `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
 const invited = () => { const c = findCode(location.hash); if (c && state === 'menu') enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => room?.close());
 $('info').onclick = $('peek').onclick = () => { const id = slot ? cur : pick.me, k = KITS[id]; panel(k.name, `<p>${ABOUT[id][0]}</p>${stat(k)}${moves(id, hint)}${k.ride ? `<h2>${ABOUT[id + '+'][0]}</h2>${moves(id + '+', hint)}` : ''}<h2>Cách bấm</h2>${KEYS()}`, ['Đóng', () => { $('panel').hidden = true; }]); $('panel').firstChild.scrollTop = 0; };
 
