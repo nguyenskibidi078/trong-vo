@@ -26,7 +26,7 @@ export function backdrop(frag, extra = {}, order = -10) {
 export function reel({ scene, base, fx, len }, make) {
   const E = V(), A = V(), f = V(), r = V(), a = V(), b = V(), bias0 = V(), goal = V(), moon0 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), cues = [], ONE = V(1, 1, 1), lenses = []; let last = -1, now = 0, order0 = null, cam0 = V();
   const C = {
-    scene, fx, lenses, art: fx.art(), E, A, f, r, hero: null, foe: null, mine: true, face: 0, dist: 6, dt: 0, len, jolt: 1, up: 0, rings: U.uRing.value,
+    scene, fx, lenses, art: fx.art(), pat: base.find((o) => o.material.uniforms?.uPat)?.material.uniforms.uPat, E, A, f, r, hero: null, foe: null, mine: true, face: 0, dist: 6, dt: 0, len, jolt: 1, up: 0, rings: U.uRing.value,
     at: (o, x, side = 0, y = 0) => o.copy(E).addScaledVector(f, x).addScaledVector(r, side).setY(y + C.up), xyz: (x, side = 0, y = 0) => { const p = C.at(V(), x, side, y); return p; }, arr: (x, side = 0, y = 0) => C.xyz(x, side, y).toArray(), dir: (x, side = 0, y = 0) => [f.x * x + r.x * side, y, f.z * x + r.z * side],
     cue: (t, fn) => cues.push({ t, fn }), every: (t0, t1, fn) => cues.push({ t: t0, end: t1, fn }),
     put(F, p, yaw = 0, pitch = 0, roll = 0) { F.root.position.copy(p); F.root.rotation.set(pitch, C.face + yaw, roll, 'YXZ'); F.root.visible = true; }, // yaw 0 là nhìn về phía người trúng
@@ -47,7 +47,7 @@ export function reel({ scene, base, fx, len }, make) {
     // Trả ống kính về đúng chỗ máy quay trong trận, để hết phim thì liền vào trận
     home(cam, k) { if (k <= 0) return; const N = C.mine ? A : E, F = C.mine ? E : A; b.copy(F).sub(N).setY(0).normalize(); const p = cam0.copy(cam.position), fov = cam.fov; q0.copy(cam.quaternion); const cp = K(0.16), x = N.x - b.z * 0.75, z = N.z + b.x * 0.75; a.set(x, 1.65, z).addScaledVector(b, -cp * REACH); a.y += S(0.16) * REACH; cam.position.lerpVectors(p, a, k); M.lookAt(a, cam0.copy(a).addScaledVector(b, 9).setY(a.y - S(0.16) * 9.1), V(0, 1, 0)); q1.setFromRotationMatrix(M); cam.quaternion.copy(q0).slerp(q1, k); cam.fov = mix(fov, 62, k); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); },
     ring(x, z, w, s = 34, d = 2.8) { U.uRing.value.forEach((q, i) => { const g = w - i * 0.09; q.set(x, z, Math.max(0, g) * s, g > 0 ? 2.2 * Math.exp(-g * d) : 0); }); },
-    smear(cam, post, p, k) { a.copy(p).project(cam); post.uHit.value.set(a.x / 2 + 0.5, a.y / 2 + 0.5, a.z < 1 && C.jolt ? k : 0, 0); }, flash: (post, k) => { post.uFlash.value = OPT.calm ? 0.25 * k : k; },
+    smear(cam, post, p, k) { a.copy(p).project(cam); post.uHit.value.set(a.x / 2 + 0.5, a.y / 2 + 0.5, a.z < 1 && C.jolt ? k / Math.max(1, Math.abs(a.x), Math.abs(a.y)) ** 2 : 0, 0); }, flash: (post, k) => { post.uFlash.value = OPT.calm ? 0.25 * k : k; },
   };
   const X = make(C), props = X.props ?? []; props.forEach((o) => { o.visible = false; scene.add(o); });
   return {
