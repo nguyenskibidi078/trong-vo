@@ -21,8 +21,8 @@ function group(id, list, pick, first) { // một hàng nút chọn một
   const box = $(id); for (const [k, text] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.id = `${id}-${k}`; b.setAttribute('aria-pressed', k === first); b.onclick = () => { for (const o of box.children) o.setAttribute('aria-pressed', o === b); pick(k); }; box.append(b); }
 }
 async function start() {
-  const files = Promise.all([pull('thuy.bin'), picture('thuy-mau.webp', true), picture('thuy-noi.webp'), picture('thuy-chat.webp')]), stage = buildStage(); const [bin, color, bump, stuff] = await files;
-  say(0.72, 'Đang dựng sân'); const body = unpack(await inflate(bin)), figs = [FIGURES.thuy(), thuyTinhMoi(body, { color, bump, stuff })], show = createShow(stage, figs); show.choose('idle'); show.step(1 / 60, true);
+  const files = Promise.all([pull('thuy.json'), picture('thuy-mau.webp', true), picture('thuy-noi.webp'), picture('thuy-chat.webp')]), stage = buildStage(); const [bin, color, bump, stuff] = await files;
+  say(0.72, 'Đang dựng sân'); const body = unpack(await inflate(Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(bin))), (c) => c.charCodeAt(0)))), figs = [FIGURES.thuy(), thuyTinhMoi(body, { color, bump, stuff })], show = createShow(stage, figs); show.choose('idle'); show.step(1 / 60, true);
   await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); show.render(); say(1, 'Xong');
 
   const tags = [$('tag0'), $('tag1')], at = {}; let tuner, n = 0, ms = 0; const count = () => { n = ms = 0; $('fps').textContent = 'Đang đo tốc độ'; }, tune = () => { tuner = createTuner(() => stage.scale, stage.quality); count(); };
