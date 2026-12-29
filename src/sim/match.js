@@ -1,6 +1,6 @@
 import { KITS, RULES, TICK, kitOf, tone } from './data.js';
 import { clampArena } from './arena.js';
-import { carry, dismount, mountUp, runAct, runShots, runZones, startSkill } from './skills.js';
+import { bump, carry, dismount, lagged, mountUp, runAct, runShots, runZones, startSkill } from './skills.js';
 
 const DT = 1 / TICK;
 const KEYS = ['z', 'x', 'c', 'v', 'f'];
@@ -16,6 +16,7 @@ function spawn(id, [hx, hz], old) {
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
     cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
+    hide: 0, blind: 0, lag: 0, tap: null, // hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
@@ -33,7 +34,7 @@ export function damage(m, by, spec) {
   const a = m.f[by], d = m.f[1 - by], C = d.combo;
   if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: 1 - by, x: d.x, y: d.y, z: d.z }); return false; }
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
-  d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt;
+  d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; if (spec.blind) d.blind = spec.blind;
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
   if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
   if (!d.ride) d.rage = Math.min(RULES.rageMax, d.rage + dealt * RULES.rageTaken);
@@ -42,7 +43,7 @@ export function damage(m, by, spec) {
   if (spec.stun && !armored) {
     d.stun = Math.max(d.stun, Math.round(spec.stun * RULES.stunDecay ** C.n)); C.n++; C.free = 0;
     if (d.act) { m.events.push({ t: 'break', by: 1 - by, key: d.act.key }); d.act = null; }
-    if (!d.force?.ride || spec.key === 'v') { // đang bị V kéo đi thì đòn khác không hất ra được
+    if (!d.force?.ride || spec.key === 'v' || spec.loose) { // đang bị V kéo đi thì đòn khác không hất ra được. loose: cú kết của chiêu khác cũng giữ người kiểu đó
       d.force = spec.force ?? null; const p = spec.push ?? [d.vx * 0.2, 0, d.vz * 0.2];
       d.vx = p[0]; d.vz = p[2]; if (p[1]) { d.vy = p[1]; d.ground = false; }
     }
@@ -81,20 +82,20 @@ function control(m, i, input) {
     } else if (KEYS.includes(f.want) && !f.force) {
       const k = f.want; f.want = null; startSkill(m, i, k);
     } else if (input.atk && f.atkCd <= 0 && !f.force) {
-      f.act = { key: 'atk', t: 0 }; m.events.push({ t: 'swing', by: i, n: f.chain });
+      f.act = { key: 'atk', t: 0 }; if (f.hide) f.hide = 0; m.events.push({ t: 'swing', by: i, n: f.chain });
     }
   }
   if (f.act) runAct(m, i, input);
   if (down('jump') && f.stun <= 0 && !f.force && !(f.act && f.act.key !== 'atk') && f.jumps < 2) { f.vy = f.jumps ? R.jump2 : R.jump; f.jumps++; f.ground = false; m.events.push({ t: 'jump', by: i, x: f.x, y: f.y, z: f.z }); }
 
-  const K = kitOf(f), slow = f.act && f.act.key !== 'atk' ? K[f.act.key].move ?? R.windMove : 1, top = R.run * K.speed * f.slow * slow;
+  const K = kitOf(f), slow = f.act && f.act.key !== 'atk' ? K[f.act.key].move ?? R.windMove : 1, top = R.run * K.speed * f.slow * slow * (f.hide > 0 ? K.x.fast : 1);
   const k = f.stun > 0 ? (f.ground ? 5 : 1) : f.ground ? 14 : 6, e = 1 - Math.exp(-k * DT);
   const tx = f.stun > 0 ? 0 : mx * top, tz = f.stun > 0 ? 0 : mz * top;
   f.vx += (tx - f.vx) * e; f.vz += (tz - f.vz) * e;
   for (const key of [...KEYS, 'dash', 'jump', 'atk']) f.prev[key] = !!input[key];
 }
 
-// Bị V kéo đi: bám đúng đường của cá voi, rồng hay ngôi sao, tới cú kết mới thả
+// Bị V kéo đi: bám đúng đường của cá voi hay bụi tre, tới cú kết mới thả
 function ride(f) {
   const F = f.force, was = [f.x, f.y, f.z]; if (F.t <= 0) { f.force = null; return; } F.t--; [f.x, f.y, f.z] = carry(F, 1 - F.t / F.n); clampArena(f);
   f.vx = (f.x - was[0]) / DT; f.vy = (f.y - was[1]) / DT; f.vz = (f.z - was[2]) / DT; f.ground = f.y <= 0; f.jumps = 1; f.stun = Math.max(f.stun, 2);
@@ -120,6 +121,7 @@ function separate(a, b) {
 function timers(f) {
   for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--;
   if (f.iframes > 0) f.iframes--;
+  if (f.hide > 0) f.hide--; if (f.blind > 0) f.blind--;
   if (f.invuln > 0) f.invuln--;
   if (f.atkCd > 0) f.atkCd--;
   if (f.ride > 1 || (f.ride && !f.act && !f.force && f.stun <= 0)) if (--f.ride === 0) dismount(f); // đang dở chiêu thì ngựa đợi xong mới tắt
@@ -132,7 +134,7 @@ function timers(f) {
 function endRound(m, win) {
   m.phase = 'over'; m.phaseT = RULES.over; m.roundWin = win; m.played++; m.cut = null;
   if (win >= 0) m.f[win].wins++;
-  m.f.forEach((f) => { f.act = null; });
+  m.f.forEach((f) => { f.act = null; f.lag = f.hide = f.blind = 0; });
   m.events.push({ t: 'round', win });
 }
 function checkKo(m) {
@@ -140,10 +142,10 @@ function checkKo(m) {
   if (dead[0] || dead[1]) endRound(m, dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0);
 }
 
-function cutTo(m, by, id, dmg = 0) { m.phase = 'cut'; m.cut = { by, t: 0, id, dmg }; m.events.push({ t: 'cut', by, id }); }
+function cutTo(m, by, id, dmg = 0) { m.f.forEach((f) => { f.lag = f.hide = f.blind = 0; }); m.phase = 'cut'; m.cut = { by, t: 0, id, dmg }; m.events.push({ t: 'cut', by, id }); }
 
 function physics(m) {
-  m.f.forEach(move); separate(m.f[0], m.f[1]);
+  m.f.forEach((f) => { if (f.lag !== 2) move(f); }); bump(m); separate(m.f[0], m.f[1]);
 }
 
 export function step(m, inputs) {
@@ -172,14 +174,18 @@ export function step(m, inputs) {
   if (m.phase === 'done') return;
 
   // Đang đấu. Mọi đòn trong nhịp được gom lại rồi tính sau khi cả hai đã di chuyển, để không ai được lợi vì đi trước.
-  control(m, 0, inputs[0]); control(m, 1, inputs[1]);
+  m.f.forEach((f, i) => { f.lag = lagged(m, i, f.x, f.z) ? (f.lag === 1 ? 2 : 1) : 0; });
+  m.f.forEach((f, i) => { // nhịp đứng yên thì không làm gì, chỉ nhớ phím vừa bấm để nhịp sau dùng
+    if (f.lag === 2) { for (const k of [...KEYS, 'dash', 'jump', 'atk']) if (inputs[i][k] && !f.prev[k]) (f.tap ??= {})[k] = true; return; }
+    control(m, i, f.tap ? { ...inputs[i], ...f.tap } : inputs[i]); f.tap = null;
+  });
   physics(m);
   m.f.forEach((f) => { f.slow = 1; });
   runShots(m); runZones(m);
   const hits = m.later.map((fn) => fn()).filter(Boolean); m.later = [];
   for (const h of hits) if (!h.spec.ult && !h.spec.mount) damage(m, h.by, h.spec);
   const ults = hits.filter((h) => h.spec.ult && canHit(m.f[1 - h.by]));
-  m.f.forEach(timers);
+  m.f.forEach((f) => { if (f.lag !== 2) timers(f); });
   checkKo(m); if (m.phase !== 'fight') return;
   if (ults.length === 2) m.events.push({ t: 'clash', x: (m.f[0].x + m.f[1].x) / 2, z: (m.f[0].z + m.f[1].z) / 2 });
   else if (ults.length === 1) {

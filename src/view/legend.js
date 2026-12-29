@@ -6,7 +6,7 @@ import { pair, sheet, tube } from './ink.js';
 
 // Vật trong truyền thuyết của Thánh Gióng và Sơn Tinh, dựng bằng code: ngựa sắt và ngựa chín hồng mao (cùng một khung), voi chín ngà, gà chín cựa, bụi tre đằng ngà, núi đá. Đầu hướng +z, lưng +y, gốc ở mặt đất, đơn vị là mét
 const HIDE = 0, MANE = 1, GOLD = 2, RED = 3, EYE = 4, BONE = 5, EDGE = 6, LEAF = 7, WING = 8, EAR = 9, TRUNK = 10, ROOT = 11, ROCK = 12, PLUME = 13, SHELL = 14, PLATE = 15, CREST = 16, CREED = 17;
-const KIND = { steed: 0, iron: 0, tusker: 1, cock: 2, clump: 3, rock: 4, range: 4 }, TAU = Math.PI * 2, { sin, cos, max } = Math;
+const KIND = { steed: 0, iron: 0, tusker: 1, cock: 2, clump: 3, rock: 4, range: 4, cliff: 4 }, TAU = Math.PI * 2, { sin, cos, max } = Math;
 const rnd = (n) => { const s = sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 // aL cho shader biết phần nào cử động. Chân: (cao độ háng, z của háng, pha, cao độ gối). Bờm và đuôi: (0, 0, số thứ tự, -1)
 const move = (g, ...v) => { const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set(v, i * 4); g.setAttribute('aL', new THREE.BufferAttribute(a, 4)); return g; };
@@ -75,6 +75,8 @@ const MAKE = {
     sew(12, 8, ROOT, (u, v) => { const i = Math.round(u * 12) % 12, j = Math.round(v * 8), a = (i / 12) * TAU, q = sin(v * 3.1416) * (0.32 + 0.14 * rnd(i * 3 + j * 7)); return [cos(a) * q, 0.12 - 0.62 * v, sin(a) * q]; }), ...Array.from({ length: 9 }, (_, i) => { const a = i * 0.7 + 0.3; return tube([[cos(a) * 0.25, -0.2, sin(a) * 0.25, 0.04], [cos(a) * 0.5, -0.5, sin(a) * 0.5, 0.025], [cos(a + 0.5) * 0.55, -0.85, sin(a + 0.5) * 0.55, 0]], ROOT, false, 6, 8); }),
   ],
   rock: () => [crag(0, 0, 0.6, 1, 1), crag(0.52, 0.2, 0.4, 0.66, 5), crag(-0.42, 0.42, 0.38, 0.55, 9), crag(-0.36, -0.46, 0.42, 0.72, 13), crag(0.3, -0.56, 0.34, 0.44, 17)],
+  // Vách núi: một dãy đỉnh nối nhau theo trục x, dài từ -1 tới 1, cao 1
+  cliff: () => Array.from({ length: 9 }, (_, i) => { const x = -0.86 + i * 0.215; return [crag(x, 0.02 * (i % 2 ? 1 : -1), 0.17, 0.8 + 0.2 * rnd(i + 3), i * 3 + 60), crag(x + 0.1, i % 2 ? 0.1 : -0.1, 0.1, 0.42 + 0.3 * rnd(i + 21), i * 5 + 90)]; }).flat(),
   // Vòng núi vây quanh, bán kính 1, các ngọn chụm vào trong
   range: () => Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * TAU, b = a + 0.24; return [crag(cos(a) * 0.96, sin(a) * 0.96, 0.30, 0.78 + 0.34 * rnd(i + 4), i * 3 + 2, -0.42), crag(cos(b) * 1.14, sin(b) * 1.14, 0.22, 0.42 + 0.2 * rnd(i + 9), i * 3 + 40, -0.2)]; }).flat(),
 };

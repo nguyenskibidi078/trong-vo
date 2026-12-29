@@ -14,13 +14,19 @@ const STARS = /* glsl */`
 vec3 deep(vec3 w){ vec3 d=normalize(w-cameraPosition); vec2 p=vec2(atan(d.x,d.z),d.y*1.15); float n=fbm3(p*9.+3.); vec3 c=vec3(.004,.004,.013)+vec3(.13,.035,.27)*smoothstep(.38,.78,n)+vec3(.02,.07,.20)*smoothstep(.45,.8,fbm3(p*13.+9.));
   for(int i=0;i<2;i++){ vec2 q=p*(i==0?64.:112.),k=floor(q),r=h22(k+float(i)*7.); c+=mix(vec3(1.6,1.1,.75),vec3(.9,1.1,1.8),r.x)*step(.84,h21(k+3.))*smoothstep(.19,.0,length(fract(q)-.28-.44*r))*(.25+2.4*r.y*r.y*r.y); } return c; }
 `;
-export function mat(kind, side = THREE.DoubleSide) {
+export function mat(kind, side = THREE.DoubleSide, ghost = false) { // ghost: tan lấm tấm được, cho Họa Sư lúc tàng hình
   return new THREE.ShaderMaterial({
-    side, uniforms: shared({ uKind: { value: KIND[kind] }, uGlow: { value: 0 } }), vertexShader: VERT,
+    side, defines: ghost ? { GHOST: 1 } : {}, uniforms: shared({ uKind: { value: KIND[kind] }, uGlow: { value: 0 }, ...(ghost && { uGhost: { value: 0 } }) }), vertexShader: VERT,
     fragmentShader: NOISE + STARS + /* glsl */`
       uniform vec3 uL; uniform float uTime,uDark,uGlow,uInk; uniform int uKind; varying vec3 vW,vN,vO; varying vec2 vT;
+      #ifdef GHOST
+      uniform float uGhost;
+      #endif
       vec3 env(vec3 r){ return mix(vec3(.012,.006,.006),vec3(1.1,.45,.13),exp(-abs(r.y-.08)*6.))*.55+vec3(5.,3.2,1.5)*pow(max(dot(r,uL),0.),60.)+vec3(.03,.10,.10)*max(r.y,0.); }
       void main(){
+        #ifdef GHOST
+        if(uGhost>0.&&h21(floor(gl_FragCoord.xy*.5))+.35*fbm3(vW.xy*3.+uTime)<uGhost) discard;
+        #endif
         vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
         float nv=clamp(dot(N,V),0.,1.), nl=max(dot(N,uL),0.); vec3 R=reflect(-V,N); float fr=pow(1.-nv,4.);
         vec2 q=vec2(vO.x+vO.z*.8,vO.y+vO.z*.35); vec3 c;
@@ -196,7 +202,7 @@ export function thuyTinh() {
 
 export function hoaSu() {
   const root = new THREE.Group();
-  const robe = mat('robe'), ink = mat('ink'), seal = mat('seal');
+  const [robe, ink, seal] = ['robe', 'ink', 'seal'].map((k) => mat(k, undefined, true));
   const J = limbs(root, { arm: robe, fore: robe, hand: robe, leg: ink, shin: ink }, { hip: 0.92, neck: 0.6, shoulder: 0.2, shoulderY: 0.5, upper: 0.29, fore: 0.25, thigh: 0.44, shin: 0.42 });
   const { torso, head, hips } = J;
   mesh(lathe([[0.001, 0], [0.15, 0], [0.14, 0.12], [0.185, 0.34], [0.2, 0.47], [0.15, 0.55], [0.07, 0.6], [0.05, 0.68]]).scale(1, 1, 0.7), robe, torso);
@@ -228,7 +234,8 @@ export function hoaSu() {
   const hull = [];
   root.traverse((o) => { if (o.isMesh) hull.push(o); });
   const om = outlineMat(0.013); hull.forEach((o) => o.add(new THREE.Mesh(o.geometry, om)));
-  return Object.assign(F, J, { drape, brush, grip: [-1.1, 0.6], name: 'hoa' });
+  const ghost = (v) => { for (const x of [robe, ink, seal]) x.uniforms.uGhost.value = v; om.visible = v < 0.01; }; // tàng hình: chính chủ vẫn thấy mình lấm tấm
+  return Object.assign(F, J, { drape, brush, ghost, grip: [-1.1, 0.6], name: 'hoa' });
 }
 
 // Hố đen thu nhỏ, bán kính 0,155: quả cầu tối, đĩa bồi tụ, vành photon luôn quay về người nhìn

@@ -10,25 +10,26 @@ const ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * 
 const blend = (a, b, k, legs = k) => { const r = {}; for (const q of KEYS) r[q] = lerp(a[q], b[q] ?? a[q], LEGS.has(q) ? legs : k); return r; };
 
 // ---------- Dáng thủ, dáng chống vũ khí ở menu, cách mang vũ khí khi chạy ----------
+// Nhìn bóng thôi cũng phải nhận ra ai: Thủy Tinh hạ đao như mũi thuyền rẽ nước, Họa Sư giấu bút dọc sau lưng, Hố Đen kéo lê kiếm và xoè tay không, Thánh Gióng nâng giáo ngang tầm mắt, Sơn Tinh vác rìu trên vai
 const STAND = {
-  thuy: { hy: -0.06, hw: -26, tp: 4, tw: -12, gx: -0.27, gy: 0.3, gz: 0.1, az: -150, el: 40, os: 0.36, ok: 1, lx: 0.17, lz: 0.24, rx: -0.2, rz: -0.26 },
-  hoa: { hy: -0.02, hw: -16, tp: 1, tw: -8, gx: -0.27, gy: -0.02, gz: -0.14, az: -166, el: -24, os: 0.4, ox: 0.08, oy: 0.44, oz: 0.33, lx: 0.1, lz: 0.16, rx: -0.13, rz: -0.14 },
-  ho: { hy: -0.1, hw: -30, tp: 8, tw: -10, gx: -0.2, gy: 0.4, gz: 0.14, az: -10, el: 122, ro: 90, os: 0.2, ok: 1, lx: 0.22, lz: 0.3, rx: -0.25, rz: -0.3 },
-  giong: { hy: -0.1, hw: -36, tp: 7, tw: -10, gx: -0.3, gy: 0.3, gz: -0.12, az: 6, el: 10, ro: 90, os: -0.5, ok: 1, lx: 0.22, lz: 0.34, rx: -0.26, rz: -0.32 },
-  son: { hy: -0.1, hw: -24, tp: 7, tw: -10, gx: -0.24, gy: 0.34, gz: 0.2, az: 56, el: 38, ro: 90, os: 0.5, ok: 1, lx: 0.25, lz: 0.26, rx: -0.27, rz: -0.26 },
+  thuy: { hy: -0.1, hw: -30, tp: 9, tw: -14, gx: -0.34, gy: 0.62, gz: -0.12, az: 12, el: -27, ro: 90, os: -0.5, ok: 1, lx: 0.18, lz: 0.32, rx: -0.22, rz: -0.32 },
+  hoa: { hy: 0, hw: -14, tp: -2, tw: -10, gx: -0.36, gy: 0.0, gz: -0.18, az: 172, el: 72, ro: 0, ok: 0, ox: 0.1, oy: 0.46, oz: 0.46, lx: 0.07, lz: 0.16, rx: -0.1, rz: -0.08 },
+  ho: { hy: -0.16, hw: -34, tp: 14, tw: -14, gx: -0.46, gy: 0.06, gz: -0.16, az: -144, el: -21, ro: 0, ok: 0, ox: 0.2, oy: 0.44, oz: 0.52, lx: 0.24, lz: 0.4, rx: -0.28, rz: -0.36 },
+  giong: { hy: -0.14, hw: -40, tp: 4, tw: -16, gx: -0.34, gy: 0.74, gz: -0.12, az: 10, el: -5, ro: 90, os: -0.5, ok: 1, lx: 0.2, lz: 0.42, rx: -0.26, rz: -0.36 },
+  son: { hy: -0.05, hw: -12, tp: -4, tw: -6, gx: -0.3, gy: 0.34, gz: 0.22, az: -16, el: 142, ro: 90, ok: 0, ox: 0.3, oy: 0.02, oz: 0.06, lx: 0.28, lz: 0.14, rx: -0.28, rz: -0.14 },
 };
 const REST = {
-  thuy: { gx: -0.4, gy: -0.06, gz: 0.12, az: 0, el: 87, ok: 0, ox: 0.25, oy: 0.03, oz: 0.05, hw: -8, tw: 0, lz: 0.1, rz: -0.08, hy: -0.01 },
-  hoa: { gx: -0.4, gy: -0.04, gz: 0.14, az: 0, el: 86, ro: 0, hw: 6, tw: 0, lz: 0.08, rz: -0.06 },
-  ho: { gx: -0.05, gy: 0.36, gz: 0.4, az: 0, el: -46, ro: 0, ok: 1, os: 0.2, hw: 0, tw: 0, lx: 0.24, lz: 0.02, rx: -0.24, rz: 0, hy: -0.02 },
-  giong: { gx: -0.44, gy: 0.2, gz: 0.16, az: 0, el: 87, ro: 90, ok: 0, ox: 0.3, oy: 0.04, oz: 0.12, hw: 8, tw: 0, lx: 0.22, lz: 0.08, rx: -0.22, rz: -0.06, hy: -0.02 },
-  son: { gx: -0.42, gy: 0.16, gz: 0.2, az: 0, el: 88, ro: 0, ok: 0, ox: 0.3, oy: 0.04, oz: 0.12, hw: -6, tw: 0, lx: 0.23, lz: 0.06, rx: -0.23, rz: -0.06, hy: -0.02 },
+  thuy: { gx: -0.3, gy: 0.1, gz: -0.2, az: 70, el: -30, ro: 0, ok: 0, ox: 0.28, oy: 0.02, oz: 0.04, hw: -8, tw: 0, tp: 0, lx: 0.14, lz: 0.1, rx: -0.16, rz: -0.08, hy: -0.01 },
+  hoa: { gx: -0.28, gy: 0.2, gz: 0.3, az: 90, el: 6, ro: 0, ok: 1, os: -0.5, hw: 0, tw: 0, lz: 0.06, rz: -0.04 },
+  ho: { gx: -0.05, gy: 0.36, gz: 0.4, az: 0, el: -46, ro: 0, ok: 1, os: 0.2, tp: 6, hw: 0, tw: 0, lx: 0.24, lz: 0.02, rx: -0.24, rz: 0, hy: -0.02 },
+  giong: { gx: -0.44, gy: 0.2, gz: 0.16, az: 0, el: 87, ro: 90, ok: 0, ox: 0.3, oy: 0.04, oz: 0.12, tp: 2, hw: 8, tw: 0, lx: 0.22, lz: 0.08, rx: -0.22, rz: -0.06, hy: -0.02 },
+  son: { tp: -5, hw: -4, tw: 0, lx: 0.24, lz: 0.08, rx: -0.24, rz: -0.06, hy: -0.02 },
 };
-const CARRY = { // kéo đao sát đất, cắp bút sau lưng, vác kiếm trên vai
-  thuy: { gx: -0.36, gy: 0.02, gz: -0.16, az: -166, el: -17, ro: 0, ok: 0 },
-  hoa: { gx: -0.32, gy: 0.02, gz: -0.18, az: -172, el: -6, ro: 0, ok: 0 },
-  ho: { gx: -0.3, gy: 0.34, gz: 0.24, az: -8, el: 150, ro: 90, ok: 0 },
-  giong: { gx: -0.38, gy: 0.1, gz: -0.06, az: 4, el: 9, ro: 90, ok: 0 },
+const CARRY = { // chạy: chĩa đao rẽ nước, bút giắt sau lưng, lê kiếm bên hông, giáo trên đầu, rìu trên vai
+  thuy: { gx: -0.38, gy: 0.12, gz: 0.02, az: 8, el: -13, ro: 90, ok: 0 },
+  hoa: { gx: -0.34, gy: 0.06, gz: -0.2, az: 172, el: 50, ro: 0, ok: 0 },
+  ho: { gx: -0.42, gy: 0.02, gz: -0.18, az: -150, el: -15, ro: 0, ok: 0 },
+  giong: { gx: -0.38, gy: 0.78, gz: 0, az: 4, el: 3, ro: 90, ok: 0 },
   son: { gx: -0.3, gy: 0.36, gz: 0.24, az: -14, el: 146, ro: 90, ok: 0 },
 };
 
@@ -54,7 +55,7 @@ function gait(P, id, p) {
 // ---------- Nhảy, lướt, trúng đòn ----------
 const RISE = { hy: 0.03, hw: -6, tp: 5, tw: -10, lx: 0.11, ly: 0.44, lz: 0.28, lp: 12, rx: -0.11, ry: 0.06, rz: -0.36, rp: 62, fly: 1, ok: 0, ox: 0.33, oy: 0.72, oz: 0.3 };
 const FALL = { hy: 0, hw: 4, tp: 13, tw: 8, lx: 0.2, ly: 0.2, lz: 0.26, lp: 14, rx: -0.2, ry: 0.38, rz: -0.2, rp: 48, fly: 1, ok: 0, ox: 0.6, oy: 0.62, oz: 0.02 };
-const AIRED = { thuy: [{ az: -160, el: -34, gx: -0.4, gy: 0.06, gz: -0.12 }, { az: -140, el: 34, gx: -0.5, gy: 0.44, gz: 0 }], hoa: [{ az: -170, el: -30, gx: -0.36, gy: 0.02, gz: -0.16 }, { az: -140, el: 26, gx: -0.48, gy: 0.4, gz: -0.04 }], ho: [{ az: -10, el: 158, gx: -0.3, gy: 0.36, gz: 0.2 }, { az: -20, el: 118, gx: -0.32, gy: 0.56, gz: 0.16 }], giong: [{ az: 10, el: 40, gx: -0.4, gy: 0.4, gz: 0 }, { az: 0, el: -24, gx: -0.36, gy: 0.74, gz: 0.1 }], son: [{ az: -14, el: 152, gx: -0.3, gy: 0.38, gz: 0.2 }, { az: -20, el: 112, gx: -0.32, gy: 0.6, gz: 0.16 }] };
+const AIRED = { thuy: [{ az: 14, el: -20, gx: -0.4, gy: 0.3, gz: 0 }, { az: 6, el: -44, gx: -0.4, gy: 0.66, gz: 0.08 }], hoa: [{ az: 172, el: 36, gx: -0.38, gy: 0.08, gz: -0.16 }, { az: 160, el: 66, gx: -0.46, gy: 0.36, gz: -0.06 }], ho: [{ az: -152, el: -34, gx: -0.42, gy: 0.04, gz: -0.12 }, { az: -112, el: 18, gx: -0.52, gy: 0.44, gz: 0 }], giong: [{ az: 6, el: 6, gx: -0.4, gy: 0.8, gz: 0 }, { az: 0, el: -28, gx: -0.36, gy: 0.84, gz: 0.1 }], son: [{ az: -14, el: 152, gx: -0.3, gy: 0.38, gz: 0.2 }, { az: -20, el: 112, gx: -0.32, gy: 0.6, gz: 0.16 }] };
 const TUCK = { hy: 0.02, tp: 42, tw: 0, hw: 0, lx: 0.13, ly: 0.62, lz: 0.26, lp: 40, rx: -0.13, ry: 0.58, rz: 0.2, rp: 40, fly: 1, ok: 0, ox: 0.24, oy: 0.12, oz: 0.42 };
 const DASH = {
   f: { hy: -0.3, hz: 0.06, hp: 8, hw: -14, tp: 40, tw: -10, lx: 0.1, lz: 0.6, rx: -0.12, ry: 0.24, rz: -0.8, rp: 66, ok: 0, ox: 0.36, oy: 0.3, oz: -0.4, gx: -0.38, gy: 0.16, gz: -0.3 },
@@ -76,7 +77,7 @@ const L2 = { ...STEP, hy: -0.14, hz: 0.1, hw: -34, tp: -2, tw: -40, gx: -0.46, g
 const C0 = { ...BACK, hy: 0, hz: -0.06, hp: -6, hw: -10, tp: -16, tw: -8, np: 6, gx: -0.06, gy: 0.9, gz: 0.02, az: 0, el: 142, ro: 90, ok: 1 }, C1 = { hp: 0, tp: 8, tw: 0, gx: -0.05, gy: 0.74, gz: 0.42, el: 58 };
 const C2 = { ...STEP, lz: 0.58, hy: -0.27, hz: 0.12, hp: 8, hw: 2, tp: 34, tw: 6, gx: -0.04, gy: 0.12, gz: 0.46, az: 0, el: -24, ro: 90 }, C3 = { ...C2, hy: -0.29, tp: 37, el: -28 };
 const ASTRIDE = { hy: 0, hz: 0, hw: 0, tw: 0, lx: 0.4, ly: 0.32, lz: 0.2, lp: -8, rx: -0.4, ry: 0.32, rz: 0.2, rp: -8, fly: 1, ok: 0, ox: 0.1, oy: 0.12, oz: 0.5 }; // ngồi trên lưng ngựa, tay trái giữ cương
-const SADDLE = { ...ASTRIDE, tp: 5, gx: -0.4, gy: 0.36, gz: 0.14, az: -158, el: 50, ro: 45 }; // bó tre vác chéo qua vai
+const SADDLE = { ...ASTRIDE, tp: 2, gx: -0.5, gy: 0.4, gz: 0.1, az: -96, el: 60, ro: 45 }; // bó tre giương chếch sang phải như cầm cờ
 const lone = (a, o) => a.map(([t, p]) => [t, { ...p, ...o }]);
 
 const CLIPS = {
@@ -100,11 +101,10 @@ const CLIPS = {
   inkL: { w: { ...L0, ok: 0, gx: 0.26, gy: 0.2, gz: 0.32, az: 116, el: -14, ox: 0.42, oy: 0.5, oz: -0.2 }, k: lone([[0.12, { ...L1, gy: 0.34, el: 4 }], [0.28, { ...L2, lz: 0.56, hy: -0.22, gx: -0.5, gy: 0.52, gz: 0.16, az: -92, el: 14 }], [0.62, { ...L3, lz: 0.56, hy: -0.23, gx: -0.52, gy: 0.54, gz: 0.08, az: -108, el: 18 }]], { ok: 0, ox: 0.44, oy: 0.4, oz: 0.3 }), rec: 0.64 },
   flick: { w: { ...BACK, hy: -0.2, hz: -0.06, hw: -34, tp: 12, tw: -30, gx: -0.4, gy: -0.02, gz: -0.24, az: -172, el: -14, ro: 180, ok: 0, ox: 0.16, oy: 0.4, oz: 0.44 }, // vẩy mực từ dưới lên
     k: [[0.12, { hw: -8, tp: 6, tw: -6, gx: -0.34, gy: 0.04, gz: 0.34, az: -40, el: -18, ro: 230, ox: 0.4, oy: 0.4, oz: 0.2 }], [0.26, { ...STEP, hy: -0.08, hz: 0.08, hw: 10, tp: -6, tw: 16, gx: -0.2, gy: 0.82, gz: 0.44, az: -6, el: 44, ro: 270, ox: 0.5, oy: 0.3, oz: -0.24 }], [0.6, { ...STEP, hy: -0.06, hz: 0.08, hw: 12, tp: -8, tw: 20, gx: -0.18, gy: 0.88, gz: 0.38, az: -2, el: 58, ro: 270, ox: 0.5, oy: 0.28, oz: -0.28 }]], rec: 0.62 },
-  rise: { w: { hy: -0.4, hw: -20, tp: 30, tw: -30, gx: -0.4, gy: 0.1, gz: 0, az: -110, el: -8, ro: 180, ok: 0, lx: 0.24, lz: 0.2, rx: -0.24, rz: -0.2 }, // trồi khỏi vũng, xoáy bút quanh người
+  rise: { w: { hy: -0.4, hw: -20, tp: 30, tw: -30, gx: -0.4, gy: 0.1, gz: 0, az: -110, el: -8, ro: 180, ok: 0, lx: 0.24, lz: 0.2, rx: -0.24, rz: -0.2 }, // hạc giấy tan ra thành người, xoáy bút quanh mình
     k: [[0.2, { hy: -0.16, hw: 0, tp: 6, tw: 0, turn: 190, gx: -0.48, gy: 0.36, gz: 0.16, az: -84, el: 2, ox: 0.54, oy: 0.44, oz: 0 }], [0.42, { hy: 0.02, hw: 0, tp: -8, tw: 10, turn: 360, gx: -0.4, gy: 0.74, gz: 0.2, az: -60, el: 26, ox: 0.54, oy: 0.56, oz: -0.06, lp: 25, rp: 25, lx: 0.14, rx: -0.14 }], [0.62, { hy: 0, tp: -6, tw: 10, hw: 0, turn: 360, gx: -0.42, gy: 0.72, gz: 0.16, az: -66, el: 30, ox: 0.54, oy: 0.54, oz: -0.06, lp: 14, rp: 14, lx: 0.14, rx: -0.14 }]], rec: 0.62 },
-  sink: { w: { hy: -0.3, tp: 26, gx: -0.38, gy: 0.02, gz: 0, az: -120, el: -10, ok: 0 }, k: [[0.3, { hy: -0.42, tp: 34 }]], rec: 0.6 },
-  stamp: { w: { ...BACK, hy: 0.02, hw: 0, tp: -14, tw: 0, np: 8, gx: -0.1, gy: 0.94, gz: 0.16, az: 0, el: 104, ro: 90, os: 0.34, ok: 1, lp: 20, rp: 20 }, // dựng bút lên trời rồi nện chuôi xuống như đóng triện
-    k: [[0.1, { hy: -0.1, tp: 8, gx: -0.1, gy: 0.7, gz: 0.4, el: 92 }], [0.2, { hy: -0.38, hz: 0.08, hp: 6, tp: 30, hw: 0, tw: 0, gx: -0.08, gy: 0.34, gz: 0.46, az: 0, el: 80, os: 0.3, lx: 0.26, lz: 0.36, rx: -0.26, rz: -0.3, rp: 30 }], [0.64, { hy: -0.4, hz: 0.08, hp: 6, tp: 32, hw: 0, tw: 0, gx: -0.08, gy: 0.33, gz: 0.46, az: 0, el: 79, os: 0.3, lx: 0.26, lz: 0.36, rx: -0.26, rz: -0.3, rp: 30 }]], rec: 0.66 },
+  paint: { w: { ...BACK, hy: -0.1, hz: 0.02, hw: -34, tp: 6, tw: -22, np: -4, gx: -0.2, gy: 0.62, gz: 0.5, az: -6, el: 14, ro: 0, ok: 0, ox: 0.16, oy: 0.22, oz: -0.3, lz: 0.34, rz: -0.34 }, live: (P, h) => { P.az += 26 * Math.sin(h * 5.2); P.el += 14 * Math.sin(h * 7.1 + 1); P.tw += 8 * Math.sin(h * 5.2 - 0.5); }, // giơ bút ra trước, đưa qua đưa lại dẫn đầu rồng; xong thì chấm một cái là điểm mắt
+    k: [[0.12, { hy: -0.06, hz: -0.06, tp: -8, tw: -34, gx: -0.36, gy: 0.74, gz: 0.16, az: -4, el: 26 }], [0.24, { ...STEP, lz: 0.62, hy: -0.22, hz: 0.14, hw: 8, tp: 18, tw: 18, gx: -0.08, gy: 0.52, gz: 0.54, az: 0, el: -2, ox: 0.44, oy: 0.36, oz: -0.36 }], [0.5, { ...STEP, lz: 0.62, hy: -0.23, hz: 0.14, hw: 10, tp: 19, tw: 20, gx: -0.08, gy: 0.52, gz: 0.54, az: 0, el: -4, ox: 0.44, oy: 0.36, oz: -0.38 }]], rec: 0.54 },
   stroke: { w: { ...BACK, lz: 0.4, rz: -0.44, hy: -0.32, hz: -0.1, hw: -56, tp: 14, tw: -40, gx: -0.36, gy: 0.3, gz: -0.26, az: -176, el: 10, ro: 90, ok: 0, ox: 0.02, oy: 0.44, oz: 0.46 }, // nén người, rồi phóng một nét thẳng ra trước
     k: [[0.1, { hw: -10, tp: 14, tw: -4, gx: -0.2, gy: 0.72, gz: 0.2, az: -176, el: 60 }], [0.13, { hw: 0, tw: 4, gx: -0.12, gy: 0.74, gz: 0.4, az: -176, el: 118 }], [0.24, { ...STEP, lz: 0.68, rz: -0.52, hy: -0.36, hz: 0.16, hw: 24, tp: 30, tw: 26, gx: -0.02, gy: 0.34, gz: 0.52, az: -176, el: 184, ox: 0.46, oy: 0.5, oz: -0.36 }], [0.66, { ...STEP, lz: 0.68, rz: -0.52, hy: -0.38, hz: 0.16, hw: 26, tp: 32, tw: 28, gx: -0.02, gy: 0.33, gz: 0.52, az: -176, el: 188, ox: 0.46, oy: 0.48, oz: -0.4 }]], rec: 0.68 },
 
@@ -112,12 +112,14 @@ const CLIPS = {
   cleave: { w: { ...C0, hy: 0.02, hp: -10, tp: -20, gy: 0.94, gz: -0.02, el: 158, lz: 0.34 }, live: (P, h) => { P.el += 6 * Math.min(1, h * 5); }, k: [[0.1, C1], [0.2, { ...C2, lz: 0.66, rz: -0.5, hy: -0.36, tp: 42, gy: 0.04, gz: 0.44, el: -22 }], [0.66, { ...C3, lz: 0.66, rz: -0.5, hy: -0.38, tp: 45, gy: 0.02, gz: 0.44, el: -23 }]], rec: 0.7 },
   grasp: { w: { hy: -0.08, hw: 22, tp: -4, tw: 26, gx: -0.4, gy: 0.02, gz: 0.02, az: -120, el: -22, ok: 0, ox: 0.32, oy: 0.7, oz: 0.1 }, // xoè tay trái ra trước rồi siết lại, giật xuống
     k: [[0.14, { hy: -0.14, hw: -20, tp: 10, tw: -24, gx: -0.44, gy: 0.06, gz: -0.14, az: -140, el: -16, ox: 0.1, oy: 0.56, oz: 0.66, lz: 0.46, rz: -0.38 }], [0.34, { hy: -0.18, hw: -20, tp: 12, tw: -24, gx: -0.44, gy: 0.06, gz: -0.16, az: -142, el: -16, ox: 0.1, oy: 0.54, oz: 0.68, lz: 0.46, rz: -0.38 }], [0.62, { hy: -0.24, hw: -10, tp: 18, tw: -10, gx: -0.44, gy: 0.06, gz: -0.12, az: -140, el: -16, ox: 0.18, oy: 0.2, oz: 0.42, lz: 0.46, rz: -0.38 }]], rec: 0.66 },
-  iai: { w: { ...BACK, hy: -0.34, hz: -0.04, hw: 36, tp: 26, tw: 34, np: -4, gx: 0.2, gy: 0.06, gz: 0.18, az: 152, el: -8, ro: 180, ok: 1, os: 0.16, lz: 0.44, rz: -0.42 }, // thu kiếm bên hông trái, vụt qua là đã chém xong
-    k: [[0.05, { ...L1, gy: 0.3, el: 4, ro: 180, hy: -0.3 }], [0.14, { hy: -0.36, hz: 0.1, hw: -30, tp: 18, tw: -34, gx: -0.5, gy: 0.42, gz: 0.14, az: -98, el: 6, ro: 180, ok: 0, ox: 0.5, oy: 0.4, oz: -0.1, lx: 0.16, lz: 0.62, rx: -0.2, rz: -0.56, rp: 30 }], [0.66, { hy: -0.36, hz: 0.1, hw: -32, tp: 18, tw: -38, gx: -0.52, gy: 0.44, gz: 0.08, az: -108, el: 8, ro: 180, ok: 0, ox: 0.52, oy: 0.4, oz: -0.14, lx: 0.16, lz: 0.62, rx: -0.2, rz: -0.56, rp: 30 }]], rec: 0.7 },
+  gape: { w: { ...BACK, hy: -0.16, hw: -26, tp: 6, tw: -22, np: -4, gx: -0.46, gy: 0.1, gz: -0.18, az: -146, el: -14, ro: 0, ok: 0, ox: 0.08, oy: 0.56, oz: 0.68, lx: 0.2, lz: 0.44, rx: -0.24, rz: -0.4 }, live: (P, h) => { const q = Math.min(1, h * 2) * 0.014; P.ox += q * Math.sin(h * 71); P.oy += q * Math.sin(h * 83); P.tp += 4 * Math.min(1, h); }, // xoè tay trái ra trước hút hết mọi thứ vào, nuốt được rồi thì thu tay về ghì trước ngực
+    k: [[0.14, { hy: -0.1, hw: 6, tp: -8, tw: 14, np: 4, ox: 0.16, oy: 0.36, oz: 0.3 }], [0.86, { hy: -0.16, hw: 12, tp: -4, tw: 20, np: 6, ox: 0.2, oy: 0.3, oz: 0.24 }]], rec: 0.88 },
+  slip: { w: { ...BACK, hy: -0.2, hw: -40, tp: 20, tw: -30, gx: -0.4, gy: 0.1, gz: -0.2, az: -160, el: -8, ro: 0, ok: 0, ox: 0.1, oy: 0.5, oz: 0.5 }, // nghiêng vai chui qua khe, chân chưa kịp chạm đất đã xoay người lại
+    k: [[0.1, { hy: -0.3, hp: 8, tp: 38, tw: -36, turn: 60, ox: 0.06, oy: 0.2, oz: 0.5 }], [0.36, { hy: -0.24, hw: 0, tp: 16, tw: 0, turn: 360, gx: -0.5, gy: 0.24, gz: 0.02, az: -96, el: -8, ox: 0.5, oy: 0.4, oz: 0.1, lx: 0.24, lz: 0.34, rx: -0.26, rz: -0.34 }], [0.6, { hy: -0.2, hw: -8, tp: 12, tw: -8, turn: 360, gx: -0.48, gy: 0.2, gz: -0.08, az: -120, el: -10, ox: 0.46, oy: 0.4, oz: 0.2, lx: 0.24, lz: 0.34, rx: -0.26, rz: -0.34 }]], rec: 0.62 },
   reap: { w: { ...R0, lz: 0.4, rz: -0.44, hy: -0.22, hw: -56, tp: 8, tw: -44, gx: -0.42, gy: 0.42, gz: -0.18, az: -160, el: 16, ro: 0 }, // quét ngang cả người, vầng trăng văng ra từ lưỡi kiếm; quay về thì đưa tay trái ra đón
     k: [[0.1, { ...R1, el: 2, ro: 0 }], [0.22, { ...R2, lz: 0.64, rz: -0.5, hy: -0.3, el: -6, ro: 0 }], [0.6, { ...R3, lz: 0.64, rz: -0.5, hy: -0.32, el: -10, ro: 0, ok: 0, ox: 0.4, oy: 0.56, oz: 0.4 }]], rec: 0.64 },
-  hoist: { w: { hy: -0.2, hw: -14, tp: -4, tw: -8, np: -24, gx: -0.44, gy: 0.12, gz: -0.04, az: -118, el: -14, ro: 0, ok: 0, ox: 0.2, oy: 0.9, oz: 0.24, lx: 0.24, lz: 0.3, rx: -0.26, rz: -0.26 }, live: (P, h) => { const q = Math.min(1, h * 1.2) * 0.02; P.ox += Math.sin(h * 83) * q; P.hx += Math.sin(h * 71) * q; P.oy += 0.12 * Math.min(1, h); }, // một tay nâng ngôi sao trên đầu, bóp nát nó rồi giật mạnh xuống
-    k: [[0.06, { hy: -0.06, tp: -14, np: -28, ox: 0.16, oy: 1.04, oz: 0.16 }], [0.60, { hy: -0.14, tp: -12, np: -28, ox: 0.14, oy: 1.06, oz: 0.12 }], [0.66, { hy: 0.03, tp: -18, ox: 0.12, oy: 1.1, oz: 0.02, lp: 14, rp: 14 }], [0.72, { ...STEP, hy: -0.38, hz: 0.08, hp: 6, hw: 10, tp: 34, tw: 16, np: 4, ox: 0.2, oy: 0.0, oz: 0.46, gx: -0.48, gy: 0.3, gz: -0.2, az: -140, el: 10, lp: 0 }], [0.84, { ...STEP, hy: -0.4, hz: 0.08, hp: 6, hw: 10, tp: 36, tw: 16, np: 4, ox: 0.2, oy: -0.02, oz: 0.46, gx: -0.48, gy: 0.3, gz: -0.2, az: -140, el: 10, lp: 0 }]], rec: 0.85 },
+  eclipse: { w: { ...BACK, hy: -0.32, hw: -10, tp: 28, tw: -10, np: 6, gx: -0.42, gy: 0.06, gz: -0.1, az: -130, el: -14, ro: 0, ok: 0, ox: 0.2, oy: 0.02, oz: 0.42, lx: 0.26, lz: 0.28, rx: -0.28, rz: -0.26 }, live: (P, h) => { P.oy += 0.5 * Math.min(1, h * 2.4); P.hx += 0.01 * Math.sin(h * 70); }, // bốc mặt trời đen từ dưới đất nâng lên quá đầu, rồi dang cả hai tay che trời
+    k: [[0.16, { hy: 0.01, tp: -14, np: -22, hw: 0, tw: 0, ox: 0.22, oy: 1.06, oz: 0.16, gx: -0.5, gy: 0.3, gz: 0, az: -104, el: 8, lp: 12, rp: 12 }], [0.34, { hy: -0.06, tp: -12, np: -20, ox: 0.5, oy: 0.86, oz: 0.02, gx: -0.54, gy: 0.52, gz: 0, az: -94, el: 22, lp: 0, rp: 0 }], [0.62, { hy: -0.07, tp: -13, np: -20, ox: 0.52, oy: 0.86, oz: 0, gx: -0.54, gy: 0.53, gz: 0, az: -94, el: 24, lp: 0, rp: 0 }]], rec: 0.66 },
   push: { w: { hy: -0.12, hw: 40, tp: 4, tw: 34, gx: -0.42, gy: 0.14, gz: 0.08, az: -112, el: -14, ok: 0, ox: 0.36, oy: 0.34, oz: -0.1 }, // gom điểm kỳ dị bên hông rồi đẩy lòng bàn tay ra
     k: [[0.12, { hy: -0.2, hz: 0.08, hw: -22, tp: 12, tw: -26, gx: -0.46, gy: 0.2, gz: -0.16, az: -142, el: -8, ox: 0.08, oy: 0.52, oz: 0.7, lx: 0.18, lz: 0.52, rx: -0.22, rz: -0.46, rp: 24 }], [0.64, { hy: -0.21, hz: 0.08, hw: -24, tp: 13, tw: -28, gx: -0.46, gy: 0.2, gz: -0.18, az: -144, el: -8, ox: 0.08, oy: 0.52, oz: 0.72, lx: 0.18, lz: 0.52, rx: -0.22, rz: -0.46, rp: 24 }]], rec: 0.66 },
 
@@ -138,13 +140,13 @@ const CLIPS = {
   breathe: { w: { ...ASTRIDE, hp: -6, tp: -16, gx: -0.44, gy: 0.74, gz: -0.04, az: -156, el: 52, oy: 0.3, oz: 0.42 }, k: [[0.1, { ...ASTRIDE, hp: 10, tp: 28, gx: -0.46, gy: 0.5, gz: -0.12, az: -150, el: 34, oz: 0.52 }], [0.8, { ...ASTRIDE, hp: 10, tp: 32, gx: -0.46, gy: 0.5, gz: -0.12, az: -152, el: 32, oz: 0.52 }]], rec: 0.82 },
   bound: { w: { ...ASTRIDE, tp: 14, gx: -0.42, gy: 0.5, gz: 0, az: -140, el: 40 }, k: [[0.16, { ...ASTRIDE, hp: -8, tp: 4, gx: -0.42, gy: 0.94, gz: 0, az: -150, el: 60 }], [0.44, { ...ASTRIDE, hp: -4, tp: -8, gx: -0.36, gy: 1.04, gz: 0.08, az: -20, el: 84 }], [0.58, { ...ASTRIDE, hp: 10, tp: 36, gx: -0.36, gy: 0.3, gz: 0.5, az: -10, el: -8 }], [0.7, { ...ASTRIDE, hp: 8, tp: 32, gx: -0.38, gy: 0.28, gz: 0.48, az: -14, el: -10 }]], rec: 0.68 },
   charge: { w: { ...ASTRIDE, hp: -8, tp: -10, np: -6, gx: -0.36, gy: 1.04, gz: 0.04, az: -20, el: 86 }, k: [[0.12, { ...ASTRIDE, hp: 12, tp: 34, gx: -0.32, gy: 0.36, gz: 0.44, az: 0, el: 4 }], [0.7, { ...ASTRIDE, hp: 12, tp: 38, gx: -0.32, gy: 0.34, gz: 0.46, az: 0, el: 2 }]], rec: 0.72 },
-  // Sơn Tinh: rìu dựng bên phải, tay trái sai khiến. X mượn nhát bổ của Hố Đen, V mượn thế múc lên của Thủy Tinh
+  // Sơn Tinh: rìu dựng bên phải, tay trái sai khiến. X mượn thế múc lên của Thủy Tinh, V mượn nhát bổ của Hố Đen
   loose: { w: { ...BACK, hy: -0.12, hw: 34, tp: -4, tw: 30, gx: -0.42, gy: 0.2, gz: 0.12, az: -30, el: 84, ro: 0, ok: 0, ox: 0.5, oy: 0.66, oz: -0.12 }, k: [[0.14, { ...STEP, hy: -0.2, hz: 0.08, hw: -20, tp: 14, tw: -26, gx: -0.46, gy: 0.2, gz: 0, az: -60, el: 78, ox: 0.06, oy: 0.52, oz: 0.7 }], [0.56, { ...STEP, hy: -0.21, hz: 0.08, hw: -22, tp: 15, tw: -28, gx: -0.46, gy: 0.2, gz: -0.02, az: -62, el: 76, ox: 0.06, oy: 0.5, oz: 0.7 }]], rec: 0.6 },
   canter: { w: { ...ASTRIDE, tp: 10, gx: -0.46, gy: 0.3, gz: 0, az: -140, el: 20, ro: 0 }, k: [[0.1, { ...ASTRIDE, hp: 10, tp: 26, gx: -0.5, gy: 0.22, gz: -0.12, az: -150, el: 4, ro: 0 }], [0.5, { ...ASTRIDE, hp: 10, tp: 28, gx: -0.5, gy: 0.2, gz: -0.12, az: -154, el: 2, ro: 0 }], [0.64, { ...ASTRIDE, hp: 4, tp: 12, gx: -0.4, gy: 0.42, gz: 0.46, az: -20, el: 14, ro: 180 }], [0.74, { ...ASTRIDE, hp: 2, tp: 2, gx: -0.36, gy: 0.8, gz: 0.4, az: 6, el: 56, ro: 180 }]], rec: 0.74 },
   uplift: { w: { ...BACK, lx: 0.3, rx: -0.3, hy: -0.44, hz: 0.02, hw: -10, tp: 40, tw: -6, gx: -0.46, gy: 0.34, gz: 0.18, az: 0, el: 88, ro: 0, ok: 0, ox: 0.2, oy: -0.1, oz: 0.52 }, live: (P, h) => { P.oy += 0.02 * Math.sin(h * 60); }, // áp tay xuống đất, rồi nhấc cả ngọn núi lên quá đầu
     k: [[0.18, { ...BACK, lx: 0.28, rx: -0.28, hy: 0.02, hp: -4, tp: -16, np: -20, hw: 0, tw: 0, gx: -0.4, gy: 0.98, gz: 0.12, az: -30, el: 84, ox: 0.34, oy: 1.06, oz: 0.16, lp: 12, rp: 12 }], [0.64, { ...BACK, lx: 0.28, rx: -0.28, hy: 0.01, hp: -4, tp: -18, np: -20, hw: 0, tw: 0, gx: -0.4, gy: 1.0, gz: 0.1, az: -30, el: 84, ox: 0.34, oy: 1.08, oz: 0.14, lp: 12, rp: 12 }]], rec: 0.68 },
 };
-const LASTS = { cutR: 0.42, cutL: 0.42, cutV: 0.62, spin: 0.52, stir: 0.6, surf: 0.75, plunge: 0.8, heave: 0.9, inkR: 0.52, inkL: 0.6, flick: 0.55, rise: 0.62, sink: 0.4, stamp: 0.85, stroke: 0.9, cleave: 0.8, reap: 0.8, grasp: 0.6, iai: 0.62, hoist: 1.36, push: 0.8, stabA: 0.42, stabC: 0.66, rally: 0.72, wheel: 1.02, hurl: 0.9, ignite: 0.8, sweepR: 0.46, sweepL: 0.46, sweepV: 0.66, wrench: 1.55, release: 0.8, breathe: 1, bound: 0.84, charge: 0.7, loose: 0.62, canter: 0.88, uplift: 0.95 }; // giây từ lúc vung tới lúc về thế thủ
+const LASTS = { cutR: 0.42, cutL: 0.42, cutV: 0.62, spin: 0.52, stir: 0.6, surf: 0.75, plunge: 0.8, heave: 0.9, inkR: 0.52, inkL: 0.6, flick: 0.55, rise: 0.62, paint: 0.62, stroke: 0.9, cleave: 0.8, reap: 0.8, grasp: 0.6, gape: 0.85, slip: 0.55, eclipse: 0.95, push: 0.8, stabA: 0.42, stabC: 0.66, rally: 0.72, wheel: 1.02, hurl: 0.9, ignite: 0.8, sweepR: 0.46, sweepL: 0.46, sweepV: 0.66, wrench: 1.55, release: 0.8, breathe: 1, bound: 0.84, charge: 0.7, loose: 0.62, canter: 0.88, uplift: 0.95 }; // giây từ lúc vung tới lúc về thế thủ
 export const CLIP_NAMES = Object.keys(CLIPS), lasts = (key) => LASTS[key], fade = (key, sw) => 1 - ss(CLIPS[key].rec, 1, sw);
 
 function strike(id, act) {

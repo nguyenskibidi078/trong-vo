@@ -11,7 +11,7 @@ import { TOUCH } from './device.js';
 import { LITE } from './prefs.js';
 
 const FINAL = NOISE + /* glsl */`
-uniform sampler2D tDiffuse,uPage,uGlow; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
+uniform sampler2D tDiffuse,uPage,uGlow; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform float uBlot; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
 #ifdef CUT
 // ---------- Trang giấy của Nhất Bút ----------
 float cutY(float x){ return uCut.x+uCut.y*x+.016*sin(x*6.+1.); } // đường chém: cao độ theo x trên trang
@@ -39,6 +39,10 @@ void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
   ${LITE ? 'c+=texture2D(uGlow,uv).rgb;' : ''}
   if(uHit.w>.001){ // khung hình nhấn: nền đen, chỉ còn đường viền và tia chém màu giấy. Nền trắng sẽ loé cả màn hình, hại mắt
     vec2 d=(vT-uHit.xy)*vec2(uAsp,1.); float l=dot(texture2D(tDiffuse,vT).rgb,vec3(.3,.55,.15)),r=length(d),ray=smoothstep(.70,.76,vn(vec2(atan(d.y,d.x)*24.,3.)))*smoothstep(.14,.5,r); vec2 o=vec2(.0022/uAsp,.0022); float g=abs(l-dot(texture2D(tDiffuse,vT+o).rgb,vec3(.3,.55,.15)))+abs(l-dot(texture2D(tDiffuse,vT+vec2(o.x,-o.y)).rgb,vec3(.3,.55,.15))); c=mix(c,mix(vec3(.010,.008,.012),vec3(.86,.80,.70),max(smoothstep(.25,.6,g),ray)),uHit.w); }
+  if(uBlot>0.){ // mực của hình nhân bắn vào mắt: mấy vệt loang rồi chảy xuống. uBlot là số nhịp còn lại
+    float m=0.,g=144.-uBlot; for(int i=0;i<7;i++){ vec2 h=h22(vec2(float(i)*3.7+1.,5.3)),d=q-vec2((float(i)+.5)/7.*uAsp+(h.x-.5)*.2,.24+.58*h.y); float r=(.12+.10*h.y)*(.5+.5*min(1.,g/5.)),e=length(d)+.07*(vn(d*20.+h*9.)-.5)+.02*(vn(d*66.)-.5),w=.009+.010*h.x;
+      m=max(m,max(smoothstep(r,r-.012,e),smoothstep(w,w-.005,abs(d.x-(h.y-.5)*r))*step(-r*.6-(.05+.24*h.x)*min(1.,g/70.),d.y)*step(d.y,0.))); }
+    c=mix(c,vec3(.006,.007,.010),m*.97*smoothstep(0.,40.,uBlot)); }
 #ifdef CUT
   c=mix(c,c*vec3(.62,.88,.86)+vec3(0.,.004,.006),uUnder*.7);
   if(uFlood>.001){ float body=smoothstep(0.,mix(.42,1.6,uClear),dep); vec3 w=mix(vec3(.008,.13,.125),vec3(.001,.022,.026),smoothstep(0.,.8,dep));
@@ -84,7 +88,7 @@ export function buildStage() {
   if (LITE) { bloom._basic.visible = bloom.blendMaterial.visible = false; const f = bloom.materialHighPassFilter; f.fragmentShader = f.fragmentShader.replace('texture2D( tDiffuse, vUv )', '(texture2D(tDiffuse,vUv+o)+texture2D(tDiffuse,vUv-o)+texture2D(tDiffuse,vUv+vec2(o.x,-o.y))+texture2D(tDiffuse,vUv-vec2(o.x,-o.y)))*.25').replace('main() {', 'main() { vec2 o=1./vec2(textureSize(tDiffuse,0));'); } // lấy đủ 16 điểm, không thì tia sáng mảnh nhấp nháy
   const halo = !LITE ? bloom : { enabled: true, needsSwap: false, setSize: (w, h) => bloom.setSize(w / 2, h / 2), render: (r, to, from) => { bloom.renderToScreen = true; bloom.render(r, to, from); } }; composer.addPass(halo);
   const ev = Object.fromEntries(['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uBars', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear'].map((k) => [k, { value: 0 }]));
-  const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uNz: U.uNz, uVz: U.uVz, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uPage: { value: null }, uGlow: { value: bloom.renderTargetsHorizontal[0].texture }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
+  const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uNz: U.uNz, uVz: U.uVz, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uBlot: { value: 0 }, uPage: { value: null }, uGlow: { value: bloom.renderTargetsHorizontal[0].texture }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
   composer.addPass(final); const post = final.uniforms, lean = final.material, full = new THREE.ShaderMaterial({ defines: { CUT: 1 }, uniforms: post, vertexShader: lean.vertexShader, fragmentShader: FINAL }); // lúc đánh nhau dùng bản gọn, bỏ hẳn phần của cutscene
 
   let top = Math.min(devicePixelRatio, TOP), scale = top, aa = AA;
@@ -117,7 +121,7 @@ export function buildStage() {
       const q = renderer.getDrawingBufferSize(new THREE.Vector2()); page ??= new THREE.WebGLRenderTarget(q.x, q.y, { type: THREE.HalfFloatType, samples: aa });
       renderer.setRenderTarget(page); renderer.render(scene, cam); renderer.setRenderTarget(null); post.uPage.value = page.texture;
     },
-    clearPost() { for (const k in ev) ev[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); post.uPage.value = null; page?.dispose(); page = null; main.scene = scene; },
+    clearPost() { for (const k in ev) ev[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); post.uBlot.value = 0; post.uPage.value = null; page?.dispose(); page = null; main.scene = scene; },
     lens(list) {
       post.uLens.value.forEach((q, i) => {
         q.w = 0; if (!list[i]) return; const [at, r] = list[i], d = p.copy(at).sub(cam.position).length(); p.copy(at).project(cam); if (p.z > 1 || d < 1) return;

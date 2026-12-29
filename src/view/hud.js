@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { KITS, RULES, TICK, canUlt, kitOf, tone } from '../sim/data.js';
-import { out } from '../sim/skills.js';
+import { hole, out, prey } from '../sim/skills.js';
 import { TOUCH } from './device.js';
 import { icon } from './icons.js';
 import { PREFS, keyName } from './prefs.js';
@@ -9,12 +9,15 @@ const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new 
 export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)', giong: 'var(--giong)', son: 'var(--tan)' };
 export const ABOUT = {
   thuy: ['Chúa biển, khống chế tầm trung. Trói địch bằng vòi bạch tuộc rồi gọi cá voi.', 'Vung ba nhát, mỗi nhát phóng ra một con cá kiếm.', 'Vòi bạch tuộc quây quanh xoáy nước, kéo địch vào tâm, quất liên tục rồi siết choáng. Giữ phím để rộng hơn.', 'Cưỡi cá mập húc xuyên qua địch và qua cả đạn.', 'Cắm đao gọi cá voi húc từ dưới mặt trống, cõng địch lên cao rồi đập xuống.', 'Sóng thấp chở theo cả đàn cá mập và cá kiếm. Nhảy qua được.'],
-  hoa: ['Vẽ gì sống nấy, nhanh và áp sát. Trồng trúc quanh sân rồi hóa hạc bay tới đánh úp.', 'Bạch hổ và hắc hổ từ hai bên vồ chéo trước mặt.', 'Bầu mực vỡ, trúc đâm lên hất tung địch, để lại vũng mực làm chậm. Tối đa ba khóm.', 'Hóa hạc bay tới khóm trúc gần tâm ngắm rồi chém xoáy. Chưa có trúc thì lướt thẳng.', 'Vẽ rồng cuộn dưới chân địch. Vẽ xong, rồng quấn địch nhấc lên cho ấn son nện xuống.', 'Một nét chém thẳng xuyên sân.'],
-  ho: ['Vua nhật thực, chậm mà nặng. Bẻ cong đường đòn, kéo địch lại gần rồi nổ sao.', 'Ném trăng khuyết bay đi rồi quay về tay, cắt hai lần và kéo địch theo.', 'Bốn hành tinh quay quanh lõi đen, hút địch, bẻ cong mọi đòn bay rồi đổ sập.', 'Mở lỗ sâu, chém xuyên qua địch và hiện ra sau lưng.', 'Nâng một ngôi sao trên đầu, cuốn địch quay quanh rồi cho nổ. Khó bị ngắt.', 'Thả một điểm kỳ dị bay thẳng.'],
+  hoa: ['Kẻ đánh lừa. Vẽ ra người giả, hổ và rồng để địch rối mắt rồi mới ra tay.', 'Thả bạch hổ và hắc hổ ra hai bên. Chúng tự chạy vòng theo địch, nép xuống rồi vồ, con sau vồ chậm hơn con trước.', 'Một hình nhân giống hệt bạn chạy về phía tâm ngắm, còn bạn tàng hình và chạy nhanh hơn. Địch đánh vỡ hình nhân thì bị mực bắn mù mắt.', 'Hóa hạc bay trên cao theo phím di chuyển, né được đòn dưới đất. Ấn lần nữa để bổ xuống chỗ ngắm.', 'Vẽ một con rồng bay theo tâm ngắm. Ấn lần nữa để điểm mắt, cả thân rồng nổ tung.', 'Một nét chém ngang qua chỗ ngắm. Đưa tâm ngắm trong lúc gồng thì nét chém đi theo đường đó.'],
+  ho: ['Bẻ cong không gian và thời gian. Chậm, nhưng ai tới gần thì khó thoát.', 'Ba vầng trăng quay quanh người, vòng nở rộng ra rồi thu về, cắt hai lượt và lôi địch theo.', 'Há miệng hút địch và nuốt luôn đạn bay tới. Địch bị hút sát vào thì bị nuốt chửng, rồi nhổ ra về phía tâm ngắm. Giữ phím để hút lâu hơn.', 'Dịch chuyển tới chỗ ngắm, để lại một cái cửa ở chỗ cũ. Ấn lần nữa để quay về, cả hai cửa cùng sập và hút địch vào.', 'Che mặt trời ba giây. Địch đứng trong vùng tối thì chạy, đánh và bắn đều chậm một nửa, hết giờ vùng tối nổ tung.', 'Thả một hố đen lững thững đuổi theo địch, càng lúc càng to và hút địch lại gần.'],
   giong: ['Tráng sĩ giáp sắt, giáo dài và ngựa sắt. Đầy nộ thì cả người lẫn ngựa bốc cháy, lên yên đánh bằng bó tre.', 'Một nhát đâm dài nhất trong các đòn cận chiến. Trúng đúng mũi giáo thì đau và choáng lâu hơn.', 'Ngựa sắt húc tới chỗ ngắm rồi đứng đợi ở đó. Ấn lần nữa để gọi về, ngựa húc lượt hai và kéo địch về phía bạn.', 'Vừa đi vừa múa giáo quanh người, gạt được đạn và khó bị ngắt. Vòng cuối quét địch văng ra.', 'Phóng giáo ghim địch xuống đất, ngựa sắt phi qua phi lại giày lên người rồi đá văng.', 'Ngựa và giáp bốc cháy, giáo đổi thành bó tre. Thêm máu, chạy nhanh, cả bốn chiêu đều mới. Lửa sắp tàn thì ấn lần nữa để phóng ngựa.'],
   'giong+': ['Khi cưỡi ngựa cháy', 'Quật bó tre ba nhát thật rộng, nhát cuối bổ sập địch. Vừa phi vừa quật được.', 'Ngựa phun lửa, xoay theo tâm ngắm. Địch cháy và chậm lại, cuối luồng bị hất tung. Khó bị ngắt.', 'Ngựa nhảy vồng lên rồi giậm cả bốn vó xuống chỗ ngắm.', 'Nhổ bụi tre đằng ngà quét ngã địch, hất lên trời rồi quật xuống. Bị choáng trước khi quét trúng thì tuột tay.', 'Chỉ dùng được trong ba giây cuối. Thả con ngựa cháy đuổi theo địch, húc trúng là chở lên tận mây rồi rơi xuống như sao băng.'],
-  son: ['Thần núi Tản Viên, giữ đất ở tầm trung. Ba sính lễ của vua Hùng đều là vũ khí.', 'Gà chín cựa lao tới bám lấy địch, bổ ba lần. Địch lướt né thì hất được nó ra.', 'Dãy núi đùn lên chạy về chỗ ngắm, chạm địch thì cả ngọn trồi lên hất tung.', 'Phi ngựa chín hồng mao, lượn theo tâm ngắm cho tới khi húc trúng.', 'Voi chín ngà xúc địch lên ngà, chạy một đoạn rồi tung lên cao cho rơi xuống.', 'Núi mọc thành vòng vây quanh chỗ ngắm. Ai kẹt bên trong thì bị nâng lên rồi bị cả ngọn núi đè xuống.'],
+  son: ['Thần núi Tản Viên, tự dựng địa hình để đánh. Vách núi chặn đường địch và làm chỗ cho gà bật, cho ngựa húc.', 'Gà chín cựa bay thẳng. Chạm vách núi hay vành trống thì bật lại về phía địch, mỗi lần bật thêm đau.', 'Dựng một vách núi chắn ngang chỗ ngắm, chặn người và đạn của địch, còn bạn đi xuyên qua được. Tối đa hai vách.', 'Phi ngựa húc rồi ủi địch đi theo. Đập được địch vào vách núi hay vành trống thì đau gấp ba.', 'Voi chín ngà giậm ba cú, mỗi cú một vòng chấn động chạy khắp sân, nhảy qua được. Cú thứ ba làm vách núi nổ theo.', 'Vòng núi mọc quanh chỗ ngắm rồi khép dần. Lướt né ra kịp thì thoát, còn ở trong thì bị cả ngọn núi đè xuống.'],
 };
+
+// Chiêu đang dở mà ấn lần nữa thì làm việc khác: nút hiện chữ của việc đó
+const again = (m, f, k) => { const a = f.act; if (f.id === 'ho' && k === 'c') return !a && hole(m, m.f.indexOf(f)) ? 'Về' : ''; if (f.id !== 'hoa' || a?.key !== k) return ''; return k === 'c' && !a.to && a.t > 12 ? 'Bổ' : k === 'v' && a.ride && a.t > KITS.hoa.v.wind + 12 ? 'Điểm' : ''; };
 
 export function buildHud() {
   const side = [$('p0'), $('p1')], bar = side.map((s) => s.querySelectorAll('.hp i, .hp b')), wins = side.map((s) => s.querySelector('.wins'));
@@ -42,7 +45,7 @@ export function buildHud() {
       const f = m.f[me], K = kitOf(f), burn = f.ride && canUlt(f);
       if (form !== tone(f)) { form = tone(f); for (const k of 'zxcvf') slots[k][1].innerHTML = icon(form, k); } // lên hay xuống ngựa là đổi cả bộ chiêu
       if (burn && !last) this.say(TOUCH ? 'Phóng ngựa!' : `Ấn ${keyName(PREFS.keys.f)} để phóng ngựa`); last = burn;
-      for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', Math.min(1, c / K[k].cd).toFixed(2)); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; if (k === 'x' && !f.ride && out(m, me)) { b.style.setProperty('--k', 0); b.dataset.t = 'Gọi'; d.className = 'call'; } } // ngựa sắt đang ở ngoài sân thì nút X là nút gọi về
+      for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', Math.min(1, c / K[k].cd).toFixed(2)); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; if (k === 'x' && !f.ride && out(m, me)) { b.style.setProperty('--k', 0); b.dataset.t = 'Gọi'; d.className = 'call'; } const re = again(m, f, k); if (re) { b.style.setProperty('--k', 0); b.dataset.t = re; d.className = 'call'; } } // ngựa sắt đang ở ngoài sân thì nút X là nút gọi về
       const [qd, qb] = slots.q; qb.dataset.t = f.dashes; qb.style.setProperty('--k', f.dashes ? 0 : f.dashCd / RULES.dash.regen); qd.className = f.dashes ? '' : 'off';
       const [fd, fb] = slots.f; fb.style.setProperty('--r', (f.ride ? f.ride / K.life : f.rage / RULES.rageMax).toFixed(2)); fd.className = `ult${canUlt(f) ? ' full' : ''}`; // đang cưỡi ngựa thì vòng này đếm ngược giờ cháy
     },
@@ -54,12 +57,12 @@ export function buildHud() {
     edge(l, r, b) { const e = $('edges').children; [l, r, b].forEach((v, i) => (e[i].style.opacity = v)); },
     // Mũi tên chỉ địch ngoài khung nhìn, mép màn hình báo đòn đang tới từ chỗ không thấy
     awareness(m, cam) {
-      const a = m.f[me], d = m.f[1 - me], A = $('arrow'); p.set(d.x, d.y + 1, d.z); q.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
+      const a = m.f[me], d = m.f[1 - me], seen = prey(m, 1 - me), A = $('arrow'); p.set(seen.x, seen.y + 1, seen.z); q.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
       const off = q.z > 0 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1; A.hidden = !off;
       if (off) { const an = Math.atan2(q.y * 0.35, q.x), rx = innerWidth / 2 - 60, ry = innerHeight / 2 - 90, k = Math.min(rx / Math.max(1e-3, Math.abs(Math.cos(an))), ry / Math.max(1e-3, Math.abs(Math.sin(an)))); A.style.transform = `translate(${innerWidth / 2 + Math.cos(an) * k}px, ${innerHeight / 2 - Math.sin(an) * k}px) rotate(${-an}rad)`; }
       const e = [0, 0, 0];
       const warn = (x, y, z, w) => { q.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); p.set(x, y, z).project(cam); if (q.z < 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) return; const s = Math.abs(q.x) > Math.abs(q.z) * 0.6 ? (q.x < 0 ? 0 : 1) : 2; e[s] = Math.max(e[s], w); };
-      for (const s of m.shots) if (s.by !== me && s.kind !== 'lob' && !s.stay) { const dx = a.x - s.x, dz = a.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, t = (dx * s.vx + dz * s.vz) / (v * v), miss = Math.abs(dx * -s.vz + dz * s.vx) / v; if (t > -0.05 && t < 0.9 && miss < s.r + 1.6) warn(s.x, s.y, s.z, 1 - t * 0.6); }
+      for (const s of m.shots) if (s.by !== me && !s.stay) { const dx = a.x - s.x, dz = a.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, t = (dx * s.vx + dz * s.vz) / (v * v), miss = Math.abs(dx * -s.vz + dz * s.vx) / v; if (t > -0.05 && t < 0.9 && miss < s.r + 1.6) warn(s.x, s.y, s.z, 1 - t * 0.6); }
       for (const z of m.zones) if (z.by !== me && z.t < z.delay && Math.hypot(a.x - z.x, a.z - z.z) < z.r + 0.5) warn(z.x, z.y, z.z, 0.9);
       if (d.act && ((d.act.key === 'v' && d.id === 'ho' && Math.hypot(a.x - d.x, a.z - d.z) < KITS.ho.v.r + 1) || (d.act.key === 'f' && (d.ride || !KITS[d.id].ride)))) warn(d.x, d.y + 1, d.z, 0.9);
       this.edge(...e);

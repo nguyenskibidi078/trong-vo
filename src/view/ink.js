@@ -4,7 +4,8 @@ import { NOISE, shared } from './glsl.js';
 import { ball, both, foil, hull, sew, spline } from './beasts.js';
 
 // Tranh sống dậy của Họa Sư: hổ theo tranh Hàng Trống, trúc, hạc, rồng cuộn. Đầu hướng +z, lưng +y, đơn vị là mét
-const BODY = 0, FLAME = 1, BONE = 2, RED = 3, EYE = 4, WING = 5, LEAF = 6, DARK = 7, KIND = { tiger: 0, crane: 1, bamboo: 2, dragon: 3, head: 4 };
+const BODY = 0, FLAME = 1, BONE = 2, RED = 3, EYE = 4, WING = 5, LEAF = 6, DARK = 7, KIND = { tiger: 0, crane: 1, bamboo: 2, dragon: 3, head: 4, serpent: 5 };
+export const BENDS = 40; // số điểm nhiều nhất trên thân rồng bay: 2,4 giây, bốn nhịp một điểm
 const TAU = Math.PI * 2, { sin, cos, max, min, hypot } = Math, STALKS = 12, TWIST = TAU * 1.55, THIN = 0.42;
 
 // Ống chạy theo các điểm [x, y, z, bán kính]. side: ống vươn ngang (sừng, râu) thì lấy trục khác làm mốc để khỏi xoắn
@@ -47,10 +48,15 @@ const MAKE = {
     ...[[0.28, 0.32, 0.6], [0.4, 0.1, 0.75], [0.38, -0.14, 0.7], [0.2, -0.3, 0.55]].flatMap(([x, y, l]) => both([[x * 0.8, y, -0.2, 0.36, 0.07], [x * 1.45, y * 1.35, -0.2 - l * 0.6, 0.26, 0.05], [x * 1.55, y * 1.5 + 0.1, -0.3 - l * 1.3, 0.13, 0.03], [x * 1.8, y * 1.5 + 0.28, -0.3 - l * 1.8, 0, 0]], FLAME)), foil([[0, 0.38, -0.05, 0.5, 0.06], [0, 0.66, -0.4, 0.34, 0.04], [0, 0.86, -0.9, 0, 0]], FLAME), ...ball(0.225, 0.3, 0.52, 0.075),
   ],
 };
-const GEO = {}, geo = (k) => (GEO[k] ??= mergeGeometries(MAKE[k]()));
+const GEO = {}, geo = (k) => (k === 'serpent' ? geo('dragon') : GEO[k] ??= mergeGeometries(MAKE[k]())); // rồng bay dùng chung lưới với rồng cuộn, chỉ khác đường uốn
 
 const VERT = NOISE + /* glsl */`
 uniform float uTime,uT,uQ,uR,uH,uTurn,uSeed; uniform int uK; attribute float aM; varying vec3 vW,vN,vP; varying vec2 vT; varying float vM;
+#ifdef PATH
+uniform vec3 uPath[${BENDS}]; uniform float uN;
+vec3 way(float s){ float x=clamp(s,0.,1.)*(uN-1.); int i=int(min(floor(x),uN-2.)),e=int(uN)-1; float f=x-float(i); vec3 a=uPath[max(i-1,0)],b=uPath[i],c=uPath[i+1],d=uPath[min(i+2,e)]; // thân đi đúng đường đầu rồng đã bay, uốn lượn thêm một chút
+  vec3 p=.5*(2.*b+(c-a)*f+(2.*a-5.*b+4.*c-d)*f*f+(3.*b-a-3.*c+d)*f*f*f); float k=.16*smoothstep(0.,2.,x)*smoothstep(uN-1.,uN-4.,x); return p+vec3(sin(x*1.5-uT*7.),1.5*sin(x*1.15-uT*6.+1.),cos(x*1.7-uT*7.))*k; }
+#endif
 vec3 coil(float s){ float a=uTurn+s*${TWIST.toFixed(4)},l=min(uH,1.),r=uR*(1.-${THIN}*s)+.10*l*sin(s*22.-uT*9.); return vec3(cos(a)*r,.10+uH*s+l*.20*sin(s*15.-uT*8.),sin(a)*r); }
 void main(){ vec3 p=position,n=normal; vM=aM; vT=uv; vP=position; int m=int(aM+.5);
   if(uK==0){ float c=.05*uQ; p.y-=c*p.z*p.z; n=normalize(n+vec3(0.,0.,2.*c*p.z*n.y)); p.x+=.10*sin(p.z*1.3+uT*9.)*smoothstep(.6,-2.6,p.z); }
@@ -62,6 +68,10 @@ void main(){ vec3 p=position,n=normal; vM=aM; vT=uv; vP=position; int m=int(aM+.
     vP=vec3(s*9.,i,h); }
   else if(uK==3){ float s=position.y; vec3 c=coil(s),T=normalize(coil(s+.004)-coil(s-.004)),B=normalize(cross(vec3(0.,1.,0.),T)),N=cross(T,B); float w=.56*smoothstep(0.,.34,s)*(1.-.26*smoothstep(.86,1.,s))+.015;
     if(m==${FLAME}){ float j=fract(s*46.); p=c+N*(w*.8+position.x*(.20+.56*(1.-j)*smoothstep(0.,.25,s)))-T*position.x*.24; n=B; } else { float a=position.x*6.2832; n=N*cos(a)+B*sin(a); p=c+n*w; } vP=vec3(s*46.,0.,0.); }
+#ifdef PATH
+  { float s=position.y,x=s*(uN-1.); vec3 c=way(s),T=normalize(way(s+.006)-way(s-.006)+vec3(1e-5,0.,0.)),B=normalize(cross(vec3(0.,1.,0.),T)+vec3(0.,0.,1e-5)),N=cross(T,B); float w=.44*smoothstep(-.3,7.,x)*(1.-.24*smoothstep(uN-5.,uN-1.,x))+.02;
+    if(m==${FLAME}){ float j=fract(x*1.35); p=c+N*(w*.8+position.x*(.16+.44*(1.-j)*smoothstep(0.,6.,x)))-T*position.x*.22; n=B; } else { float a=position.x*6.2832; n=N*cos(a)+B*sin(a); p=c+n*w; } vP=vec3(x*1.35,0.,0.); }
+#endif
   vec4 w4=modelMatrix*vec4(p,1.); vW=w4.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w4; }`;
 const FRAG = NOISE + /* glsl */`
 uniform float uTime,uFoe,uFade,uSeed,uAlt,uEye,uDraw; uniform vec3 uL; uniform int uK; varying vec3 vW,vN,vP; varying vec2 vT; varying float vM;
@@ -75,9 +85,9 @@ void main(){
     if(uK==0){ float st=vP.z*2.5+.30*be+1.1*vn(vP.zx*vec2(1.3,1.8)+uSeed),i=floor(st),f=abs(abs(fract(st)-.5)-.13),w=.085*(1.-smoothstep(.35+.35*h21(vec2(i,3.)),1.,be))*(.55+.9*vn(vP.xz*4.+i*3.)); dark=smoothstep(w,w-.035,f)*step(.004,w); if(uAlt>.5) dark=1.-dark; else c=paper; }
     else if(uK==1) dark=0.;
     else if(uK==2){ float nd=fract(vP.x); c=mix(vec3(.010,.028,.016),vec3(.34,.52,.22),smoothstep(.25,.95,lam+.12*sin(vT.x*40.)))*(.8+.4*vP.z); c=mix(c,INK,smoothstep(.07,.03,min(nd,1.-nd))); c+=PAPER*smoothstep(.05,.02,abs(nd-.10))*.35; }
-    else { vec2 q=uK==3?vec2(vT.x*12.,vP.x*2.4):vec2(vT.x*12.,vP.z*7.); q.x+=step(1.,mod(q.y,2.))*.5; vec2 f=vec2(fract(q.x)-.5,fract(q.y)); float sc=smoothstep(.07,.0,abs(length(f*vec2(1.,.62))-.46)),bel=smoothstep(.60,.64,be); float bars=smoothstep(.16,.06,abs(fract(q.y*1.5)-.5)); dark=mix(.98-sc*.55,bars*.8,bel); }
+    else { vec2 q=uK==3||uK==5?vec2(vT.x*12.,vP.x*2.4):vec2(vT.x*12.,vP.z*7.); q.x+=step(1.,mod(q.y,2.))*.5; vec2 f=vec2(fract(q.x)-.5,fract(q.y)); float sc=smoothstep(.07,.0,abs(length(f*vec2(1.,.62))-.46)),bel=smoothstep(.60,.64,be); float bars=smoothstep(.16,.06,abs(fract(q.y*1.5)-.5)); dark=mix(.98-sc*.55,bars*.8,bel); }
     if(uK!=2){ c=mix(paper,ink,dark); }
-  } else if(m==${FLAME}){ float e=uK==3?vT.x:vT.y; c=mix(SON*.55,SON*1.5,lam)+vec3(1.3,.55,.12)*smoothstep(.55,1.,e)*.8; c=mix(c,INK,smoothstep(.35,.0,e)*.45); }
+  } else if(m==${FLAME}){ float e=uK==3||uK==5?vT.x:vT.y; c=mix(SON*.55,SON*1.5,lam)+vec3(1.3,.55,.12)*smoothstep(.55,1.,e)*.8; c=mix(c,INK,smoothstep(.35,.0,e)*.45); }
   else if(m==${BONE}) c=mix(vec3(.30,.24,.16),vec3(1.1,.94,.66),lam);
   else if(m==${RED}) c=SON*(.45+.8*lam);
   else if(m==${EYE}){ c=uK==1?INK:mix(PAPER,vec3(4.2,.42,.10),uEye); if(uK==0) c=vec3(3.,1.15,.12)*(1.-.9*smoothstep(.86,.93,nv)); }
@@ -86,14 +96,13 @@ void main(){
   else c=ink*1.4;
   if(m!=${EYE}&&uK!=2){ c=mix(c,INK,smoothstep(.36,.20,nv)*(1.-dark)*.85); c+=(uFoe>.5?FOE*.9:mix(PAPER,vec3(1.3,.5,.2),.25)*.75)*fr*mix(.30+uFoe,1.,dark); } // mảng giấy viền mực, mảng mực viền giấy, nên nền nào cũng nổi
   if(uK==2) c+=uFoe>.5?FOE*fr*.32:vec3(0.);
+  if(uK==5) c=mix(c,vec3(3.2,.62,.12),uEye*smoothstep(.62,.30,n1+.25*sin(vP.x*2.+uTime*30.))); // điểm mắt xong, cả thân nung đỏ trước khi nổ
   c=mix(m==${WING}?PAPER:INK,c,smoothstep(0.,.10,left+step(1.,uFade)));
   if(uK==3&&uDraw<1.) c=mix(c,vec3(2.4,.5,.12),smoothstep(.035,.0,uDraw-vT.y)); // đầu bút đang vẽ tới đâu thì mực còn ướt tới đó
   gl_FragColor=vec4(c,1.); }`;
 
 export function inked(kind, { foe = false, r = 1, alt = 0 } = {}) {
-  const v = (value) => ({ value }), o = new THREE.Mesh(geo(kind), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG,
-    uniforms: shared({ uK: v(KIND[kind]), uT: v(0), uQ: v(0), uR: v(r), uH: v(1), uTurn: v(0), uDraw: v(1), uAlt: v(alt), uEye: v(0), uFoe: v(foe ? 1 : 0), uFade: v(1), uSeed: v(Math.random() * 9) }) }));
+  const v = (value) => ({ value }), o = new THREE.Mesh(geo(kind), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, defines: kind === 'serpent' ? { PATH: 1 } : {},
+    uniforms: shared({ ...(kind === 'serpent' && { uPath: v(Array.from({ length: BENDS }, () => new THREE.Vector3())), uN: v(2) }), uK: v(KIND[kind]), uT: v(0), uQ: v(0), uR: v(r), uH: v(1), uTurn: v(0), uDraw: v(1), uAlt: v(alt), uEye: v(0), uFoe: v(foe ? 1 : 0), uFade: v(1), uSeed: v(Math.random() * 9) }) }));
   o.frustumCulled = false; return o;
 }
-// Bản JS của coil() trong shader, để đặt đầu rồng đúng ngọn thân
-export function coil(o, s, out) { const u = o.material.uniforms, H = u.uH.value, T = u.uT.value, a = u.uTurn.value + s * TWIST, l = min(H, 1), r = u.uR.value * (1 - THIN * s) + 0.1 * l * sin(s * 22 - T * 9); return out.set(cos(a) * r, 0.1 + H * s + l * 0.2 * sin(s * 15 - T * 8), sin(a) * r); }
