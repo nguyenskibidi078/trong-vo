@@ -10,6 +10,7 @@ import { buildSoar } from './cut-sky.js';
 import { buildRide } from './cut-ride.js';
 import { buildRise } from './cut-mount.js';
 import { buildInk } from './phim-hoa.js';
+import { buildVoid } from './phim-ho.js';
 
 // ---------- Bức tường nước ----------
 function buildWave() {
@@ -288,12 +289,12 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { hoa: { hoa: buildInk } };
+const REELS = { hoa: { hoa: buildInk }, ho: { ho: buildVoid } }, NONE = [];
 export function buildCutscenes({ scene, snap }) {
   const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {
     dress(fx, id) { for (const k in REELS[id]) { fresh[k] ??= REELS[id][k]({ scene, base, fx }); if (fresh[k].deep && !scenes.includes(fresh[k].deep)) scenes.push(fresh[k].deep); } },
-    scenes, has: (id) => !!fresh[id], setPx: (px) => { for (const q of [all, fresh]) for (const k in q) q[k].setPx(px); },
+    scenes, get lenses() { return now.lenses ?? NONE; }, has: (id) => !!fresh[id], setPx: (px) => { for (const q of [all, fresh]) for (const k in q) q[k].setPx(px); },
     // Trả về tên bản nhạc của đoạn phim. mine: người đánh là người đang cầm máy này
     start(hero, enemy, id = hero.name, mine = true, old = false) { now = (!old && fresh[id]) || all[id]; now.start(hero, enemy, mine); return now.tune ?? id; },
     update: (t, cam, post) => now.update(t, cam, post), end: () => now.end(), fit: (cam) => now.props?.forEach((o) => o.visible && o.userData.fit?.(cam)), after: (age) => now.after(age),

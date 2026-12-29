@@ -89,7 +89,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   function screen(dt, fx) {
     film.t += dt; const real = cam.aspect; if (film.t >= film.len + 0.5) return next(); cam.clearViewOffset(); cam.aspect = WIDE; stage.main.scene = cuts.update(Math.min(film.t, film.len), cam, stage.post) ?? scene; stage.post.uBars.value = 0; cam.aspect = real;
     const free = 1 - padTop - padLow, W = (real * (1 - padRight)) / free, half = (Math.tan((cam.fov * PI) / 360) * Math.max(1, WIDE / W)) / free; cam.fov = (Math.atan(half) * 360) / PI; cam.setViewOffset(1000 * real, 1000, 500 * real * padRight, 500 * (padLow - padTop), 1000 * real, 1000); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cuts.fit(cam);
-    men.forEach((M, i) => U.uFeet.value[i].copy(M.fig.root.position)); fx.sync(m, 0, 0, dt, dt); stage.lens([]); cuts.setPx(stage.px());
+    men.forEach((M, i) => U.uFeet.value[i].copy(M.fig.root.position)); fx.sync(m, 0, 0, dt, dt); stage.lens(cuts.lenses); cuts.setPx(stage.px());
   }
   const both = () => { if (mode === 'both') ver = 'cu'; begin(); };
   return {

@@ -24,15 +24,20 @@ export function backdrop(frag, extra = {}, order = -10) {
 
 // make(C) trả về { props, start, update(t, cam, post), end }. C: chỗ đứng, mốc, diễn xuất và ống kính
 export function reel({ scene, base, fx, len }, make) {
-  const E = V(), A = V(), f = V(), r = V(), a = V(), b = V(), bias0 = V(), goal = V(), moon0 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), cues = []; let last = -1, now = 0, order0 = null, cam0 = V();
+  const E = V(), A = V(), f = V(), r = V(), a = V(), b = V(), bias0 = V(), goal = V(), moon0 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), cues = [], ONE = V(1, 1, 1), lenses = []; let last = -1, now = 0, order0 = null, cam0 = V();
   const C = {
-    scene, fx, art: fx.art(), E, A, f, r, hero: null, foe: null, mine: true, face: 0, dist: 6, dt: 0, len, jolt: 1, rings: U.uRing.value,
-    at: (o, x, side = 0, y = 0) => o.copy(E).addScaledVector(f, x).addScaledVector(r, side).setY(y), xyz: (x, side = 0, y = 0) => { const p = C.at(V(), x, side, y); return p; }, arr: (x, side = 0, y = 0) => C.xyz(x, side, y).toArray(), dir: (x, side = 0, y = 0) => [f.x * x + r.x * side, y, f.z * x + r.z * side],
+    scene, fx, lenses, art: fx.art(), E, A, f, r, hero: null, foe: null, mine: true, face: 0, dist: 6, dt: 0, len, jolt: 1, up: 0, rings: U.uRing.value,
+    at: (o, x, side = 0, y = 0) => o.copy(E).addScaledVector(f, x).addScaledVector(r, side).setY(y + C.up), xyz: (x, side = 0, y = 0) => { const p = C.at(V(), x, side, y); return p; }, arr: (x, side = 0, y = 0) => C.xyz(x, side, y).toArray(), dir: (x, side = 0, y = 0) => [f.x * x + r.x * side, y, f.z * x + r.z * side],
     cue: (t, fn) => cues.push({ t, fn }), every: (t0, t1, fn) => cues.push({ t: t0, end: t1, fn }),
     put(F, p, yaw = 0, pitch = 0, roll = 0) { F.root.position.copy(p); F.root.rotation.set(pitch, C.face + yaw, roll, 'YXZ'); F.root.visible = true; }, // yaw 0 là nhìn về phía người trúng
     act: (F, p) => pose(F, p, U.uTime.value),
     // Diễn theo mốc: frames = [[giây, { số đo dáng }]...], thiếu số nào thì lấy của dáng nền p
     play(F, p, frames, t) { const P = compose(F, p, U.uTime.value); let i = 0; while (i < frames.length - 1 && t >= frames[i + 1][0]) i++; const [t0, x] = frames[i], n = frames[i + 1], k = n ? ss(0, 1, lin(t0, n[0], t)) : 0, y = n?.[1] ?? x; for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) P[key] = mix(x[key] ?? P[key], y[key] ?? P[key], k); solve(F, P); },
+    // Điểm giữa lòng bàn tay trong thế giới: ra trước cổ tay ahead mét, nhấc lên lift mét. roll: xoay bàn tay quanh trục cẳng tay (độ), để ngửa lòng bàn tay
+    palm(F, o, ahead = 0.12, lift = 0, roll = 0, s = 'L') {
+      const B = F.rig.B, names = Object.keys(B), h = B['hand' + s]; a.copy(h.p).sub(B['fore' + s].p).normalize(); if (roll) { q0.setFromAxisAngle(a, THREE.MathUtils.degToRad(roll)); for (const n of ['hand', 'fiA', 'fiB', 'thA', 'thB']) { const g = B[n + s], m = F.rig.skel.bones[names.indexOf(n + s)].matrix; b.copy(g.p).sub(h.p).applyQuaternion(q0).add(h.p); q1.copy(q0).multiply(g.d); m.compose(b, q1, ONE); } }
+      F.root.updateWorldMatrix(true, true); return F.body.localToWorld(o.copy(h.p).addScaledVector(a, ahead).setY(o.y + lift));
+    },
     bare(on) { for (const o of base) o.visible = !on; },
     dark: (v) => { U.uDark.value = v; }, land: (k, t, d = 0.35) => { goal.set(0, 0, 0).setComponent(k, 130); U.uBias.value.lerpVectors(bias0, goal, ss(0, d, t)); },
     shake: (k, t = now) => C.jolt * k * (S(t * 97) + S(t * 61 + 2)) * 0.5,
@@ -46,12 +51,12 @@ export function reel({ scene, base, fx, len }, make) {
   };
   const X = make(C), props = X.props ?? []; props.forEach((o) => { o.visible = false; scene.add(o); });
   return {
-    props, deep: X.deep, tune: X.tune, setPx(px) { X.px?.(px); },
+    props, lenses, deep: X.deep, tune: X.tune, setPx(px) { X.px?.(px); },
     start(h, e, mine = true) {
       C.hero = h; C.foe = e; C.mine = mine; C.jolt = OPT.calm ? 0 : 1; E.copy(e.root.position).setY(0); A.copy(h.root.position).setY(0); bias0.copy(U.uBias.value); moon0.copy(U.uMoon.value); f.copy(E).sub(A); C.dist = f.length(); if (C.dist < 0.1) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); C.face = Math.atan2(f.x, f.z); last = -1e-6; order0 = base.map((o) => o.renderOrder); base.forEach((o) => { o.renderOrder = -20; }); X.start?.();
     },
     update(t, cam, post) {
-      const from = last; now = t; C.dt = clamp(t - from, 0, 0.1); last = t; for (const k of ['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear']) post[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); U.uInk.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); U.uDark.value = 0; C.bare(false); props.forEach((o) => { o.visible = false; });
+      const from = last; now = t; C.dt = clamp(t - from, 0, 0.1); last = t; for (const k of ['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear']) post[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); U.uInk.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); U.uDark.value = 0; C.bare(false); C.up = lenses.length = 0; C.hero.root.scale.setScalar(1); C.foe.root.scale.setScalar(1); props.forEach((o) => { o.visible = false; });
       post.uBars.value = ss(0, 0.16, t) * (1 - ss(len - 0.34, len, t)); const sc = X.update(t, cam, post);
       for (const q of cues) if (q.end ? t >= q.t && t < q.end && C.dt > 0 : from < q.t && t >= q.t && t - q.t < 0.2) q.fn(C.dt, t); // tua nhanh lúc vẽ thử thì bỏ qua các mốc đã lỡ
       props.forEach((o) => o.visible && o.userData.fit?.(cam)); return sc ?? scene;

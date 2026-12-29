@@ -374,7 +374,7 @@ function frame(ms) {
     if (inCut) stage.main.scene = cuts.update(Math.min(RULES.cut[m.cut.id], m.cut.t + acc / DT) * DT, cam, post);
     else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
     guide?.show(state === 'play' && !inCut ? pad.guide(m.f[ME], prey(m, 1 - ME), yaw) : null, m.f[ME]);
-    fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut ? [] : fx.lenses);
+    fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut ? cuts.lenses : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
   men.forEach((M, i) => { if (M && M.fig.root.parent === scene) U.uFeet.value[i].copy(M.hush && M.twin ? M.twin.fig.root.position : M.fig.root.position); }); // bóng chân của người đang tàng hình cũng không được lộ
   shade.draw(men.map((M) => M && (M.hush && M.twin?.fig.root.visible ? M.twin : M).fig.root)); const px = stage.px(); cuts.setPx(px); fx.setPx(px); stage.render();

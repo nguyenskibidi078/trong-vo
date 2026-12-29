@@ -397,7 +397,7 @@ export function buildEffects(scene) {
     // build: dựng trước một bộ mà chưa dùng, install: đưa bộ đã dựng vào sân. Bộ chung phải đi trước
     build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
     install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
-    emit, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
+    emit, temp, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz
     sync(m, me, back, dt, real = dt) {
       now = m; lenses.length = 0; for (const L of live.values()) L.seen = false;
