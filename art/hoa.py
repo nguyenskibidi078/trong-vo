@@ -52,7 +52,7 @@ def make():
     for n, _ in COLS:
         nm = [n[:4] + k + n[4:] for k in 'xyz'] if len(n) > 4 else [n + k for k in 'xyz']
         for i in range(3): s.ex[nm[i]] = (pts[n][i], pts[n][i + 1])
-        s.chains.append(dict(parent='hips', names=nm, stiff=[95, 46, 26], drag=7, grav=5, out=1, r=0.105, w=0.10))
+        s.chains.append(dict(parent='hips', names=nm, stiff=[95, 46, 26], drag=7, grav=5, out=1, r=0.110, w=0.10))
     bn = lambda n, k: (n[:4] + k + n[4:]) if len(n) > 4 else n + k
     def ringw(V):
         a = np.mod(np.arctan2(V[:, 0], V[:, 2] - cz), 2 * np.pi); e = np.r_[ca, 2 * np.pi]; i = np.clip(np.searchsorted(e, a, side='right') - 1, 0, 7); t = ss(0, 1, (a - e[i]) / (e[i + 1] - e[i])); d = {}
@@ -83,7 +83,7 @@ def make():
     add('sleeve', sm.rim(0.006), 'sleeve', slw, mirror=True, dens=0.85, lod=0.8); add('sleeveE', trim(sm, 0.0054, 0.030, 5, 0.0, pick=lambda c, V: (c - s.e1) @ uf > 0.10), 'inktrim', slw, mirror=True, dens=0.7)
     s.bracer([(0.0480, -0.080), (0.0500, -0.10), (0.0430, -0.17), (0.0400, -s.L2 + 0.002)], IN, RD, cut=0, tr=0.0042, n=16); s.hand('skin', d=0.0012)
     # ---------- Chân ----------
-    s.pants(IN, y0=s.ky - 0.22, y1=h - 0.21, puff=0.012, dens=0.4, fold=0.005); s.boot('leather', None, curl=0.030, dens=0.7); add('wrapS', lathe([(0.053, 0.265), (0.058, 0.250), (0.058, 0.120), (0.052, 0.105)], 14, 1, 1.12).at(None, (0.137, 0, -0.022)), 'inkwrap', 'shinL', mirror=True, dens=0.6); add('sole', grid(14, 4, lambda u, v: np.stack([0.146 + 0.012 * v + np.sin(u * 2 * np.pi) * (0.056 * np.sin(np.pi * np.clip(0.12 + v * 0.80, 0, 1)) ** 0.5), 0.004 + 0.012 * (np.cos(u * 2 * np.pi)), -0.080 + 0.275 * v], 1), loop=True, scale=(0.2, 0.28)).weld(1e-6), PA, ('foot',), mirror=True, dens=0.4)
+    s.pants(IN, y0=s.ky - 0.22, y1=h - 0.36, puff=0.0, base=-0.010, dens=0.4, fold=0.004); s.boot('leather', None, curl=0.030, dens=0.7); add('wrapS', lathe([(0.053, 0.265), (0.058, 0.250), (0.058, 0.120), (0.052, 0.105)], 14, 1, 1.12).at(None, (0.137, 0, -0.022)), 'inkwrap', 'shinL', mirror=True, dens=0.6); add('sole', grid(14, 4, lambda u, v: np.stack([0.146 + 0.012 * v + np.sin(u * 2 * np.pi) * (0.056 * np.sin(np.pi * np.clip(0.12 + v * 0.80, 0, 1)) ** 0.5), 0.004 + 0.012 * (np.cos(u * 2 * np.pi)), -0.080 + 0.275 * v], 1), loop=True, scale=(0.2, 0.28)).weld(1e-6), PA, ('foot',), mirror=True, dens=0.4)
     # ---------- Ống tranh đeo chéo sau lưng ----------
     b0 = A(0, Y(1.335), s.front(0, Y(1.33), back=True)[2] - 0.112); RB = rot((0, 0, 1), 58) @ rot((0, 1, 0), 0); tb = lambda m: m.at(RB, b0)
     add('tube', tb(lathe([(0.001, 0.300), (0.036, 0.300), (0.043, 0.288), (0.043, -0.288), (0.036, -0.300), (0.001, -0.300)], 16)), 'scrollR', 'chest', dens=1.0)

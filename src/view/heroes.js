@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 import { LIT, lit } from './light.js';
 import { rig } from './flesh.js';
-import { STARS, cape, eclipse, hairFire } from './figures.js';
+import { STARS, cape, eclipse } from './figures.js';
 
 const G = () => new THREE.Group(), joint = (p, x, y, z) => { const g = G(); g.position.set(x, y, z); p.add(g); return g; };
 // Bộ khớp trống, cùng tên và cùng cỡ với bản cũ trong figures.js nên moves.js, cutscene và chiêu dùng lại được hết
@@ -41,7 +41,9 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
           float e=smoothstep(.40,.14,max(dot(n,V),0.)+(w-.5)*.22); s=mix(s,vec3(.02,.022,.03),e*.55*smoothstep(.03,.25,dot(base,vec3(.33)))); c=mix(c,s,.72); c+=uKeyC*.10*pow(max(dot(reflect(-V,N),uL),0.),26.)*smoothstep(.45,.2,m.y)*sh; }
         #endif
         #ifdef HEAT
-        float hot=uGlow*smoothstep(.25,.45,m.z); if(hot>0.){ float w=fbm3(vec2(vT.x*46.,vT.y*46.-uTime*.5)); c=mix(c,c*vec3(1.5,.7,.5)+vec3(1.5,.22,.02)*smoothstep(.35,.8,w),hot); c+=vec3(2.6,.70,.09)*hot*(rim*.8+.7*smoothstep(.55,.72,fbm3(vec2(vT.x*80.,vT.y*80.-uTime*1.4)))); }
+        float hot=uGlow*smoothstep(.25,.45,m.z),lock=uGlow*smoothstep(.07,.10,m.z)*smoothstep(.22,.18,m.z); vec2 q=vec2(vW.x+vW.z*.8,vW.y);
+        if(hot>0.){ float w=fbm3(q*vec2(5.,3.2)-vec2(0.,uTime*1.1)),e=fbm3(q*vec2(13.,8.)-vec2(0.,uTime*2.2)); c=mix(c,c*vec3(1.5,.72,.5)+vec3(1.25,.17,.012)*smoothstep(.22,.78,w),hot); c+=vec3(2.6,.70,.09)*hot*(rim*.9+.55*smoothstep(.50,.80,e*.6+w*.5)); }
+        if(lock>0.){ float w=fbm3(vec2(vT.x*90.,vT.y*30.-uTime*2.)); c=mix(c,mix(vec3(1.5,.16,.01),vec3(3.4,1.75,.42),smoothstep(.25,.72,w)),lock*.92); } // tóc cháy
         #endif
         c=mix(c*(1.-.35*uDark),vec3(.012,.013,.018),uInk); gl_FragColor=vec4(c,1.); }` });
 }
@@ -81,10 +83,10 @@ function figure(size, body, map, defs, more) {
 export function thuyTinhMoi(body, map) {
   const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map); return Object.assign(F, { cloakU: cloak(F.torso), grip: [-0.4, 0.62], name: 'thuy' });
 }
-// form(k): 0 là lúc đi bộ, 1 là lúc cưỡi ngựa cháy: giáp đỏ rực, tóc bốc lửa, lưng khoác lửa, giáo đổi thành bó tre. bare: tay không cầm gì
+// form(k): 0 là lúc đi bộ, 1 là lúc cưỡi ngựa cháy: giáp đỏ rực, tóc bốc lửa (tô ngay trong skinMat), lưng khoác lửa, giáo đổi thành bó tre. bare: tay không cầm gì
 export function thanhGiongMoi(body, map) {
-  const F = figure({ hip: 1.03, neck: 0.7, shoulder: 0.3, shoulderY: 0.56, upper: 0.32, fore: 0.28, thigh: 0.48, shin: 0.48 }, body, map, { HEAT: 1 }), cloakU = cape(F.torso, 0.6, 0.62, 1.15, 1.15, 2), flame = F.torso.children.at(-1), blaze = hairFire(F.head); flame.userData.noShade = blaze.userData.noShade = true;
-  const form = (k, bare) => { F.rig.hide.hold = k >= 0.5 || !!bare; F.rig.hide.bam = k < 0.5 || !!bare; flame.visible = blaze.visible = k >= 0.5; F.jade.uniforms.uGlow.value = k * 0.85; }; form(0);
+  const F = figure({ hip: 1.03, neck: 0.7, shoulder: 0.3, shoulderY: 0.56, upper: 0.32, fore: 0.28, thigh: 0.48, shin: 0.48 }, body, map, { HEAT: 1 }), cloakU = cape(F.torso, 0.6, 0.62, 1.15, 1.15, 2), flame = F.torso.children.at(-1); flame.userData.noShade = true;
+  const form = (k, bare) => { F.rig.hide.hold = k >= 0.5 || !!bare; F.rig.hide.bam = k < 0.5 || !!bare; flame.visible = k >= 0.5; F.jade.uniforms.uGlow.value = k * 0.85; }; form(0);
   return Object.assign(F, { cloakU, form, grip: [-0.75, 0.62], name: 'giong' });
 }
 export function sonTinhMoi(body, map) {

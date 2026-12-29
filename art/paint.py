@@ -84,6 +84,7 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
         if mat == 'glove': c = c * 1.15
     elif mat == 'hair':
         s = vn(np.stack([uv[:, 0] * 420, uv[:, 1] * 5, p[:, 0] * 9], 1)); t = vn(np.stack([uv[:, 0] * 150, uv[:, 1] * 3, p[:, 0] * 9 + 5], 1)); g = .5 * s + .5 * t; tip = ss(1.66, 1.28, p[:, 1]) if 'hair' not in pal else ss(.10, .42, uv[:, 1]) * (name[:2] in ('pl', 'ha', 'si', 'be', 'mu')); c = mix(*two('hair', (.003, .014, .028), (.022, .110, .165)), ss(.25, .8, g)); c = mix(c, C(*pal.get('hairtip', (.02, .34, .38))), tip * (.35 + .5 * g)); HB_ = H['skin'].V[:, 1].max() - .055; band = np.exp(-((p[:, 1] - HB_ - .015 * t) / .020) ** 2) * (p[:, 1] > HB_ - .14); c = c + C(*pal.get('hairshine', (.05, .13, .16))) * (band * ss(.3, .8, g))[:, None]; ro = .40 + .18 * (1 - g); me = z; h += .0021 * g
+        if 'hot' in pal and name != 'brow': me = .14 * one
         if name == 'brow': c = C(*pal.get('brow', (.010, .016, .022))) * np.ones((k, 1), np.float32)
     elif mat == 'web':
         v = uv[:, 1]; q = np.clip(v / max(v.max(), 1e-6), 0, 1); s = vn(np.stack([uv[:, 0] * 260, v * 12, z], 1)); c = mix(C(.006, .080, .110), C(.040, .46, .47), ss(.05, .9, q) * (.65 + .5 * s)); ro = .38 * one; me = z; em = .30 * ss(.45, 1, q) * (.5 + .6 * s); h += .0014 * s
@@ -135,7 +136,7 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
             sap = ss(.045, .014, e) * ss(.39, .32, fbm(p * 5 + 11, 2)); c = mix(c, C(.26, .70, .10), sap); em = .42 * sap
             up = ss(.30, .85, n[:, 1] + .9 * (fbm(p * 26, 3) - .5)); mo = np.clip(up + .55 * ss(.6, .3, near) * ss(.45, .6, big), 0, 1) * (1 - vein) * (1 - sap); f2 = fbm(p * 130, 2); c = mix(c, mix(C(.020, .060, .010), C(.120, .240, .030), f2), mo * .95); ro = mix(ro, .95 * one, mo); h += .0028 * mo * (.5 + f2)
         else:
-            c = c * 1.45; u, v = uv[:, 0], uv[:, 1]; edg = ss(.70, .78, u) * (name == 'axe') + ss(.82, .88, u) * (name != 'axe'); c = mix(c, mix(C(.20, .22, .20), C(.52, .56, .48), st), edg); ro = mix(ro, .30 * one, edg); h *= (1 - .8 * edg); X, Y = p[:, 0] - H['O'][0] - .03, p[:, 1] - H['O'][1] + 1.095; r = np.hypot(X, Y); a = np.arctan2(X, Y)
+            c = c * 1.8; u, v = uv[:, 0], uv[:, 1]; edg = ss(.70, .78, u) * (name == 'axe') + ss(.82, .88, u) * (name != 'axe'); c = mix(c, mix(C(.20, .22, .20), C(.52, .56, .48), st), edg); ro = mix(ro, .30 * one, edg); h *= (1 - .8 * edg); X, Y = p[:, 0] - H['O'][0] - .03, p[:, 1] - H['O'][1] + 1.095; r = np.hypot(X, Y); a = np.arctan2(X, Y)
             ring = sum(ss(.0050, .0022, np.abs(r - x)) for x in (.115, .128, .190, .203)); tri = np.abs(((a / (2 * np.pi) * 26) % 1) - .5) * 2; band = ss(-.006, .006, (.138 + .040 * tri) - r) * ss(.132, .136, r); g = np.clip(ring + band, 0, 1) * (1 - edg) * (u < 2); c = mix(c, C(.90, .58, .18), g); me = mix(me, one, g); ro = mix(ro, .32 * one, g); h += .0024 * g; em = np.clip(.9 * ss(.955, 1., u) + .25 * ss(.72, 1., u), 0, 1) * (name == 'axe'); c = mix(c, C(.55, 1., .25), ss(.88, 1., u) * (name == 'axe')); c = c * (1 - .45 * grime)[:, None]
     elif mat == 'night': c = C(.02, .012, .06) * np.ones((k, 1), np.float32); ro = z; me = z  # nhám bằng 0: shader đọc là ô cửa nhìn ra trời sao
     elif mat == 'ember':  # mép cháy

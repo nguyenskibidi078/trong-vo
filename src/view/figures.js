@@ -375,7 +375,7 @@ function pike(p, { wood, plate, lac, edge }) {
 export function lance(foe) { const root = new THREE.Group(), p = joint(root, 0, 2.45, 0); pike(p, { wood: mat('black'), plate: mat('plate'), lac: mat('lac'), edge: lightMat(foe ? [2.4, 0.4, 1.05] : [0.9, 1.6, 2.4]) }); fuse({ root }); return root; }
 
 // Búi tóc bốc lửa của Thánh Gióng
-export function hairFire(head, lac = mat('lac'), ember = lightMat([2.9, 0.95, 0.15])) { const blaze = joint(head, 0, 0.42, -0.02); for (const [n, l, m] of [[6, 0.52, lac], [5, 0.34, ember]]) { const f = mesh(fin(fan(n, 1.45, 2.9, (t) => l * (0.7 + 0.4 * Math.sin(t * 2.7))), 0.5), m, blaze); f.rotation.y = -Math.PI / 2; } return blaze; }
+function hairFire(head, lac = mat('lac'), ember = lightMat([2.9, 0.95, 0.15])) { const blaze = joint(head, 0, 0.42, -0.02); for (const [n, l, m] of [[6, 0.52, lac], [5, 0.34, ember]]) { const f = mesh(fin(fan(n, 1.45, 2.9, (t) => l * (0.7 + 0.4 * Math.sin(t * 2.7))), 0.5), m, blaze); f.rotation.y = -Math.PI / 2; } return blaze; }
 
 // Thánh Gióng: tráng sĩ trẻ cởi trần tay và bụng, giáp chàm, vai vảy xanh nhạt, tóc búi cao, tay cầm ngọn giáo sắt dài. form(k): 0 là lúc đi bộ, 1 là lúc cháy: giáp đỏ rực, lưng khoác lửa, giáo đổi thành bó tre. bare: đang ôm cả bụi tre, hoặc giáo đã phóng đi, nên tay không cầm gì
 export function thanhGiong() {
