@@ -1,7 +1,7 @@
 import { RULES, canUlt, kitOf, tone } from '../sim/data.js';
 import { icon } from './icons.js';
 import { PREFS } from './prefs.js';
-import { SHAPES, createAimer, drag, nearest, plan, stick } from './touchaim.js';
+import { PLACED, SHAPES, createAimer, drag, nearest, plan, stick } from './touchaim.js';
 
 // Nút bấm và cần gạt trên điện thoại. Chỉ giả làm phím và chuột, nên trận đấu và phần online không phân biệt được với bàn phím
 const code = (k) => PREFS.keys[k === 'q' ? 'dash' : k], WASD = ['KeyW', 'KeyS', 'KeyA', 'KeyD'], HOLD = 130; // ms giữ nút thì mới hiện vùng ngắm, để chạm nhanh khỏi nháy
@@ -30,10 +30,10 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
     const w = { k, x: e.clientX, y: e.clientY, v: null, out: false, t: performance.now() }; on.set(e.pointerId, w); light(k, '1');
     if (k === 'atk') { mouse(true); tapped.add('mouse'); return; }
     if (k === 'q' || k === 'jump') { tapped.add(code(k)); return; }
-    w.s = SHAPES[tone(V.f)][k]; w.hold = !!w.s.hold;
+    w.s = SHAPES[tone(V.f)][k]; w.hold = w.s.hold;
     if (w.s.kind === 'self') { aimer.cast(k); tapped.add(code(k)); return; }
     if (aiming) give(aiming); aiming = w; w.ok = ready(V.f, k); w.at = box(skills.querySelector(`[data-k="${k}"]`)); wheel.lastChild.textContent = kitOf(V.f)[k].name;
-    if (w.hold) { aimer.cast(k); keys.add(code(k)); tapped.add(code(k)); }
+    if (w.hold) { aimer.cast(k); if (w.hold !== 'steer') keys.add(code(k)); tapped.add(code(k)); } // dẫn rồng thì chỉ chạm phím một nhịp, để lúc thả tay bấm lại được
   }
   layer.addEventListener('pointerdown', (e) => {
     e.preventDefault(); const V = view(); if (!V || on.has(e.pointerId) || (e.pointerType === 'mouse' && e.button)) return; u = stop.offsetWidth / 44 || u;
@@ -51,16 +51,16 @@ export function createPad({ keys, tapped, mouse, view, pause, quit }) {
   const up = (e) => {
     const w = on.get(e.pointerId); if (!w) return; on.delete(e.pointerId); if (w.stick) return home(); if (w.k === 'atk') mouse(false); if (w.dead || w !== aiming) return light(w.k, '');
     const V = view(); if (e.type === 'pointercancel' || w.out || !V) return give(w);
-    aimer.cast(w.k, w.v && plan(V.f, w.s, w.v, V.yaw)); if (w.hold) keys.delete(code(w.k)); else tapped.add(code(w.k)); end(w);
+    aimer.cast(w.k, w.v && plan(V.f, w.s, w.v, V.yaw)); if (w.hold) { keys.delete(code(w.k)); if (w.hold === 'steer' && w.v) tapped.add(code(w.k)); } else tapped.add(code(w.k)); end(w);
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
   return {
     // Điểm ngắm cho nhịp này
     aim(f, e, yaw) { const w = aiming; return aimer.at(f, e, w?.hold && w.v ? { key: w.k, plan: plan(f, w.s, w.v, yaw) } : null); },
-    // Vùng cần vẽ trên sân lúc đang giữ nút. Vòi Bạch Tuộc đã có vòng riêng nên không vẽ thêm
+    // Vùng cần vẽ trên sân lúc đang giữ nút. Chiêu giữ nút đã có hình riêng trên sân nên không vẽ thêm
     guide(f, e, yaw) {
-      const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const p = aimer.spot(f, e, w.k), d = Math.hypot(p.x - f.x, p.z - f.z) || 1, near = w.s.kind === 'spot' || w.s.kind === 'pool';
+      const w = aiming; if (!w?.ok || w.hold || (!w.v && performance.now() - w.t < HOLD)) return null; const p = aimer.spot(f, e, w.k), d = Math.hypot(p.x - f.x, p.z - f.z) || 1, near = PLACED[w.s.kind];
       return { s: w.s, q: w.v ? plan(f, w.s, w.v, yaw) : near ? { spot: true, x: p.x, z: p.z } : { dx: (p.x - f.x) / d, dz: (p.z - f.z) / d, len: w.s.kind === 'hop' ? Math.min(w.s.len, d + 2) : 0 }, out: w.out };
     },
     drop() { if (aiming) give(aiming); }, // vào cảnh chiêu cuối: bỏ chiêu đang ngắm, ngón ở cần gạt vẫn giữ nguyên

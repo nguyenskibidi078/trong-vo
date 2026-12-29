@@ -25,21 +25,21 @@ export const KITS = {
     v: { name: 'Cá Voi Phá Sóng', cd: s(12), wind: s(0.2), range: 20, r: 3.7, delay: s(0.5), dmg: 51, slam: 130, stun: s(0.45), air: s(0.9), high: 7.5, over: 4.5 }, // húc 51 rồi cõng lên cao 7,5 m, đập xuống 130 ở cách đó 4,5 m
     f: { name: 'Dâng Nước', speed: 22, range: 24, half: 6, high: 1 },
   },
-  hoa: {
+  hoa: { // lừa và vẽ: hình nhân đánh lạc hướng, thú vẽ ra tự đi săn, nét rồng do tay mình dẫn
     name: 'Họa Sư', world: 1, home: [-0.866, -0.5], hp: 1165, speed: 1,
-    z: { name: 'Song Hổ', cd: s(4.8), wind: s(0.25), n: 2, gap: s(0.18), range: 10, cos: 0.5, dmg: 28, stun: s(0.35), push: 3 },
-    x: { name: 'Rừng Trúc', cd: s(8), wind: s(0.15), range: 22, r: 4.6, dmg: 22, stun: s(0.4), up: 6, life: s(10), max: 3, slow: 0.65 },
-    c: { name: 'Hóa Hạc', cd: s(8), time: s(0.27), r: 5, dmg: 42, stun: s(0.35), dist: 10 },
-    v: { name: 'Vẽ Rồng Điểm Mắt', cd: s(14), wind: s(0.12), range: 22, r: 5.6, delay: s(0.8), dmg: 35, slam: 95, stun: s(0.7), air: s(0.8), high: 2.3 }, // rồng quấn 35, ấn đóng xuống 95
-    f: { name: 'Nhất Bút', range: 42, half: 2.4 },
+    z: { name: 'Song Hổ', cd: s(3.5), wind: s(0.2), side: 0.95, speed: 13, turn: 3.2, sight: 4.6, crouch: 8, lag: 15, leap: 22, air: 14, life: s(2.6), r: 0.85, dmg: 22, stun: s(0.36), push: 4 }, // side: rad tách sang hai bên, lag: con thứ hai vồ chậm hơn chừng này nhịp nên một lần né không tránh được cả hai
+    x: { name: 'Tranh Thế Thân', cd: s(9), wind: s(0.1), range: 14, speed: 8.5, life: s(2.6), hide: s(1.8), fast: 1.15, r: 3.6, dmg: 46, stun: s(0.35), blind: s(2.4) },
+    c: { name: 'Hóa Hạc', cd: s(8), speed: 12, high: 3.6, time: s(1.8), range: 9, dive: s(0.28), r: 3.3, dmg: 62, stun: s(0.4) },
+    v: { name: 'Vẽ Rồng Điểm Mắt', cd: s(14), wind: s(0.25), move: 0.55, speed: 13, turn: 4.2, life: s(2.4), r: 1.2, dmg: 34, stun: s(0.4), tick: 6, every: 14, wide: 2.2, eye: s(0.27), burst: 54, long: s(0.6) }, // đầu rồng đớp 34, thân rồng sượt 6, điểm mắt cho nổ cả thân 54
+    f: { name: 'Nhất Bút', range: 24, half: 2, long: 17, delay: s(0.25) },
   },
-  ho: {
+  ho: { // bẻ cong không gian và thời gian: trăng quay quanh mình, nuốt rồi nhổ, cửa đi cửa về, vùng thời gian chậm
     name: 'Hố Đen', world: 2, home: [0.866, -0.5], hp: 1145, speed: 0.95,
-    z: { name: 'Trăng Khuyết', cd: s(3.5), wind: s(0.27), dmg: 52, back: 40, stun: s(0.4), tow: 11, speed: 24, home: 30, range: 24, r: 1.3 }, // bay đi 52, quay về 40 và lôi địch theo
-    x: { name: 'Hệ Hành Tinh', cd: s(10), wind: s(0.15), range: 18, r: 7, life: s(2.7), pull: 2.8, dmg: 11, every: s(0.5), crunch: 25, stun: s(0.4), bend: 3.4 },
-    c: { name: 'Lỗ Sâu', cd: s(7), wind: s(0.23), dist: 10, wide: 1, dmg: 30, stun: s(0.17) },
-    v: { name: 'Siêu Tân Tinh', armor: 1, cd: s(14), wind: s(0.8), r: 8.5, pull: 3, dmg: 50, slam: 130, stun: s(0.7), air: s(0.95), high: 2.8 }, // hút 50, nổ 130
-    f: { name: 'Chân Trời Sự Kiện', speed: 16, range: 24, r: 2.8 },
+    z: { name: 'Trăng Khuyết', cd: s(4), wind: s(0.14), n: 3, speed: 26, spin: 9, near: 1.6, far: 10, life: s(1.9), r: 1.15, dmg: 36, back: 40, stun: s(0.28), tow: 8 }, // vòng ra 36, vòng về 40 và lôi địch theo. spin: rad/s nhiều nhất lúc còn sát người
+    x: { name: 'Miệng Vực', cd: s(9), wind: s(0.15), min: s(0.6), hold: s(1.5), move: 0.45, range: 13, cos: 0.79, turn: 2.8, pull: 12, mouth: 1.9, bite: 25, keep: s(0.63), dmg: 69, stun: s(0.5), push: 22 }, // nuốt 25, nhổ ra 69
+    c: { name: 'Lỗ Sâu', cd: s(8), wind: s(0.12), dist: 10, life: s(3), pull: 3, r: 3.6, dmg: 59, stun: s(0.4) },
+    v: { name: 'Nhật Thực', armor: 1, cd: s(14), wind: s(0.4), r: 9, life: s(3), dmg: 115, stun: s(0.7) }, // địch đứng trong vùng thì mọi thứ của họ chạy chậm một nửa
+    f: { name: 'Chân Trời Sự Kiện', speed: 6, turn: 1.6, r: 2.8, from: 1.3, grow: s(2.5), life: s(4.6), pull: 2, reach: 6 },
   },
   giong: {
     name: 'Thánh Gióng', world: 0, home: [0, -1], hp: 1130, speed: 0.97, // đi bộ: giáo sắt, ngựa sắt chưa cháy chạy theo giúp
@@ -57,13 +57,13 @@ export const KITS = {
       f: { name: 'Phóng Ngựa Lửa', wind: s(0.4), speed: 27, range: 30, r: 1.9, turn: 0.9, dmg: 200 },
     },
   },
-  son: {
+  son: { // dựng địa hình: vách núi chặn đường chặn đạn, gà bật vách, ngựa ủi địch vào vách, voi giậm làm vách nổ
     name: 'Sơn Tinh', world: 1, home: [0, -1], hp: 1160, speed: 0.97,
-    z: { name: 'Gà Chín Cựa', cd: s(4), wind: s(0.16), n: 3, gap: s(0.14), dmg: 31, stun: s(0.3), speed: 24, range: 22, r: 1.1 },
-    x: { name: 'Dời Núi', cd: s(8), wind: s(0.2), range: 19, speed: 26, wide: 1.1, r: 3.3, dmg: 72, up: 8, stun: s(0.6), life: s(1.5) },
-    c: { name: 'Ngựa Chín Hồng Mao', cd: s(7.5), speed: 17, time: s(0.65), turn: 3.2, dmg: 50, stun: s(0.42) },
-    v: { name: 'Voi Chín Ngà', cd: s(13), wind: s(0.2), range: 18, r: 3.9, delay: s(0.55), dmg: 46, slam: 118, stun: s(0.5), air: s(1), high: 6.5, over: 6 }, // ngà xúc 46, hất lên rồi quật xuống 118
-    f: { name: 'Núi Cao Bấy Nhiêu', range: 16, r: 4.3, delay: s(0.23) },
+    z: { name: 'Gà Chín Cựa', cd: s(4), wind: s(0.16), speed: 26, range: 34, r: 1, dmg: 42, more: 19, n: 2, fast: 1.15, stun: s(0.34), push: 5 }, // bay thẳng 42, mỗi lần bật vách hay bật vành trống thì quay đầu về phía địch và đau thêm 19
+    x: { name: 'Dời Núi', cd: s(8), wind: s(0.2), range: 16, half: 3.6, thick: 0.9, high: 1.6, delay: s(0.23), life: s(7), hp: 3, max: 2, dmg: 50, up: 8, stun: s(0.5) },
+    c: { name: 'Ngựa Chín Hồng Mao', cd: s(8), speed: 17, time: s(0.65), turn: 3.2, more: s(0.5), dmg: 30, stun: s(0.35), slam: 62, long: s(0.8) }, // húc 30 rồi ủi đi, đập vào vách hay vành trống thì thêm 62
+    v: { name: 'Voi Chín Ngà', cd: s(13), wind: s(0.2), range: 12, n: 3, delay: s(0.5), every: s(0.5), wave: 15, reach: 15, dmg: 23, end: 39, burst: 29, stun: s(0.34), long: s(0.6), up: 3 }, // hai cú giậm 23, cú thứ ba 39, vách núi nổ theo 29. Nhảy đúng lúc là qua
+    f: { name: 'Núi Cao Bấy Nhiêu', range: 16, r: 8.5, end: 2.3, delay: s(1.7) },
   },
 };
 

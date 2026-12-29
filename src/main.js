@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KITS, RULES, TICK, canUlt, tone } from './sim/data.js';
 import { createMatch, idle, step } from './sim/match.js';
+import { doll, prey } from './sim/skills.js';
 import { createBot } from './bot.js';
 import { OPT, U } from './view/glsl.js';
 import { buildStage } from './view/stage.js';
@@ -76,10 +77,11 @@ $('menu').onsubmit = (e) => { e.preventDefault(); if (slot) return take(); if (!
 
 // ---------- Nhân vật trên sân ----------
 const cast = [{}, {}]; let men = [null, null];
-const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, flow: createFlow() });
-function dress(a, b) { [a, b].forEach((id, i) => { if (men[i]) men[i].fig.root.visible = false; const fig = (cast[i][id] ??= FIGURES[id]()); if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); men[i] = { fig, ...fresh() }; }); }
-const POSE = { thuyz: ['cutR', 'cutL', 'cutV'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['inkR', 'inkL'], hoax: ['flick'], hoac: ['sink'], hoav: ['stamp'], hoaf: ['stroke'], hoz: ['reap'], hox: ['grasp'], hoc: ['iai'], hov: ['hoist'], hof: ['push'], giongz: ['stabC'], giongx: ['rally'], giongc: ['wheel'], giongv: ['hurl'], giongf: ['ignite'], 'giong+z': ['sweepR', 'sweepL', 'sweepV'], 'giong+x': ['breathe'], 'giong+c': ['bound'], 'giong+v': ['wrench'], 'giong+f': ['release'], sonz: ['loose'], sonx: ['cleave'], sonc: ['canter'], sonv: ['heave'], sonf: ['uplift'] };
-const TUNE = { thuyz: [1, 1.19, 0.79], hoaz: [1.14, 0.86], 'giong+z': [1.06, 1.18, 0.8] }; // cá thứ ba to nhất nên trầm nhất; bạch hổ gầm cao, hắc hổ gầm trầm
+const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, gulp: 0, flow: createFlow() });
+function dress(a, b) { [a, b].forEach((id, i) => { if (men[i]) { men[i].fig.root.visible = false; men[i].fig.ghost?.(0); if (men[i].twin) men[i].twin.fig.root.visible = false; } const fig = (cast[i][id] ??= FIGURES[id]()); if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); men[i] = { fig, ...fresh() }; if (id === 'hoa' && m) { const twin = (cast[i].twin ??= FIGURES.hoa()); if (!twin.root.parent) scene.add(twin.root); twin.root.visible = false; men[i].twin = { fig: twin, ...fresh() }; } }); } // twin: hình nhân của Họa Sư, cùng một mô hình với người thật
+const POSE = { thuyz: ['cutR', 'cutL', 'cutV'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['inkR'], hoax: ['flick'], hoac: ['rise'], hoav: ['paint'], hoaf: ['stroke'], hoz: ['reap'], hox: ['gape'], hoc: ['slip', 'grasp'], hov: ['eclipse'], hof: ['push'], giongz: ['stabC'], giongx: ['rally'], giongc: ['wheel'], giongv: ['hurl'], giongf: ['ignite'], 'giong+z': ['sweepR', 'sweepL', 'sweepV'], 'giong+x': ['breathe'], 'giong+c': ['bound'], 'giong+v': ['wrench'], 'giong+f': ['release'], sonz: ['loose'], sonx: ['heave'], sonc: ['canter'], sonv: ['cleave'], sonf: ['uplift'] };
+const STAY = { canter: 0.5 }; // dáng giữ nguyên ở mốc này cho tới khi chiêu xong rồi mới diễn nốt: còn phi ngựa thì còn ngồi trên yên
+const TUNE = { thuyz: [1, 1.19, 0.79], hoc: [1, 0.8], 'giong+z': [1.06, 1.18, 0.8] }; // cá thứ ba to nhất nên trầm nhất; lỗ sâu lúc về trầm hơn lúc đi
 const CHAIN = { thuy: ['cutR', 'cutL', 'spin', 'cutV'], hoa: ['inkR', 'inkL', 'spin', 'cutV'], ho: ['cutR', 'cutL', 'spin', 'cleave'], giong: ['stabA', 'cutL', 'spin', 'cutV'], 'giong+': ['sweepR', 'sweepL', 'sweepR', 'sweepV'], son: ['cutR', 'cutL', 'spin', 'cleave'] };
 // wu: giây lấy đà, go: đã vung
 const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24); }, swing = (M, key) => { M.g = { key, wu: 0, t: 0, go: true }; M.flow.cut(42); };
@@ -89,27 +91,37 @@ function lunge(M, f) { if (!f.force) return; const [x, z] = local(f, f.force.vx,
 
 const near = (x, z) => { const f = m.f[ME], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz); return [clamp(1.15 - d / 34), clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (5 + d), -0.75, 0.75)]; }; // độ to và bên trái phải so với người chơi
 const GAIT = { thuy: 1, hoa: 1.12, ho: 0.8, giong: 0.86, son: 0.76 };
-function animate(M, f, back, dt, now) {
+function animate(M, f, back, dt, now, i = m.f.indexOf(f)) { // i là -1 khi vẽ hình nhân
+  if (f.lag) { back = f.lag === 1 ? 0.5 + back / 2 : back / 2; dt /= 2; } // trong Nhật Thực, một nhịp sống trải ra hai nhịp hình cho mượt
   const F = M.fig, r = F.root, up = mounted(f), saddle = heading(f), jump = Math.hypot(f.x - M.px, f.y - M.py, f.z - M.pz) > 2, k = jump ? 0 : back, to = (q, goal, rate) => q + (goal - q) * (1 - Math.exp(-dt * rate)); // dịch chuyển tức thời thì không nội suy
   const ease2 = Math.exp(-dt * 14); M.ox *= ease2; M.oy *= ease2; M.oz *= ease2; // online: đoán sai chỗ đứng thì trượt dần về, không giật
   r.position.set(f.x + (M.px - f.x) * k + M.ox, Math.max(0, f.y + (M.py - f.y) * k + M.oy), f.z + (M.pz - f.z) * k + M.oz);
-  r.position.y += M.rise = up && !M.up ? fx.seat[m.f.indexOf(f)] : to(M.rise, up || saddle !== null ? fx.seat[m.f.indexOf(f)] : f.id === 'thuy' && f.act?.key === 'c' ? 0.6 : 0, 24); // đứng trên lưng cá mập, ngồi trên lưng ngựa
+  r.position.y += M.rise = up && !M.up ? fx.seat[i] : to(M.rise, up || saddle !== null ? fx.seat[i] : f.id === 'thuy' && f.act?.key === 'c' ? 0.6 : 0, 24); // đứng trên lưng cá mập, ngồi trên lưng ngựa
   const v = Math.hypot(f.vx, f.vz), dead = f.hp <= 0, stun = f.stun > 0;
   if (freeze > 0 && stun && !OPT.calm) { const s = Math.min(freeze, 6) * 0.014; r.position.x += Math.sin(now * 190) * s; r.position.z += Math.cos(now * 170) * s; } // người trúng đòn run bần bật lúc hình khựng
   if (M.dash && (M.dash.t += dt) > 0.36) M.dash = null;
   const busy = f.act || stun || M.g || M.dash, want = saddle ?? (!busy && v > 1.5 ? Math.atan2(f.vx, f.vz) : f.yaw + PI); M.face ??= want; let d = want - M.face; d = Math.atan2(Math.sin(d), Math.cos(d)); M.face += d * (1 - Math.exp(-dt * (busy ? 26 : 13)));
   // bước chân theo đúng quãng đường và hướng đi so với mặt, nên đi ngang hay lùi đều ra dáng
-  M.run = to(M.run, clamp(stun || M.dash ? 0 : v / 7), M.g ? 5 : 11); if (v > 0.6) { const q = local(f, f.vx, f.vz, M.face); M.dir = M.dir.map((x, i) => to(x, q[i], 14)); } const foot = Math.floor(M.walk / PI); if (f.ground) M.walk += (dt * v * 2 * PI) / stride(M.run); if (M.run > 0.3 && Math.floor(M.walk / PI) !== foot) { const [vol, pan] = near(f.x, f.z); sound.play('step_' + tone(f), vol * M.run, pan); } M.lean = to(M.lean, busy ? 0 : clamp(d * 1.6, -1, 1) * 15 * M.run, 9);
-  if (f.ground && M.fall > 3) { M.land = clamp(M.fall / 13); M.flow.cut(26); const [vol, pan] = near(f.x, f.z); sound.play('land', vol * (0.4 + 0.6 * M.land), pan, GAIT[f.id]); } M.fall = f.ground ? 0 : Math.max(0, -f.vy); M.land *= Math.exp(-dt * 8.5); M.air = to(M.air, f.ground ? 0 : 1, f.ground ? 24 : 17); if (!f.ground) M.vy = f.vy;
+  M.run = to(M.run, clamp(stun || M.dash ? 0 : v / 7), M.g ? 5 : 11); if (v > 0.6) { const q = local(f, f.vx, f.vz, M.face); M.dir = M.dir.map((x, i) => to(x, q[i], 14)); } const foot = Math.floor(M.walk / PI); if (f.ground) M.walk += (dt * v * 2 * PI) / stride(M.run); if (M.run > 0.3 && Math.floor(M.walk / PI) !== foot) { const [vol, pan] = near(f.x, f.z); if (!M.hush) sound.play('step_' + tone(f), vol * M.run, pan); } M.lean = to(M.lean, busy ? 0 : clamp(d * 1.6, -1, 1) * 15 * M.run, 9);
+  if (f.ground && M.fall > 3) { M.land = clamp(M.fall / 13); M.flow.cut(26); const [vol, pan] = near(f.x, f.z); if (!M.hush) sound.play('land', vol * (0.4 + 0.6 * M.land), pan, GAIT[f.id]); } M.fall = f.ground ? 0 : Math.max(0, -f.vy); M.land *= Math.exp(-dt * 8.5); M.air = to(M.air, f.ground ? 0 : 1, f.ground ? 24 : 17); if (!f.ground) M.vy = f.vy;
   if (M.flip && (M.flip += dt / (busy ? 0.2 : 0.44)) >= 1) M.flip = 0;
   M.hurt = to(M.hurt, stun ? 1 : 0, stun ? 30 : 12); M.jerk *= Math.exp(-dt * 9); M.down = to(M.down, dead ? 1 : 0, 7); M.tumble = to(M.tumble, stun && !f.ground ? 0.85 : 0, 10);
   let act = null; if (M.g) { const G = M.g; G.t += dt * (G.go && !f.act && v > 3 && G.t > 0.2 ? 1.7 : 1); // đã muốn chạy tiếp thì thu đòn nhanh hơn
-    if (!G.go) { act = { key: G.key, wu: clamp(G.t / G.wu), sw: 0, h: G.t }; if (!f.act) { M.g = null; M.flow.cut(16); } } else { const sw = clamp(G.t / lasts(G.key)); act = { key: G.key, wu: 1, sw: Math.max(sw, 1e-4), a: fade(G.key, sw) }; if (sw >= 1) M.g = null; else if (!f.act && ((G.key === 'hoist' && sw > 0.1 && sw < 0.62) || (G.key === 'wrench' && sw > 0.34 && sw < 0.8))) { M.g = null; M.flow.cut(12); } } } // sao tắt giữa chừng hoặc quét trượt thì hạ tay
-  r.visible = !(f.id === 'hoa' && f.act?.key === 'c'); M.pin = to(M.pin, f.force?.ride ? 0.35 + 1.1 * clamp(-f.vy / 12) : 0, 14); r.rotation.set(-Math.max(1.45 * M.down, M.pin), M.face, 0, 'YXZ'); r.position.y += 0.15 * M.down + 0.4 * M.pin * (1 - M.down); // pin: đang bị V giữ, lúc bị đập xuống thì nằm ngửa
-  if (F.form) { const i = m.f.indexOf(f); F.form(up ? 1 : 0, up ? f.act?.key === 'v' : m.shots.some((s) => s.kind === 'spear' && s.by === i) || m.zones.some((q) => q.kind === 'stake' && q.by === i && q.t <= q.delay + KITS.giong.v.air)); if (up !== M.up) { M.up = up; if (up) M.flow = createFlow(); else M.flow.cut(20); } } fx.riders[m.f.indexOf(f)] = M;
+    if (!G.go) { act = { key: G.key, wu: clamp(G.t / G.wu), sw: 0, h: G.t }; if (!f.act) { M.g = null; M.flow.cut(16); } } else { const sw = clamp(G.t / lasts(G.key)); act = { key: G.key, wu: 1, sw: Math.max(sw, 1e-4), a: fade(G.key, sw) }; if (sw >= 1) M.g = null; else if (f.act && sw > STAY[G.key]) G.t = STAY[G.key] * lasts(G.key); else if (!f.act && G.key === 'wrench' && sw > 0.34 && sw < 0.8) { M.g = null; M.flow.cut(12); } } } // quét trượt thì hạ tay
+  const eaten = f.force?.kind === 'maw'; M.gulp = to(M.gulp, eaten ? 1 : 0, eaten ? 12 : 26); r.scale.setScalar(1 - 0.94 * M.gulp); // bị Miệng Vực nuốt thì teo lại chui vào trong
+  r.visible = !(f.id === 'hoa' && f.act?.key === 'c') && !(f.hide > 0 && i === 1 - ME); F.ghost?.(f.hide > 0 ? 0.55 : 0); M.pin = to(M.pin, f.force?.ride && !eaten ? 0.35 + 1.1 * clamp(-f.vy / 12) : 0, 14); r.rotation.set(-Math.max(1.45 * M.down, M.pin), M.face, 0, 'YXZ'); r.position.y += 0.15 * M.down + 0.4 * M.pin * (1 - M.down); // pin: đang bị V giữ, lúc bị đập xuống thì nằm ngửa
+  if (F.form) { F.form(up ? 1 : 0, up ? f.act?.key === 'v' : m.shots.some((s) => s.kind === 'spear' && s.by === i) || m.zones.some((q) => q.kind === 'stake' && q.by === i && q.t <= q.delay + KITS.giong.v.air)); if (up !== M.up) { M.up = up; if (up) M.flow = createFlow(); else M.flow.cut(20); } } if (i >= 0) fx.riders[i] = M;
   if (F.cloakU) { F.cloakU.uSpeed.value = to(F.cloakU.uSpeed.value, Math.min(v, 14), 9); F.cloakU.uLift.value = M.air * clamp(0.5 - M.vy / 14, 0.2, 1); F.cloakU.uSway.value = to(F.cloakU.uSway.value, clamp(-d * 1.2 - (M.dash ? M.dash.x * 0.8 : 0), -0.8, 0.8), 8); } F.breeze = M.run;
   const q = M.flip, D = M.dash, dash = D && { k: ease(D.t / 0.045) * (1 - ease((D.t - 0.2) / 0.16)), x: D.x, z: D.z };
   solve(F, M.flow.step(compose(F, { seat: up, walk: M.walk, run: up ? M.run : M.run * (1 - M.air), dir: M.dir, air: M.air, vy: M.vy, land: M.land, dash, tuck: q ? Math.sin(PI * q) ** 0.6 : 0, flip: q ? 360 * ease(q) : 0, lean: M.lean, act, hurt: M.hurt * (1 - M.down) * (0.72 + 0.28 * M.jerk), limp: Math.max(0.75 * M.down, M.tumble) }, now), dt));
+}
+
+// Hình nhân chạy, vung bút và có tiếng chân như người thật, để địch không nhìn ra
+function puppet(M, i, back, dt, now) {
+  const T = M.twin, q = m.phase === 'fight' && doll(m, i); M.hush = m.f[i].hide > 0 && i !== ME; if (!T) return; if (!q) { T.fig.root.visible = false; T.id = 0; return; }
+  if (T.id !== q.id) { Object.assign(T, fresh(), { id: q.id, px: q.x, pz: q.z, walk: M.walk, run: M.run }); T.face = M.face; T.fig.root.visible = true; }
+  const v = Math.hypot(q.vx, q.vz); T.px = q.x - q.vx * DT; T.pz = q.z - q.vz * DT; if (q.t >= q.run && v < 1 && !T.g) swing(T, (T.n = !T.n) ? 'inkR' : 'inkL');
+  animate(T, { id: 'hoa', x: q.x, y: 0, z: q.z, vx: q.vx, vy: 0, vz: q.vz, yaw: q.yaw, hp: 1, stun: 0, act: null, force: null, ground: true, ride: 0, hide: 0 }, back, dt, now, -1);
 }
 
 // ---------- Trận đấu ----------
@@ -222,14 +234,14 @@ let locked = false; document.addEventListener('pointerlockchange', () => { const
 // Điểm mà tâm ngắm chỉ tới: thân địch hoặc mặt trống, bỏ qua mọi thứ nằm giữa máy quay và nhân vật
 const O = new THREE.Vector3(), D = new THREE.Vector3(), A = new THREE.Vector3();
 function aimPoint() {
-  const f = m.f[ME], e = m.f[1 - ME]; cam.getWorldDirection(D); O.copy(cam.position); const from = Math.max(0, (f.x - O.x) * D.x + (f.y + 1.2 - O.y) * D.y + (f.z - O.z) * D.z) + 0.6;
+  const f = m.f[ME], e = prey(m, 1 - ME); cam.getWorldDirection(D); O.copy(cam.position); const from = Math.max(0, (f.x - O.x) * D.x + (f.y + 1.2 - O.y) * D.y + (f.z - O.z) * D.z) + 0.6;
   const to = A.set(e.x, e.y + 0.9, e.z).sub(O).dot(D), far = D.y < 0 ? clamp(-O.y / D.y, from, 45) : 45;
   const t = to > from && to < far + 1.5 && A.copy(O).addScaledVector(D, to).distanceTo(O.clone().set(e.x, clamp(A.y, e.y + 0.3, e.y + 1.7), e.z)) < 0.85 ? to : far;
   A.copy(O).addScaledVector(D, t); return { x: A.x, y: Math.max(0, A.y), z: A.z };
 }
 function readInput() {
   const on = (c) => keys.has(c) || tapped.has(c), i = idle(); i.yaw = yaw; i.fwd = +on('KeyW') - +on('KeyS'); i.side = +on('KeyD') - +on('KeyA');
-  for (const k in PREFS.keys) i[k] = on(PREFS.keys[k]); i.atk = mouse || tapped.has('mouse'); i.aim = pad ? pad.aim(m.f[ME], m.f[1 - ME], yaw) : aimPoint(); tapped.clear(); return i;
+  for (const k in PREFS.keys) i[k] = on(PREFS.keys[k]); i.atk = mouse || tapped.has('mouse'); i.aim = pad ? pad.aim(m.f[ME], prey(m, 1 - ME), yaw) : aimPoint(); tapped.clear(); return i;
 }
 
 function handle(e) {
@@ -237,23 +249,30 @@ function handle(e) {
   if (e.t === 'swing') wind(M, CHAIN[id][e.n], 0.07);
   else if (e.t === 'slash') { swing(M, CHAIN[id][e.n]); sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); if (e.by === ME) jolt(e.n === 3 ? -1.5 : -0.6, [-1, 1, -1, 0][e.n] * 0.022); }
   else if (e.t === 'slice') sfx('slice_' + e.kind);
-  else if (e.t === 'cast') { const k = (e.up ? KITS.giong.ride : KITS[id])[e.key]; wind(M, POSE[id + e.key][0], Math.max(0.05, (k.wind ?? (e.key === 'f' ? RULES.ult.wind : 6)) * DT * 0.8)); if (e.by === ME && (e.key === 'f' || (k.wind ?? 0) > 14)) charge = 1; if (e.key === 'f') sfx('ready_' + id, 1); else if (id === 'ho' && e.key !== 'x') sfx(e.key === 'v' ? 'hovCast' : 'suck'); else if ((id === 'giong' && e.key === 'x') || (id === 'giong+' && e.key === 'x')) sfx('neigh'); }
-  else if (e.t === 'fire') { const K = POSE[id + e.key]; swing(M, K[(e.n ?? 0) % K.length]); sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); charge = e.by === ME ? 0 : charge; if (e.by === ME) jolt({ z: -1.2, x: -0.8, c: 5, v: -2.5, f: -4 }[e.key], (e.n ? 1 : -1) * 0.02); if (id === 'ho' && e.key === 'z') shake = Math.max(shake, 0.3 * vol); if ((M.fig.name === 'giong' && e.key === 'z' && (e.n ?? 2) === 2) || (id === 'son' && 'xvf'.includes(e.key))) shake = Math.max(shake, 0.4 * vol); }
+  else if (e.t === 'cast') { const k = (e.up ? KITS.giong.ride : KITS[id])[e.key]; if (id !== 'hoa' || e.key !== 'c') wind(M, POSE[id + e.key][0], Math.max(0.05, (k.wind ?? (e.key === 'f' ? RULES.ult.wind : 6)) * DT * 0.8)); if (e.by === ME && (e.key === 'f' || (k.wind ?? 0) > 14)) charge = 1; if (e.key === 'f') sfx('ready_' + id, 1); else if (id === 'ho') sfx(e.key === 'v' ? 'hovCast' : 'suck'); else if ((id === 'giong' && e.key === 'x') || (id === 'giong+' && e.key === 'x')) sfx('neigh'); }
+  else if (e.t === 'fire') { const K = POSE[id + e.key]; if (id !== 'hoa' || !'cv'.includes(e.key)) swing(M, id === 'ho' && e.key === 'x' ? 'push' : K[(e.n ?? 0) % K.length]); sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); charge = e.by === ME ? 0 : charge; if (e.by === ME) jolt({ z: -1.2, x: -0.8, c: 5, v: -2.5, f: -4 }[e.key], (e.n ? 1 : -1) * 0.02); if (id === 'ho' && e.key === 'z') shake = Math.max(shake, 0.3 * vol); if ((M.fig.name === 'giong' && e.key === 'z' && (e.n ?? 2) === 2) || (id === 'son' && 'xvf'.includes(e.key))) shake = Math.max(shake, 0.4 * vol); }
   else if (e.t === 'break') { M.g = null; M.flow.cut(18); const f = m.f[e.by]; sound.play('break', ...near(f.x, f.z)); }
   else if (e.t === 'hit') { men[1 - e.by].jerk = 1; hud.hit(e, m, cam); const big = e.dmg >= 90, mid = e.dmg >= 25; const mine = e.by === ME ? 1 : 0.86; sfx((big ? 'heavy_' : mid ? 'hit_' : 'nick_') + id, 1, mine); if (e.capped) sfx('cap', 1); // mình dính đòn thì tiếng trầm hơn
    
     shake = Math.max(shake, big ? 0.95 : mid ? 0.34 : 0.12); stop = Math.max(stop, big ? 9 : e.dmg >= 40 ? 6 : mid ? 4 : 1); stopIn ||= 3; impact(e.x, e.y, e.z, big ? 0.16 : mid ? 0.03 : 0, e.dmg >= 130 && e.key !== 'f' ? 1 : 0); if (mid) jolt(big ? -6 : -2, (Math.random() - 0.5) * (big ? 0.09 : 0.03)); heat += (e.by === ME ? 1 : -1) * e.dmg; }
-  else if (e.t === 'land' || e.t === 'emerge') { if (!e.kind) swing(M, 'rise'); if (e.kind !== 'nova' || m.f[1 - e.by].force?.ride) sfx(e.kind ?? 'emerge'); shake = Math.max(shake, ({ whale: 0.7, field: 0.8, seal: 1.25, slam: 1.25, burst: 1.3, stomp: 0.95, wheel: 0.6, stake: 0.8, trample: 0.6, rout: 1.25, peak: 0.85, tusk: 0.7, thresh: 1.25, gore: 1.25, cage: 1.1 }[e.kind] ?? 0.45) * vol); if (['whale', 'seal', 'slam', 'burst', 'stomp', 'stake', 'rout', 'thresh', 'gore', 'cage'].includes(e.kind)) impact(e.x, e.kind === 'burst' ? 4.5 : e.y + 1, e.z, (e.kind === 'whale' ? 0.09 : 0.13) * vol, 0); }
-  else if (e.t === 'gone' && e.kind === 'lob') sfx('lob');
+  else if (e.t === 'land') {
+    if (e.kind === 'crane') swing(M, 'rise'); if (e.kind === 'gulp') { swing(M, 'gape'); if (e.by !== ME) jolt(9); } if (e.kind !== 'spit') sfx({ crush: 'implode', stroke: 'slit' }[e.kind] ?? e.kind, vol, e.kind === 'stomp3' ? [1.12, 1.06, 0.88][e.n] : 1); // cú nhổ đã kêu cùng lúc tung chiêu
+    shake = Math.max(shake, ({ whale: 0.7, slam: 1.25, stomp: 0.95, wheel: 0.6, stake: 0.8, trample: 0.6, rout: 1.25, thresh: 1.25, cage: 1.1, crane: 0.6, doll: 0.5, ink: 1, stroke: 0.9, gulp: 0.7, spit: 0.8, crush: 0.9, eclipse: 1.3, wall: 0.8, crumble: 0.5, ram: 1.2, stomp3: e.n === 2 ? 1.25 : 0.8 }[e.kind] ?? 0.45) * vol);
+    if (['whale', 'slam', 'stomp', 'stake', 'rout', 'thresh', 'cage', 'ink', 'crush', 'eclipse', 'ram', 'spit'].includes(e.kind) || e.n === 2) impact(e.x, e.y + 1, e.z, (e.kind === 'whale' ? 0.09 : 0.13) * vol, 0);
+  }
+  else if (e.t === 'eye') { swing(M, 'paint'); sfx('dot'); if (e.by === ME) jolt(-2); }
+  else if (e.t === 'dive') { sfx('stoop'); if (e.by === ME) jolt(4); }
+  else if (e.t === 'pounce') sfx('pounce', vol, [1.14, 0.86][e.n]); // bạch hổ gầm cao, hắc hổ gầm trầm
+  else if (e.t === 'bounce') { sfx('bounce', vol, e.n === 2 ? 1.16 : 1); shake = Math.max(shake, 0.25 * vol); }
+  else if (e.t === 'eat') sfx('gulp', 0.5 * vol, 1.6);
   else if (e.t === 'gone' && e.why === 'back' && e.kind === 'moon') { sfx('catch'); if (e.by === ME) jolt(1.5); }
   else if (e.t === 'turn' && e.kind === 'steed') sfx('neigh');
   else if (e.t === 'turn') sfx('turn');
   else if (e.t === 'stay') sfx('halt');
   else if (e.t === 'tip') { sfx('tip'); shake = Math.max(shake, 0.5 * vol); if (e.by === ME) jolt(-3); }
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
-  else if (e.t === 'peck') { sfx('peck', vol, [1, 1.12, 0.86][e.n]); shake = Math.max(shake, 0.12 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
-  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id); sound.CUTS[e.id](); }
+  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id); sound.CUTS[e.id](); }
   else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
   else if (e.t === 'done') result();
 }
@@ -261,11 +280,13 @@ function tick() {
   if (freeze > 0) { freeze--; return; }
   if (stopIn > 0 && --stopIn === 0) { freeze = stop; stop = 0; }
   const was = m.phase; let E;
+  let from = m.f.map((f) => [f.x, f.y, f.z]);
   if (net) {
-    const P = m.f.map((f) => [f.x, f.y, f.z]); net.settle(); // tua lại xong mà chỗ đứng đổi thì giữ phần lệch cho hình trượt về từ từ
-    m.f.forEach((f, i) => { const M = men[i], dx = P[i][0] - f.x, dy = P[i][1] - f.y, dz = P[i][2] - f.z; if (Math.hypot(dx, dy, dz) < 3) { M.ox += dx; M.oy += dy; M.oz += dz; } Object.assign(M, { px: f.x, py: f.y, pz: f.z }); });
+    const P = from; net.settle(); // tua lại xong mà chỗ đứng đổi thì giữ phần lệch cho hình trượt về từ từ
+    m.f.forEach((f, i) => { const M = men[i], dx = P[i][0] - f.x, dy = P[i][1] - f.y, dz = P[i][2] - f.z; if (Math.hypot(dx, dy, dz) < 3) { M.ox += dx; M.oy += dy; M.oz += dz; if (f.lag) { M.px -= dx; M.py -= dy; M.pz -= dz; } } }); from = m.f.map((f) => [f.x, f.y, f.z]);
     if (was === 'over' && room) net.delay = holdFor(room.ping); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
-  } else { m.f.forEach((f, i) => Object.assign(men[i], { px: f.x, py: f.y, pz: f.z })); step(m, [readInput(), bot(m, 1 - ME)]); E = m.events; }
+  } else { step(m, [readInput(), bot(m, 1 - ME)]); E = m.events; }
+  m.f.forEach((f, i) => { if (f.lag !== 2) [men[i].px, men[i].py, men[i].pz] = from[i]; }); // nhịp đứng yên của Nhật Thực thì vẫn trượt nốt đoạn của nhịp trước
   for (const e of E) handle(e);
   const s = Math.ceil(m.clock / TICK), r = canUlt(m.f[ME]); if (s !== sec) { sec = s; if (s > 0 && s <= 10 && m.phase === 'fight') sound.play('tick', 1, 0, s <= 3 ? 1.26 : 1); } if (r && !full) sound.play('full'); full = r;
   if (inCut && m.phase !== 'cut') leaveCut();
@@ -276,7 +297,7 @@ function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom
 // ---------- Máy quay ----------
 const look = new THREE.Vector3(), want = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), chase = createChase(); let blend = 1, eyeY = 0, lift = 0, high = 0, cutAge = 9; const EYE = TOUCH ? { side: SIDE, pitch: 0.23 } : { side: 0.75, pitch: 0.16 };
 function follow(dt, now) {
-  const me = m.f[ME], p = (me.id !== 'giong' && me.act?.to) || men[ME].fig.root.position; const e = m.f[1 - ME], R = e.force?.ride && e.force.kind !== 'whale' && e.force, still = R ? { x: R.x + R.ox, z: R.z + R.oz } : e; yaw = chase.step(p, still, !!(me.force || (e.force && !R)), yaw, dt); if (TOUCH) yaw = track(yaw, p, men[1 - ME].fig.root.position, dt); // Hóa Hạc: máy quay lướt tới vũng ngay lúc lặn, trồi lên là đã thấy
+  const me = m.f[ME], p = men[ME].fig.root.position; const e = prey(m, 1 - ME), foe3 = men[1 - ME].twin?.fig.root.visible ? men[1 - ME].twin : men[1 - ME], R = e.force?.ride && e.force.kind !== 'whale' && e.force, still = R ? { x: R.x + R.ox, z: R.z + R.oz } : e; yaw = chase.step(p, still, !!(me.force || (e.force && !R)), yaw, dt); if (TOUCH) yaw = track(yaw, p, (e === m.f[1 - ME] ? men[1 - ME] : foe3).fig.root.position, dt); // địch tàng hình thì máy quay bám theo hình nhân, không lộ người thật
   high += ((mounted(me) ? 1 : 0) - high) * (1 - Math.exp(-dt * 5)); const side = EYE.side + 0.4 * high, far = REACH + 1.9 * high, dip = pitch + 0.13 * high; // người ngựa to gấp đôi: lùi, nhấc máy rồi chúc xuống, cho khỏi che địch mà tâm ngắm vẫn vào người địch
   const cp = Math.cos(dip), fx0 = -Math.sin(yaw), fz0 = -Math.cos(yaw); eyeY += (p.y - eyeY) * (1 - Math.exp(-dt * 16));
   look.set(p.x + chase.dx - fz0 * side, eyeY + 1.65 + 0.35 * high, p.z + chase.dz + fx0 * side); want.set(look.x - fx0 * cp * far, Math.max(0.3, look.y + Math.sin(dip) * far), look.z - fz0 * cp * far); look.addScaledVector(D.set(fx0 * cp, -Math.sin(dip), fz0 * cp), 9);
@@ -333,11 +354,11 @@ function frame(ms) {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
     if (state !== 'play') acc = 0; const back = freeze > 0 ? 0 : 1 - acc / DT;
     if (inCut) stage.main.scene = cuts.update(Math.min(RULES.cut[m.cut.id], m.cut.t + acc / DT) * DT, cam, post);
-    else { men.forEach((M, i) => animate(M, m.f[i], back, freeze > 0 ? 0 : dt * pace, now)); territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
-    guide?.show(state === 'play' && !inCut ? pad.guide(m.f[ME], m.f[1 - ME], yaw) : null, m.f[ME], m.zones, ME);
+    else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
+    guide?.show(state === 'play' && !inCut ? pad.guide(m.f[ME], prey(m, 1 - ME), yaw) : null, m.f[ME]);
     fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut ? [] : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
-  men.forEach((M, i) => { if (M && M.fig.root.parent === scene) U.uFeet.value[i].copy(M.fig.root.position); });
+  men.forEach((M, i) => { if (M && M.fig.root.parent === scene) U.uFeet.value[i].copy(M.hush && M.twin ? M.twin.fig.root.position : M.fig.root.position); }); // bóng chân của người đang tàng hình cũng không được lộ
   const px = stage.px(); cuts.setPx(px); fx.setPx(px); stage.render();
 }
 

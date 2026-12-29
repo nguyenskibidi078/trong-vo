@@ -19,13 +19,9 @@ export function buildGuide(scene) {
   const put = (o, k, x, z, L, W, yaw, a, out) => { const v = o.material.uniforms; v.uK.value = k; v.uL.value = L; v.uW.value = W; v.uS.value = Math.max(L, W) + 0.5; v.uA.value = a; v.uOut.value = out ? 1 : 0; o.position.set(x, 0.075, z); o.rotation.y = yaw; o.visible = true; };
   all.forEach((o) => { o.visible = false; });
   return {
-    show(g, f, zones, me) {
-      all.forEach((o) => { o.visible = false; }); if (!g) return; const { s, out } = g; let { q } = g; const x = f.x, z = f.z;
-      if (s.kind === 'pool') { // về vũng gần chỗ ngắm nhất, chưa có vũng nào thì lướt thẳng
-        const mine = zones.filter((p) => p.kind === 'pool' && p.by === me).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
-        if (mine) return put(shape, 0, mine.x, mine.z, s.r, 0, 0, 1, out); const l = Math.hypot(q.x - x, q.z - z) || 1; q = { dx: (q.x - x) / l, dz: (q.z - z) / l, len: s.dash }; put(shape, 1, x, z, s.dash, 0.9, Math.atan2(-q.dx, -q.dz), 1, out); return;
-      }
-      if (q.spot) { let dx = q.x - x, dz = q.z - z; const l = Math.hypot(dx, dz), k = l > s.len ? s.len / l : 1, R = RULES.radius - RULES.body; let px = x + dx * k, pz = z + dz * k; const c = Math.hypot(px, pz); if (c > R) { px *= R / c; pz *= R / c; } put(reach, 0, x, z, s.len, 0, 0, 0.35, out); put(shape, 0, px, pz, s.r, 0, 0, 1, out); return; }
+    show(g, f) {
+      all.forEach((o) => { o.visible = false; }); if (!g) return; const { s, q, out } = g, x = f.x, z = f.z;
+      if (q.spot) { let dx = q.x - x, dz = q.z - z; const l = Math.hypot(dx, dz), k = l > s.len ? s.len / l : 1, R = RULES.radius - RULES.body; let px = x + dx * k, pz = z + dz * k; const c = Math.hypot(px, pz); if (c > R) { px *= R / c; pz *= R / c; } put(reach, 0, x, z, s.len, 0, 0, 0.35, out); if (s.kind === 'bar') { const a = l > 0.5 ? [-dz / l, dx / l] : [Math.cos(f.yaw), -Math.sin(f.yaw)], h = s.half + 0.5; return put(shape, 1, px - a[0] * h, pz - a[1] * h, h * 2 - 0.5, Math.max(0.4, s.wide), Math.atan2(-a[0], -a[1]), 1, out); } put(shape, 0, px, pz, s.r, 0, 0, 1, out); return; } // bar: vệt nằm ngang hướng nhìn
       const yaw = Math.atan2(-q.dx, -q.dz); if (s.kind === 'cone') return put(shape, 2, x, z, s.len, s.cos, yaw, 1, out);
       const L = q.len || s.len; put(shape, 1, x, z, Math.max(1, L), Math.max(0.35, s.half), yaw, 1, out); if (s.kind === 'hop') put(tip, 0, x + q.dx * L, z + q.dz * L, 0.8, 0, 0, 1, out);
     },
