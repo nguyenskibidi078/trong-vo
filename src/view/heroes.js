@@ -1,7 +1,7 @@
 // Năm tướng bản mới: thân, giáp, vũ khí là một lưới liền có xương; áo choàng, lửa, hố đen vẫn vẽ bằng shader của bản cũ
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
-import { LIT, lit } from './light.js';
+import { LIT, lit, tint } from './light.js';
 import { rig } from './flesh.js';
 import { STARS, cape, eclipse } from './figures.js';
 
@@ -78,7 +78,8 @@ function cloak(torso) {
 // body: kết quả unpack(), map: { color, bump, stuff }
 function figure(size, body, map, defs, more) {
   const J = joints(size), mat = skinMat(map, defs, more), R = rig(J, body), mesh = new THREE.SkinnedMesh(body.geo, mat); mesh.frustumCulled = false; J.body.add(mesh); mesh.bind(R.skel, new THREE.Matrix4());
-  const T = shared().uTime; return { ...J, drape: (P) => R.drive(P, T.value), jade: mat, mesh, rig: R };
+  mesh.onBeforeRender = () => tint(J.root.position.x, J.root.position.z); // mỗi người nhận ánh sáng của miền mình đang đứng
+  const T = shared().uTime; return { ...J, drape: (P) => R.drive(P, T.value), jade: mat, mesh, rig: R, live: true };
 }
 export function thuyTinhMoi(body, map) {
   const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map); return Object.assign(F, { cloakU: cloak(F.torso), grip: [-0.4, 0.62], name: 'thuy' });
@@ -114,4 +115,5 @@ export function hoaSuMoi(body, map) {
   const line = new THREE.SkinnedMesh(body.geo, stroke(0.0075)); line.frustumCulled = false; line.userData.noShade = true; F.mesh.parent.add(line); line.bind(F.mesh.skeleton, new THREE.Matrix4());
   return Object.assign(F, { breeze: 0, brush: F.hold, ghost: (v) => { F.jade.uniforms.uGhost.value = v; line.visible = v < 0.01; }, grip: [-1.1, 0.6], name: 'hoa' });
 }
+export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16 }; // tướng nặng thì đà trễ hơn
 export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi };

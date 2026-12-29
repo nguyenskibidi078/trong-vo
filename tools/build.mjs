@@ -1,12 +1,18 @@
 // Gói game vào _site để đưa lên mạng: 40 tệp và cả three.js gộp thành vài tệp đã nén. Chơi trên máy thì không cần, npm start chạy thẳng từ mã nguồn
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const OUT = '_site', PEER = 'node_modules/peerjs/dist/peerjs.min.js', read = (f) => readFileSync(f, 'utf8'), opts = { bundle: true, minify: true, format: 'esm', target: 'es2022', charset: 'utf8' };
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
-const { metafile } = await build({ ...opts, entryPoints: ['src/boot.js'], splitting: true, metafile: true, outdir: `${OUT}/src`, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]' });
+// Lưới và ảnh trong assets/: chép ra với tên có mã băm, để bản cũ trong máy người chơi vẫn dùng được nếu tệp không đổi. TEXT=1 thì gói tệp nhị phân thành chữ, cho nơi không phục vụ được tệp lạ
+const ASSETS = {}; let heavy = 0; for (const f of readdirSync('assets', { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => extname(f)).sort()) {
+  let b = readFileSync(`assets/${f}`), ext = extname(f); if (process.env.TEXT && ext === '.bin') { b = Buffer.from(JSON.stringify(b.toString('base64'))); ext = '.json'; }
+  const to = ASSETS[f] = `assets/${f.slice(0, -extname(f).length)}-${createHash('sha1').update(b).digest('hex').slice(0, 8)}${ext}`; mkdirSync(`${OUT}/${dirname(to)}`, { recursive: true }); writeFileSync(`${OUT}/${to}`, b); heavy += b.length;
+}
+const { metafile } = await build({ ...opts, entryPoints: ['src/boot.js'], splitting: true, metafile: true, define: { __ASSETS__: JSON.stringify(ASSETS) }, outdir: `${OUT}/src`, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]' });
 await build({ ...opts, entryPoints: ['src/view/synth.js'], outfile: `${OUT}/src/view/synth.js` }); cpSync(PEER, `${OUT}/${PEER}`);
 const outs = Object.keys(metafile.outputs), of = (src) => outs.find((f) => metafile.outputs[f].entryPoint === src).slice(OUT.length + 1), boot = of('src/boot.js'), main = of('src/main.js'), code = readFileSync(`${OUT}/${main}`);
 
@@ -20,5 +26,6 @@ swap('<script type="module" src="./src/boot.js"></script>', `<script type="modul
 writeFileSync(`${OUT}/index.html`, html);
 
 const files = ['./', ...outs.map((f) => f.slice(OUT.length + 1)), 'src/view/synth.js', PEER], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(`${OUT}/${f === './' ? 'index.html' : f}`));
-writeFileSync(`${OUT}/sw.js`, `const V=${JSON.stringify(hash.digest('hex').slice(0, 10))},FILES=${JSON.stringify(files)};\n${read('src/sw.js')}`);
+writeFileSync(`${OUT}/sw.js`, `const V=${JSON.stringify(hash.digest('hex').slice(0, 10))},FILES=${JSON.stringify(files)},HEAVY=${JSON.stringify(Object.values(ASSETS))};\n${read('src/sw.js')}`);
 for (const f of files) { const b = readFileSync(`${OUT}/${f === './' ? 'index.html' : f}`); console.log(f.padEnd(44), `${(b.length / 1024).toFixed(0)} KB, gửi đi ${(gzipSync(b).length / 1024).toFixed(0)} KB`); }
+console.log(`assets/ (${Object.keys(ASSETS).length} tệp, kéo về sau khi vào game)`.padEnd(44), `${(heavy / 1024).toFixed(0)} KB`);
