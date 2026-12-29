@@ -9,6 +9,8 @@ import { NOISE, U, shared } from './glsl.js';
 const U_INK = (v) => { U.uInk.value = v; };
 
 const DRAW = 0.62, EYE = 1.5, DOT = 1.7, WAKE = 1.92, DIVE = 2.02, SIDE = 2.24, OUT = 2.6, LEN = 3.4, BIG = 2.1, HEAD = 2.5;
+// Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
+export const SCORE = { 'hoa+': [[[0, 'hoac', 0.7], [0.22, 'swoop', 0.8], [DRAW - 0.1, 'inkup', 1, -0.15, 0.98], [0.86, 'stroke', 0.45, -0.4], [1.12, 'stroke', 0.5, 0.4, 1.1], [DOT, 'dot', 0.9], [DOT, 'nib', 0.8], [WAKE - 0.04, 'eye', 1, 0, 1.25], [DIVE, 'hoav', 0.9], [SIDE, 'rip', 0.9], [OUT, 'ink'], [OUT, 'seal', 0.8], [OUT + 0.04, 'trong', 0.8]], [EYE + 0.02, DOT], LEN] };
 const PAGE = { uFlat: { value: 0 }, uWipe: { value: 1 }, uFrom: { value: new THREE.Vector2() }, uSun: { value: V(0, 0.3, -1) }, uSunR: { value: 0.2 }, uRed: { value: 0 }, uCamP: { value: V() }, uSpot: { value: [V(), V()] } };
 const PAPER = /* glsl */`uniform float uWipe,uSunR,uRed,uFlat; uniform vec2 uFrom; uniform vec3 uSun,uCamP,uSpot[2];
 vec4 paint(vec3 d,vec2 s){ vec2 p0=(s-uFrom)*vec2(uAsp,1.); float rr=length(p0),wn=fbm(p0*2.6+3.)*.9+.18*vn(p0*17.),front=uWipe*(uAsp+1.6)-rr-wn+.35; if(front<0.) discard; // mực loang từ đầu bút, để lại trang giấy

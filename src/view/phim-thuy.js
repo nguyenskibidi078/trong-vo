@@ -5,6 +5,8 @@ import { strip } from './cutkit.js';
 import { NOISE, U, shared } from './glsl.js';
 
 const WALL = 0.72, LOOK = 1.18, CRASH = 1.66, DEEP = 1.74, PASS = [2.16, 2.46, 2.74], CALM = 2.98, BREACH = 3.30, FALL = 4.02, SPLASH = 4.14, LEN = 5, SWIM = 0.24;
+// Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
+export const SCORE = { 'thuy+': [[[0, 'thuyf', 0.6], [0.36, 'thunder', 0.8, -0.3], [WALL, 'crest', 1, 0, 1.55], [0.98, 'thunder', 0.5, 0.4, 1.2], [CRASH, 'slam', 0.6], [DEEP, 'deep'], ...PASS.map((t, i) => [t, 'thuyz', 1, i % 2 ? 0.45 : -0.45, 0.9 - 0.08 * i]), ...PASS.map((t, i) => [t + 0.01, 'bite', 0.3 + 0.1 * i, 0, 1.2]), [CALM - 0.02, 'eye', 0.9], [BREACH, 'whale'], [BREACH, 'thuyf', 0.7], [FALL, 'dive', 0.8, 0, 1.6], [SPLASH, 'slam'], [SPLASH, 'trong', 0.8], [SPLASH + 0.04, 'whirl', 0.5]], [BREACH - 0.1, BREACH], LEN] };
 const SKY = { uMoonD: { value: V(0, 0.2, 1) }, uBolt: { value: 0 }, uBoltD: { value: V(0, 0, 1) }, uBoltS: { value: 0 }, uUnder: { value: 0 }, uGone: { value: 0 }, uMoonR: { value: 0.12 } };
 // Đêm bão và lòng biển sâu
 const SKY_F = /* glsl */`uniform vec3 uMoonD,uBoltD; uniform float uBolt,uBoltS,uUnder,uMoonR,uGone;
@@ -40,7 +42,7 @@ export const buildTide = (o) => reel({ ...o, len: LEN }, (C) => {
   C.every(DEEP, CALM, () => { if (Math.random() < 0.7) bub(2, C.arr(0, 0, sink(C.now) + 0.6), { box: 0.3 }); });
   C.cue(BREACH, () => { const p = C.xyz(-3, 0, 0.5); for (const [n, s, x, y] of [['cot', 2.3, -7, -7], ['cot', 1.7, 0, -8], ['vanh', 2.8, -3, 3]]) k.tung(n, C.xyz(x, y, -0.6), s, { rate: 1.7 }); k.mist(26, [p.x, p.y + 2, p.z], { box: 4, v: [0, 7, 0], size: [2.5, 5], life: [0.7, 1.4] }); k.giot(120, [p.x, p.y + 1, p.z], [0, 17, 0], 3.4, { box: 3, up: true, life: [0.9, 1.7], size: [0.12, 0.42], g: 13 }); });
   C.every(BREACH, FALL, () => { for (let i = 0; i < 3; i++) { whale.localToWorld(P.set((Math.random() - 0.5) * 2.4, -0.7, 4 - 9 * Math.random())); k.giot(3, P.toArray(), C.dir(1, 0, -2), 1.4, { box: 0.8, life: [0.6, 1.2], size: [0.08, 0.28], g: 9 }); } });
-  C.cue(SPLASH, () => { const e = { x: C.E.x, y: 0, z: C.E.z }; k.tung('cot', e, 1.25, { rate: 1.9 }); k.tung('vanh', e, 1.4, { rate: 1.6 }); k.tung('vanh', e, 2.0, { rate: 1.7, delay: 0.06 }); k.wet(e, 7, 4); k.wet(e, 4.5, 4); art.loe(e.x, 1, e.z, 3.6, [0.5, 1.3, 1.4], 0.18); k.giot(110, [e.x, 0.8, e.z], [0, 11, 0], 2.4, { box: 1.6, up: true, life: [0.7, 1.5], size: [0.09, 0.32] }); k.mist(24, [e.x, 0.6, e.z], { box: 2.5, v: [0, 3, 0], speed: [2, 7], size: [1, 2.4] }); art.slabs(e, 3.4, { n: 9 }); art.rubble(12, e, 1.2); });
+  C.cue(SPLASH, () => { const e = { x: C.E.x, y: 0, z: C.E.z }; k.tung('cot', e, 1.25, { rate: 1.9 }); k.tung('vanh', e, 1.4, { rate: 1.6 }); k.wet(e, 7, 4); k.wet(e, 4.5, 4); art.loe(e.x, 1, e.z, 3.6, [0.5, 1.3, 1.4], 0.18); k.giot(110, [e.x, 0.8, e.z], [0, 11, 0], 2.4, { box: 1.6, up: true, life: [0.7, 1.5], size: [0.09, 0.32] }); k.mist(24, [e.x, 0.6, e.z], { box: 2.5, v: [0, 3, 0], speed: [2, 7], size: [1, 2.4] }); art.slabs(e, 3.4, { n: 9 }); art.rubble(12, e, 1.2); });
 
   return {
     props: [sky, bien, wave.grp, crest, whale, shark, rain, ...cuts], tune: 'thuy+', px(v) { wave.uniforms.uPx.value = v; },

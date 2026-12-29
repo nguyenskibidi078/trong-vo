@@ -20,6 +20,6 @@ test('trận đấu gọi tiếng nào thì có tiếng đó', () => {
   const want = ['whale', 'slam', 'blaze', 'stomp', 'bamboo', 'thresh', 'wheel', 'stake', 'trample', 'rout', 'cage', 'whirl', 'doll', 'crane', 'ink', 'gulp', 'eclipse', 'wall', 'crumble', 'ram', 'stomp3', 'slice_whirl', 'slice_maw', 'slice_eclipse', 'slice_void', 'slice_cage', 'jump', 'flip', 'dodge', 'fight', 'clash'];
   for (const id of FORMS) want.push(...[...'zxcvf'].map((k) => id + k), ...[...(KITS[id] ? ['pick_'] : []), 'swing_', 'big_', 'nick_', 'hit_', 'heavy_', 'dash_', 'ready_', 'step_'].map((k) => k + id));
   for (const m of src('main.js').replaceAll("$('menu')", '').matchAll(/(?:sound\.play|sfx)\(([^;]*)/g)) for (const q of m[1].matchAll(/'([a-z]+)'/gi)) if (!['f', 'v', 'dash', 'land', 'jump', 'crush', 'stroke'].includes(q[1]) || q[1] === 'land') want.push(q[1]);
-  for (const m of src('view/sound.js').matchAll(/\[[\w. +-]+, '(\w+)'/g)) want.push(m[1]);
+  for (const f of ['sound', 'phim-hoa', 'phim-ho', 'phim-giong', 'phim-son', 'phim-thuy']) for (const m of src(`view/${f}.js`).matchAll(/\[[\w. +-]+, '([\w+]+)'/g)) want.push(m[1]);
   assert.deepEqual([...new Set(want)].filter((k) => !RECIPES[k]), []); assert.deepEqual(Object.keys(RECIPES).filter((k) => !want.includes(k)), [], 'tiếng dựng ra mà không ai gọi');
 });

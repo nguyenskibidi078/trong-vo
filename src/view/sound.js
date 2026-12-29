@@ -3,6 +3,11 @@ import { CUT, FLOOD } from './cutkit.js';
 import { RISE } from './cut-mount.js';
 import { RIDE } from './cut-ride.js';
 import { SOAR } from './cut-sky.js';
+import { SCORE as GIONG } from './phim-giong.js';
+import { SCORE as HO } from './phim-ho.js';
+import { SCORE as HOA } from './phim-hoa.js';
+import { SCORE as SON } from './phim-son.js';
+import { SCORE as THUY } from './phim-thuy.js';
 import { SR } from './synth.js';
 
 const bank = {}, last = {}, live = new Set(); let ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
@@ -56,3 +61,4 @@ export const CUTS = {
   giong: score([[0, 'charge'], [SOAR.catch, 'stomp', 0.8], [SOAR.catch + 0.06, 'neigh'], [SOAR.climb, 'soar'], [SOAR.crest, 'moon'], [SOAR.dive, 'comet'], [SOAR.out, 'crash'], [SOAR.out + 0.3, 'neigh', 0.55]], null, SOAR.end),
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
+for (const reel of [HOA, HO, GIONG, SON, THUY]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim

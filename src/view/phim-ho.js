@@ -6,6 +6,8 @@ import { strip } from './cutkit.js';
 import { NOISE, U, shared } from './glsl.js';
 
 const DRAG = 0.40, TUBE = 0.70, PALM = 0.96, LIFT = 1.62, GULP = 2.04, HUSH = 2.40, LAND = 2.58, LEN = 3.4, TINY = 0.082, HR = 0.155 * 1.16;
+// Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
+export const SCORE = { 'ho+': [[[0, 'muffle', 0.9], [0.16, 'suck', 0.9], [DRAG, 'gulp', 0.9], [TUBE - 0.02, 'warp'], [PALM, 'hox', 0.5], [PALM + 0.04, 'dread', 0.95, 0, 1.45], [LIFT, 'loom', 0.8, 0, 1.5], [GULP - 0.34, 'suck', 1, 0, 0.8], [GULP, 'implode', 0.8], [HUSH, 'warp', 0.8, 0, 1.6], [LAND, 'blow']], [GULP + 0.16, HUSH], LEN] };
 // Bầu trời ngoài thế giới. uB: hướng và bán kính (radian) của vật nặng làm cong ánh sao quanh nó; uTun: đường hầm; uCor: tán lửa nhật thực mười bốn tia
 const SKY = { uB: { value: new THREE.Vector4(0, 0, -1, 0) }, uTun: { value: 0 }, uGo: { value: 0 }, uCor: { value: 0 }, uDim: { value: 1 }, uWay: { value: V(0.3, 0.9, 0.2).normalize() } };
 const SKY_F = /* glsl */`uniform vec4 uB; uniform float uTun,uGo,uCor,uDim; uniform vec3 uWay;

@@ -5,6 +5,8 @@ import { DUST } from './chung.js';
 import { NOISE, U, shared } from './glsl.js';
 
 const RING = 0.42, SHOOT = 0.72, PIERCE = 1.28, CROW = 1.88, LOOM = 2.18, STEP = 2.74, NAIL = 2.98, BACK = 3.26, SLAM = 3.34, LAST = 3.62, LEN = 4.4, SEA = 18, TOP = 30, BIG = 24, LOW = -18, FX = 0.45, FZ = 0.73;
+// Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
+export const SCORE = { 'son+': [[[0, 'trong', 0.8], [0.1, 'chop', 0.7], [RING, 'cage', 0.9], [SHOOT, 'rise', 1, 0, 1.05], [PIERCE, 'comet', 0.35, 0, 1.3], [CROW + 0.02, 'sonz', 1, 0.2], [LOOM - 0.14, 'loom', 0.8], [LOOM + 0.02, 'sonv', 1, 0, 0.62], [STEP - 0.12, 'plunge', 1, 0, 1.25], [NAIL, 'stomp3', 0.9, 0, 0.8], [NAIL + 0.02, 'crush', 0.8, 0, 1.4], [SLAM, 'shatter'], [SLAM + 0.02, 'trong', 0.8]], [SLAM - 0.08, SLAM], LEN] };
 // uSunD: hướng mặt trời; uVeil: mặt biển mây, độ mờ theo xa, bề dày chỗ chuyển; uUnder: đang ở dưới mây
 const SKY = { uSunD: { value: V(0, 0.1, 1) }, uVeil: { value: V(SEA, 0.004, 5) }, uUnder: { value: 0 }, uUp: { value: 0 }, uHitR: { value: 0 }, uHole: { value: V() } };
 const HAZE = /* glsl */`uniform vec3 uSunD,uVeil; uniform float uUnder; vec3 hazeOf(vec3 d){ float k=pow(max(dot(normalize(d+vec3(0.,.02,0.)),uSunD),0.),3.); return mix(mix(vec3(.25,.35,.39),vec3(.86,.50,.25),k),mix(vec3(.20,.27,.29),vec3(.55,.58,.52),clamp(d.y*.9+.35,0.,1.)),uUnder); }
