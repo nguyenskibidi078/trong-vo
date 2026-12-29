@@ -48,7 +48,7 @@ const vec3 PINK=${PINK};
 vec3 fire(float h){ return mix(mix(vec3(.10,.012,.004),vec3(1.7,.20,.018),smoothstep(.0,.42,h)),mix(vec3(3.1,1.05,.14),vec3(3.5,2.6,1.2),smoothstep(.72,1.05,h)),smoothstep(.36,.78,h)); }
 vec4 cell(int k,float i){ vec4 q=uCell[k]; float n=uCols[k]; vec2 g=vec2(mod(i,n),floor(i/n)); vec2 p=clamp(vec2(vT.x,1.-vT.y),.006,.994); return textureGrad(tM,vec2((g.x+p.x)*q.x,q.z+(g.y+p.y)*q.y),dFdx(vT)*q.x,dFdy(vT)*q.y); }
 void main(){ int k=int(vS.x+.5),st=int(vS.y+.5); float N=uCell[k].w,f=min(vS.w,N-.01),i=floor(f),b=f-i; vec4 A=cell(k,i),B=cell(k,k==2?mod(i+1.,N):min(i+1.,N-1.)); float a=mix(A.a,B.a,b); if(a<.015) discard; vec3 d=(A.rgb*A.a*(1.-b)+B.rgb*B.a*b)/max(a,.004);
-  float li=clamp(.42+(d.r-.42)*vLt.y*1.5+(d.g-.42)*vLt.x*1.5+.16*vLt.z,0.,1.3),h=d.b,thin=1.-smoothstep(.0,.55,a); vec3 key=uKeyC*.30,amb=(uSkyC+uMidC*.6)*.42,c; a=smoothstep(.02,.92,a);
+  float li=clamp(.42+(d.r-.42)*vLt.y*1.5+(d.g-.42)*vLt.x*1.5+.16*vLt.z,0.,1.3),h=d.b,thin=1.-smoothstep(.0,.55,a); vec3 key=uKeyC*.30,amb=(uSkyC+uMidC*.6)*.42,c; a=smoothstep(.02,.92,a); if(k==1) a*=smoothstep(-.02,.16,vT.y);
   float out1=smoothstep(1.,k==2?.55:.72,vL)*smoothstep(0.,k==2?.22:.03,vL); bool foe=vC.w>.5;
   if(st==0){ c=vC.rgb*(amb*(.55+.6*li)+key*li*li*1.35); a*=.80; }
   else if(st==1){ c=vec3(.050,.045,.046)*(amb*1.1+key*li*2.2)+vec3(.010); float g=smoothstep(.05,.75,h*(1.25-vL)); c=mix(c,fire(h*1.15)*.85,g*.9*step(.5,vC.r)); a*=.93; }
