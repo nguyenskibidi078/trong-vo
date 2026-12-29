@@ -34,7 +34,7 @@ for i, p in enumerate(P):
 lap(f'{tris} tam giác')
 
 # ---------- Trải da ----------
-smart = lambda p: p.get('uv', 'smart' if p['mat'] == 'stone' or p['n'] in ('tunic', 'abs', 'leg', 'knee', 'peak', 'gem', 'elbow', 'kneeG', 'pauG', 'bracerG', 'buckleG', 'head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer') else 'pat') == 'smart'
+smart = lambda p: p.get('uv', 'smart' if p['mat'] == 'stone' or p['n'] in ('tunic', 'abs', 'leg', 'knee', 'peak', 'gem', 'elbow', 'kneeG', 'pauG', 'bracerG', 'buckleG', 'head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer', 'robeT', 'cloud0', 'cloud1') else 'pat') == 'smart'
 for p, o in zip(P, objs):
     a = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = a; uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers['pat'].data.foreach_get('uv', uv); a.data.foreach_set('uv', uv)
     if smart(p): only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(p.get('cut', 62)), island_margin=0.0); bpy.ops.object.mode_set(mode='OBJECT')
@@ -91,6 +91,8 @@ def weights(p, V):
     W = np.zeros((len(V), len(names))); w = p['w']
     if w == 'body':
         d, k = tree.query(V, 6); q = 1 / (d + 0.004) ** 2; q /= q.sum(1, keepdims=True); W[:, :nb] = (sk.W[k] * q[..., None]).sum(1)
+    elif callable(w):
+        for b, k in w(V).items(): W[:, ix[b]] += k
     elif isinstance(w, str): W[:, ix[w if w in ix else w + 'L']] = 1
     elif w[0] == 'mix':
         for b, k in w[1].items(): W[:, ix[b]] = k

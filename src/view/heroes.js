@@ -22,15 +22,23 @@ export function skinMat(map, defs = {}, more = {}) {
 #include <begin_vertex>
 #include <skinning_vertex>
 vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`.replace('vT=uv; #include', 'vT=uv;\n#include'),
-    fragmentShader: `uniform sampler2D tC,tN,tM; uniform float uGlow,uTime; varying vec3 vW,vN; varying vec2 vT;\n${LIT}\n${NOISE}\n${defs.NIGHT ? STARS : ''}` + /* glsl */`
-      void main(){ vec3 V=normalize(cameraPosition-vW),n=normalize(vN); if(!gl_FrontFacing) n=-n;
+    fragmentShader: `uniform sampler2D tC,tN,tM; uniform float uGlow,uTime; varying vec3 vW,vN; varying vec2 vT;\n${LIT}\n${NOISE}\n${defs.NIGHT ? STARS : ''}${defs.GHOST ? '\nuniform float uGhost;' : ''}` + /* glsl */`
+      void main(){
+        #ifdef GHOST
+        if(uGhost>0.&&h21(floor(gl_FragCoord.xy*.5))+.35*fbm3(vW.xy*3.+uTime)<uGhost) discard;
+        #endif
+        vec3 V=normalize(cameraPosition-vW),n=normalize(vN); if(!gl_FrontFacing) n=-n;
         vec3 n3=texture2D(tN,vT).xyz,m=texture2D(tM,vT).xyz,base=texture2D(tC,vT).rgb; vec2 b=n3.xy*2.-1.;
         vec3 px=dFdx(vW),py=dFdy(vW); vec2 tx=dFdx(vT),ty=dFdy(vT); vec3 a=cross(n,px),e=cross(py,n),T=e*tx.x+a*ty.x,B=e*tx.y+a*ty.y; float d=max(dot(T,T),dot(B,B)); vec3 N=normalize(n+(T*b.x+B*b.y)*(d>0.?inversesqrt(d):0.)/max(sqrt(1.-min(dot(b,b),.9)),.3));
         float sh=shadeOf(vW+n*.026,2.4); vec3 c=shine(base,m.y,m.z,m.x,N,V,sh,.28);
-        float rim=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.6,dot(N,normalize(vec3(-uL.x,.55,-uL.z)))); c+=uRimC*rim*(.18+.82*m.x)*(.25+base*2.2)*.9;
+        float rim=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.6,dot(N,normalize(vec3(-uL.x,.55,-uL.z)))); c+=uRimC*rim*(.18+.82*m.x)*(.25+base*2.2)*.9*${defs.INK ? '.45' : '1.'};
         c+=base*n3.z*(1.7+2.6*uGlow+.25*sin(uTime*2.2+vW.y*5.));
         #ifdef NIGHT
         if(m.y<.07){ float nv=max(dot(n,V),0.); vec3 e=mix(vec3(.50,.20,1.25),vec3(2.7,1.05,.30),smoothstep(-.35,.55,dot(n,uL))); c=deep(vW)*(1.+uGlow*3.)+e*(pow(1.-nv,4.)*(1.3+uGlow*2.)+.035*uGlow); }
+        #endif
+        #ifdef INK
+        { float w=fbm3(vec2(vT.x*30.,vT.y*30.)),k=smoothstep(.24,.62,(dot(N,uL)*.5+.5)*mix(.66,1.,sh)*(.55+.45*m.x)+(w-.5)*.15); vec3 t=uKeyC*.17+uSkyC*.42+uMidC*.10; t=mix(vec3(dot(t,vec3(.33))),t,.45); vec3 s=base*mix(vec3(.36,.37,.42),vec3(1.12),k)*t; // mảng mực loang thay cho bóng mượt
+          float e=smoothstep(.40,.14,max(dot(n,V),0.)+(w-.5)*.22); s=mix(s,vec3(.02,.022,.03),e*.55*smoothstep(.03,.25,dot(base,vec3(.33)))); c=mix(c,s,.72); c+=uKeyC*.10*pow(max(dot(reflect(-V,N),uL),0.),26.)*smoothstep(.45,.2,m.y)*sh; }
         #endif
         #ifdef HEAT
         float hot=uGlow*smoothstep(.25,.45,m.z); if(hot>0.){ float w=fbm3(vec2(vT.x*46.,vT.y*46.-uTime*.5)); c=mix(c,c*vec3(1.5,.7,.5)+vec3(1.5,.22,.02)*smoothstep(.35,.8,w),hot); c+=vec3(2.6,.70,.09)*hot*(rim*.8+.7*smoothstep(.55,.72,fbm3(vec2(vT.x*80.,vT.y*80.-uTime*1.4)))); }
@@ -87,4 +95,21 @@ export function hoDenMoi(body, map) {
   const F = figure({ hip: 0.98, neck: 0.7, shoulder: 0.29, shoulderY: 0.55, upper: 0.32, fore: 0.3, thigh: 0.46, shin: 0.45 }, body, map, { NIGHT: 1 }), sky = eclipse(F), pose = F.drape; sky.cloak.userData.noShade = true;
   return Object.assign(F, { drape: (P) => { pose(P); sky.tick(); }, cloakU: sky.cloakU, grip: [0.13, 0.3], name: 'ho' });
 }
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi };
+// Viền nét bút: vỏ phình ra theo pháp tuyến, chỗ đậm chỗ thanh, chỉ vẽ mặt sau
+function stroke(w) {
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: shared(), vertexShader: `#include <common>\n#include <skinning_pars_vertex>\n${NOISE}\nvoid main(){
+#include <skinbase_vertex>
+#include <beginnormal_vertex>
+#include <skinnormal_vertex>
+#include <begin_vertex>
+transformed+=normalize(normal)*${w.toFixed(4)}*(.15+1.5*vn(position.xy*8.+position.z*5.));
+#include <skinning_vertex>
+gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(.012,.013,.018,1.); }' });
+}
+// Họa Sư: tô mảng mực loang, viền nét bút; ghost(v) là lúc tàng hình, chính chủ vẫn thấy mình lấm tấm
+export function hoaSuMoi(body, map) {
+  const F = figure({ hip: 0.92, neck: 0.6, shoulder: 0.2, shoulderY: 0.5, upper: 0.29, fore: 0.25, thigh: 0.44, shin: 0.42 }, body, map, { INK: 1, GHOST: 1 }, { uGhost: { value: 0 } });
+  const line = new THREE.SkinnedMesh(body.geo, stroke(0.0075)); line.frustumCulled = false; line.userData.noShade = true; F.mesh.parent.add(line); line.bind(F.mesh.skeleton, new THREE.Matrix4());
+  return Object.assign(F, { breeze: 0, brush: F.hold, ghost: (v) => { F.jade.uniforms.uGhost.value = v; line.visible = v < 0.01; }, grip: [-1.1, 0.6], name: 'hoa' });
+}
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi };
