@@ -16,5 +16,3 @@ export const KITS = {
   hoa: { bin: ['muc'], tex: [...two('muc'), ['muc-vay', false, true]], make: (G) => { const P = { ...pack('muc')(G), vay: G.tex('muc-vay') }; return { hoa: (T) => createMuc(P, T) }; } },
   son: { bin: ['dat'], tex: two('dat'), make: (G) => { const P = pack('dat')(G); return { son: (T) => createDat(P, T) }; } },
 };
-// Các tệp của một nhóm tướng, đã bỏ trùng
-export const filesOf = (ids) => { const L = ['chung', ...new Set(ids)].map((k) => KITS[k]).filter(Boolean); return { bin: L.flatMap((k) => k.bin), tex: L.flatMap((k) => k.tex) }; };

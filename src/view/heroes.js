@@ -48,7 +48,7 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         c=mix(c*(1.-.35*uDark),vec3(.012,.013,.018),uInk); gl_FragColor=vec4(c,1.); }` });
 }
 
-// Áo choàng nước của bản đầu: Thuận thích tấm này hơn nên giữ nguyên dòng chảy, vân vàng, gấu bọt rách và cách bay; chỉ lùi ra sau cho vừa lưng giáp
+// Áo choàng nước của bản đầu: người dùng thích tấm này hơn nên giữ nguyên dòng chảy, vân vàng, gấu bọt rách và cách bay; chỉ lùi ra sau cho vừa lưng giáp
 function cloak(torso) {
   const cg = new THREE.PlaneGeometry(1, 1, 22, 30).translate(0, -0.5, 0);
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });

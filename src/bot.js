@@ -7,10 +7,10 @@ const DT = 1 / TICK;
 // Mốc đo bằng người giả lập trong test/level.test.js: người mới thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa; người quen tay thắng khoảng 40% ở Khó.
 // Mục theo nhân vật ghi đè số chung, để năm đối thủ khó ngang nhau ở mọi mức (Họa Sư hồi chiêu lâu nên cần né khá hơn).
 export const LEVELS = {
-  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66 }, hoa: { dodge: 0.23, think: 92, near: { thuy: -3.6 } }, ho: { dodge: 0.21, think: 88, near: { hoa: 0.5, giong: 3 } }, giong: { dodge: 0.3, think: 44, near: { son: 1.5 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3 } } },
-  vua: { delay: 32, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40 }, hoa: { dodge: 0.25, think: 77, near: { thuy: -2.1 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 1.6, hoa: 1.7 } }, giong: { dodge: 0.3, think: 28 }, son: { dodge: 0.18, think: 54, near: { giong: -0.9, hoa: -2.4, ho: -1.5 } } },
-  kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, hoa: { dodge: 0.34, think: 22, near: { giong: -2.5, thuy: -4.8 } }, ho: { dodge: 0.4, think: 18, near: { giong: 1.8 } }, giong: { dodge: 0.45, think: 20 }, son: { dodge: 0.37, think: 24, near: { ho: -1.4 } } },
-  cuc: { delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12, hoa: { dodge: 0.66, think: 12 }, ho: { dodge: 0.43, think: 13, near: { giong: 1.3, hoa: 1.3, thuy: -2 } }, giong: { think: 18 }, son: { dodge: 0.37, think: 13 } },
+  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66, near: { son: -2.7 } }, hoa: { dodge: 0.23, think: 92, near: { thuy: -4.2, ho: -0.5, son: -0.7 } }, ho: { dodge: 0.21, think: 88, near: { thuy: 1, hoa: 0.5, giong: 3.8 } }, giong: { dodge: 0.3, think: 44, near: { hoa: -1.4, ho: 1, son: 1.2 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3, ho: -1.5 } } },
+  vua: { delay: 30, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40, near: { giong: -1, son: -2.5 } }, hoa: { dodge: 0.25, think: 77, near: { thuy: -3.1, ho: 0.2 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 0.9, hoa: 1.7, giong: 1 } }, giong: { dodge: 0.3, think: 28, near: { son: 0.8 } }, son: { dodge: 0.18, think: 54, near: { giong: -0.9, hoa: -2.4, ho: -1.6 } } },
+  kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, thuy: { near: { giong: -1.2 } }, hoa: { dodge: 0.34, think: 22, near: { giong: -2.5, thuy: -4, ho: -1.4, son: 1.4 } }, ho: { dodge: 0.4, think: 18, near: { giong: 1.8, thuy: -2 } }, giong: { dodge: 0.45, think: 20, near: { hoa: 0.6, ho: 1, son: 0.5 } }, son: { dodge: 0.37, think: 21, near: { thuy: 0.5 } } },
+  cuc: { delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12, thuy: { near: { hoa: -1.8, ho: 1, giong: -1.1 } }, hoa: { dodge: 0.5, near: { thuy: -2.4, ho: -0.3, son: 0.1 } }, ho: { dodge: 0.43, think: 13, near: { giong: 0.6, hoa: 1.3, thuy: -0.6 } }, giong: { think: 18, near: { hoa: -0.1, son: 0.35 } }, son: { dodge: 0.37, think: 13, near: { thuy: -2.3 } } },
 };
 
 const SPACE = { hoa: { thuy: 0.8, ho: -0.5, giong: -1.5 }, ho: { thuy: -2.3, hoa: -2.1 }, son: { thuy: 2.4, ho: 2.7, giong: -0.8 } }; // mét đứng xa thêm hay gần lại tuỳ đối thủ, đo bằng tools/balance.mjs
@@ -79,9 +79,9 @@ export function createBot(level, seed) {
     return worst;
   }
 
-  // Điểm cho từng chiêu theo tình huống; cao nhất thì tung
+  // Điểm cho từng chiêu theo tình huống; cao nhất thì tung. rash: bot Dễ và Vừa thấy chậm, bấm F cả khi địch còn tỉnh; bot giỏi chờ địch choáng cho khỏi bị ngắt lúc gồng
   function options(me, d, st, foe, m, i) {
-    const k = kitOf(me), up = (key) => (key === 'f' ? canUlt(me) : me.cd[key] <= 0), S = {};
+    const rash = L.combo < 2, k = kitOf(me), up = (key) => (key === 'f' ? canUlt(me) : me.cd[key] <= 0), S = {};
     const mine = (kind, x, z, r) => m.zones.some((q) => q.by === i && q.kind === kind && Math.hypot(q.x - x, q.z - z) < r);
     if (d < 3.7) S.atk = st > 0.05 ? 2.4 : 1.4;
     if (me.id === 'thuy') {
@@ -95,14 +95,14 @@ export function createBot(level, seed) {
       if (up('x') && d < 17) S.x = st > 0.1 ? 0.9 : 1.35;
       if (up('c') && d > 4 && d < 17) S.c = st > 0.3 ? 1.7 : 1.05;
       if (up('v') && d < 18) S.v = st > 0.35 ? 3.6 : 1.1;
-      if (up('f') && d < 23) S.f = st > 0.4 ? 5 : d < 9 ? 0.85 : 0;
+      if (up('f') && d < 23) S.f = rash ? (st > 0.4 ? 5 : d < 9 ? 0.85 : 0) : st > 0.1 ? 5 : 0;
     } else if (me.id === 'giong' && me.ride) { // trên lưng ngựa cháy: áp sát quật tre, lửa sắp tàn thì tìm lúc phóng ngựa
       if (d < k.atk) S.atk = st > 0.05 ? 2.4 : 1.4;
       if (up('z') && d < k.z.range - 0.4) S.z = st > 0 ? 2.6 : 1.8;
       if (up('x') && d < 9.5) S.x = st > 0.15 ? 2 : 1.2;
       if (up('c') && d > 3.5 && d < 15) S.c = st > 0.25 ? 2.1 : 1.15;
       if (up('v') && d < 14.5) S.v = st > 0.45 ? 4 : 0.85;
-      if (up('f') && d < 24) S.f = st > 0.3 ? 5 : me.ride < 70 ? 3.4 : d < 9 ? 1.2 : 0;
+      if (up('f') && d < 24) S.f = rash ? (st > 0.3 ? 5 : me.ride < 70 ? 3.4 : d < 9 ? 1.2 : 0) : st > 0.15 ? 5 : me.ride < 70 && d < 14 ? 3.4 : 0;
     } else if (me.id === 'giong') {
       const h = out(m, i), tip = d > k.z.range - k.z.tip && d < k.z.range;
       if (up('z') && d < k.z.range) S.z = (tip ? 2 : 1.3) + (st > 0 ? 0.8 : 0); // nhắm cho trúng mũi giáo
@@ -117,7 +117,7 @@ export function createBot(level, seed) {
       if (up('x') && d < 16) S.x = st > 0.15 ? 2 : 1.35;
       if (up('c') && d > 2 && d < 12) S.c = (back ? 2.3 : 1.05) + (st > 0.15 ? 0.8 : 0);
       if (up('v') && d < 15) S.v = st > 0.3 ? 2.6 : walls.length ? 1.5 : 1.15;
-      if (up('f') && d < 17) S.f = st > 0.35 ? 5 : d < 8 ? 1 : 0;
+      if (up('f') && d < 17) S.f = rash ? (st > 0.35 ? 5 : d < 8 ? 1 : 0) : st > 0.2 ? 5 : 0;
     } else {
       const slow = m.zones.some((q) => q.by === i && q.kind === 'eclipse' && Math.hypot(q.x - foe.x, q.z - foe.z) < q.r), g = hole(m, i);
       if (up('z') && d < 10.5) S.z = st > 0 ? 2.1 : 1.4;

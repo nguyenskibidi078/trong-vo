@@ -183,7 +183,7 @@ function result() {
 
 // ---------- Chơi với bạn bè ----------
 let room = null, net = null, wait = 0, aside = false; // wait: số giây đứng chờ gói tin, aside: đang mở bảng giữa trận online
-const setFoe = (id) => { pick.foe = id; names(); if (state === 'menu') showcase(); };
+const setFoe = (id) => { closet.want(id); pick.foe = id; names(); if (state === 'menu') showcase(); };
 const note = (t) => { $('rstat').textContent = t; if (state === 'result') { let p = $('pnote'); if (!p) { p = document.createElement('p'); p.id = 'pnote'; p.className = 'note'; p.setAttribute('role', 'status'); $('pbody').append(p); } p.textContent = t; } };
 const tell = () => room.send({ v: VER, id: pick.me, go: room.go });
 function lobby() { const on = !!room; for (const id of ['level', 'online']) $(id).hidden = on; $('cfoe').disabled = on; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('cme').disabled); }
@@ -393,7 +393,7 @@ setTimeout(async () => {
   const watch = setInterval(() => bar(0.75 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
   await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);
   bar(0.72); await dressed; const C = cast[0]; for (const id in FIGURES) { C[id] = closet.make(id); C[id].root.visible = false; scene.add(C[id].root); if (closet.has(id)) fit.delete(id); } await stage.compile(scene); // ai chưa về kịp thì mặc tạm đồ cũ
-  stage.render(); cool(); let n = 0; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts, id] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]], ['giong', 'son', [0.4, 1.4, 2.3, 3, 3.7]], ['son', 'giong', [0.6, 1.8, 2.5, 3.7]], ['giong', 'son', [0.3, 0.9, 1.4, 1.9], 'mount']]) { cuts.start(C[a], C[b], id); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.25 * ++n / 33); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
+  shade.draw([]); stage.render(); cool(); let n = 0; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts, id] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]], ['giong', 'son', [0.4, 1.4, 2.3, 3, 3.7]], ['son', 'giong', [0.6, 1.8, 2.5, 3.7]], ['giong', 'son', [0.3, 0.9, 1.4, 1.9], 'mount']]) { cuts.start(C[a], C[b], id); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.25 * ++n / 33); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
   booted(); for (const id in C) C[id].root.visible = false; portraits(); state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame); change();
 }, 60);
 

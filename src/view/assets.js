@@ -1,6 +1,8 @@
 // Đồ nặng nằm ngoài mã: lưới, ảnh. Bản đã gói thì tên tệp có mã băm (tools/build.mjs thay __ASSETS__), chạy từ mã nguồn thì lấy thẳng trong assets/
 const LIST = typeof __ASSETS__ === 'undefined' ? null : __ASSETS__, nap = (t) => new Promise((ok) => setTimeout(ok, t));
 export const asset = (name) => (LIST ? LIST[name] : `assets/${name}`);
+// Mạng yếu hay đang bật tiết kiệm dữ liệu: chỉ kéo thứ đang cần
+export const thrifty = () => { const c = navigator.connection; return !!c && (c.saveData || /2g|3g/.test(c.effectiveType ?? '')); };
 const QUIET = 12000; // im lặng chừng này mili giây thì coi như đường truyền đã chết
 // Kéo một tệp về, đứt thì kéo lại. Mất mạng thì chờ có mạng rồi mới kéo tiếp, không bỏ cuộc giữa trận
 export async function pull(name, tries = 8) {

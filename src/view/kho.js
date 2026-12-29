@@ -3,9 +3,9 @@
 import { RepeatWrapping } from 'three';
 import { KITS } from './kits.js';
 import { inflate, texture } from './flesh.js';
-import { image, pull } from './assets.js';
+import { image, pull, thrifty } from './assets.js';
 
-const HERO = Object.keys(KITS).filter((k) => k !== 'chung'), thrifty = () => { const c = navigator.connection; return !!c && (c.saveData || /2g|3g/.test(c.effectiveType ?? '')); };
+const HERO = Object.keys(KITS).filter((k) => k !== 'chung');
 export function createStore({ fx, cuts, stage }) {
   const files = {}, live = new Set(), due = []; let wanted = [], busy = false;
   const get = (id) => (files[id] ??= (async () => {
