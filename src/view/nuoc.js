@@ -203,7 +203,7 @@ export function createNuoc(A, T) {
   return {
     shot, zone,
     // Cho đoạn phim: thú và chất nước của tường sóng (giữ nguyên phần dựng hình của lưới sóng)
-    beast: (k, low = -99) => khoi(k, false, { low }), surf: (m) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: m.vertexShader, fragmentShader: SONG_F, uniforms: { ...uni(A, {}), uCurl: m.uniforms.uCurl, uRise: m.uniforms.uRise } }),
+    beast: (k, low = -99) => khoi(k, false, { low }), tung: (k, p, s, o) => tung(k, false, p, s, o), wet: (p, r, life) => wet(false, p, r, life), giot, mist, surf: (m) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: m.vertexShader, fragmentShader: SONG_F, uniforms: { ...uni(A, {}), uCurl: m.uniforms.uCurl, uRise: m.uniforms.uRise } }),
     warm: () => [khoi('shark'), khoi('re'), grip({ x: 0, z: 0, r: 1 }), san(0, false, 1), dai(CUT_GEO.arc, false), mesh(CARD, TUNG_V, TUNG_F, PRE, { tT: { value: A.tex.tung }, uCell: { value: new THREE.Vector4(0.1, 0.1, 0, 0) }, uN: { value: 24 }, uSize: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 1 }, uPull: { value: 0 }, uSpin: { value: 0 } }, 5)],
     // Trả về true nếu đã vẽ xong sự kiện này, false thì effects.js vẽ như cũ
     on(e, m, foe, now, lean) {
