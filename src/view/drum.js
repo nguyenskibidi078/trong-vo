@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SKY, WORLD, shared } from './glsl.js';
 import { TOUCH } from './device.js';
+import { SHADE, L } from './light.js';
 import { LITE } from './prefs.js';
 import { RULES } from '../sim/data.js';
 
@@ -113,8 +114,8 @@ const FLOOR = (refl) => /* glsl */`
           vec3 V=normalize(cameraPosition-vW);
           vec3 N=normalize(vec3(-hx*.55+(vn(vW.xz*1.3)-.5)*.02,1.,-hz*.55+(vn(vW.xz*1.3+9.)-.5)*.02));
           ${refl}
-          vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,feetShadow(vW.xz));
-          gl_FragColor=vec4(col,1.);
+          float sh=uShadeOn>.5?shadeOf(vW,2.6)*mix(1.,feetShadow(vW.xz),.35):feetShadow(vW.xz); vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,sh);
+          gl_FragColor=vec4(airOf(col,t.x,length(cameraPosition-vW))*(1.-.0),1.);
         }`;
 
 export function buildDrum(renderer, scene, mirror, detail = 4096) {
@@ -125,7 +126,7 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
 
   // Mặt trống. Máy tính phản chiếu thật, tức là vẽ cả cảnh thêm một lần. Cảnh nhẹ chỉ soi bầu trời đã tính sẵn
   const disc = new THREE.CircleGeometry(R, 160), floor = LITE ? new THREE.Mesh(disc, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: WORLD + SKY + 'uniform sampler2D uPat; varying vec3 vW;' + FLOOR('vec3 rd=reflect(-V,normalize(vec3(N.x*.3,1.,N.z*.3))); rd.y=abs(rd.y); vec3 refl=skyOf(terr(rd.xz*42./(rd.y*1.1+.55)).x,rd);') })) : new Reflector(disc, {
+    fragmentShader: WORLD + SKY + SHADE + 'uniform sampler2D uPat; varying vec3 vW;' + FLOOR('vec3 rd=reflect(-V,normalize(vec3(N.x*.3,1.,N.z*.3))); rd.y=abs(rd.y); vec3 refl=skyOf(terr(rd.xz*42./(rd.y*1.1+.55)).x,rd);') })) : new Reflector(disc, {
     textureWidth: mirror[0], textureHeight: mirror[1], multisample: 0, clipBias: 0.002,
     shader: {
       name: 'MatTrong',
@@ -133,10 +134,10 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
       vertexShader: /* glsl */`
         uniform mat4 textureMatrix; varying vec4 vM; varying vec3 vW;
         void main(){ vM=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: WORLD + 'uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
+      fragmentShader: WORLD + SHADE + 'uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
     },
   });
-  Object.assign(floor.material.uniforms, shared({ uPat }));
+  Object.assign(floor.material.uniforms, shared({ uPat, uShade: L.uShade, uShadeM: L.uShadeM, uShadeOn: L.uShadeOn }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 

@@ -8,15 +8,16 @@ def rot(axis, deg):
 
 class M:
     """V đỉnh, F mặt, uv toạ độ hoa văn (mét), W trọng số xương theo đỉnh hoặc None"""
-    def __init__(s, V, F, uv=None, W=None): s.V = np.array(V, float).reshape(-1, 3); s.F = [tuple(int(i) for i in f) for f in F]; s.uv = np.zeros((len(s.V), 2)) if uv is None else np.array(uv, float); s.W = W
+    def __init__(s, V, F, uv=None, W=None): s.V = np.array(V, float).reshape(-1, 3); s.F = [tuple(int(i) for i in f) for f in F]; s.uv = np.zeros((len(s.V), 2)) if uv is None else np.array(uv, float); s.W = W; s.ok = False  # ok: đã biết chắc mặt quay ra ngoài
     def copy(s): return M(s.V.copy(), list(s.F), s.uv.copy(), None if s.W is None else s.W.copy())
-    def at(s, R=None, t=(0, 0, 0)): V = s.V if R is None else s.V @ np.array(R).T; return M(V + np.array(t, float), s.F, s.uv, s.W)
+    def sure(s, k=True): s.ok = k; return s
+    def at(s, R=None, t=(0, 0, 0)): V = s.V if R is None else s.V @ np.array(R).T; return M(V + np.array(t, float), s.F, s.uv, s.W).sure(s.ok)
     def map(s, f): return M(f(s.V), s.F, s.uv, s.W)
     def flip(s): return M(s.V, [f[::-1] for f in s.F], s.uv, s.W)
-    def mirror(s): return M(s.V * A(-1, 1, 1), [f[::-1] for f in s.F], s.uv, s.W)
+    def mirror(s): return M(s.V * A(-1, 1, 1), [f[::-1] for f in s.F], s.uv, s.W).sure(s.ok)
     def __add__(s, o):
         if s is None: return o
-        n = len(s.V); return M(np.vstack([s.V, o.V]), s.F + [tuple(i + n for i in f) for f in o.F], np.vstack([s.uv, o.uv]), None if s.W is None or o.W is None else np.vstack([s.W, o.W]))
+        n = len(s.V); return M(np.vstack([s.V, o.V]), s.F + [tuple(i + n for i in f) for f in o.F], np.vstack([s.uv, o.uv]), None if s.W is None or o.W is None else np.vstack([s.W, o.W])).sure(s.ok and o.ok)
     def tri(s): return sum(len(f) - 2 for f in s.F)
     def normals(s):
         N = np.zeros_like(s.V)
@@ -141,12 +142,15 @@ def sweep(P, sec, size=None, up=(0, 1, 0), closed=False, cap=True, twist=None):
     k += 1; m = n if closed else n - 1; F = [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1) for i in range(m) for j in range(k - 1)]
     o = M(V, F, uv)
     if cap and not closed: o.F += [tuple(range(k - 1)), tuple((n - 1) * k + j for j in reversed(range(k - 1)))]
-    return o.flip()
+    s_ = 0.0
+    for f in o.F[: (k - 1) * max(1, m // 2)]: p = o.V[list(f)]; c = p.mean(0); s_ += np.cross(p[1] - p[0], p[2] - p[0]).dot(c - P[((P - c) ** 2).sum(1).argmin()])
+    return (o if s_ > 0 else o.flip()).sure()
 ngon = lambda n, rx=1, ry=None, o=0: [(np.cos((i + o) / n * 2 * np.pi) * rx, np.sin((i + o) / n * 2 * np.pi) * (ry or rx)) for i in range(n)]
 
 REF = []  # các đoạn xương (đầu, đuôi) làm mốc để biết phía nào là ngoài
 def orient(m):
     """Quay mặt ra ngoài: khối kín thì theo thể tích, mảnh hở thì theo hướng xa xương gần nhất"""
+    if m.ok: return m
     C, Nn, vol = [], [], 0.0
     for f in m.F:
         p = m.V[list(f)]; n = sum(np.cross(p[i] - p[0], p[i + 1] - p[0]) for i in range(1, len(f) - 1)); c = p.mean(0); C.append(c); Nn.append(n); vol += c.dot(n)
@@ -157,7 +161,7 @@ def orient(m):
     return m if s >= 0 else m.flip()
 
 def trim(m, r=0.008, step=0.028, sides=5, lift=0.0, pick=None, flat=1.0, soft=1):
-    step, sides, lift = step * 1.45, 4, lift + 0.42 * r
+    step, sides, lift = step * 1.7, 4, lift + 0.42 * r
     """Nẹp kim loại chạy theo mép của mảnh m"""
     m = orient(m); N = m.normals(); out = None
     for l in m.loops():

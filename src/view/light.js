@@ -9,7 +9,7 @@ export const L = {
 export const lit = (extra) => shared({ ...L, ...extra });
 // Trời, chân trời, đất, nắng, viền của ba miền: sơn mài, thủy mặc, thiên thể
 const TONE = [
-  { uSkyC: [0.34, 0.24, 0.24], uMidC: [1.00, 0.46, 0.17], uLowC: [0.34, 0.15, 0.07], uKeyC: [3.3, 2.75, 2.15], uRimC: [0.50, 1.00, 1.20] },
+  { uSkyC: [0.36, 0.42, 0.52], uMidC: [0.78, 0.50, 0.34], uLowC: [0.34, 0.18, 0.11], uKeyC: [3.6, 3.15, 2.65], uRimC: [0.45, 1.00, 1.25] },
   { uSkyC: [0.62, 0.62, 0.60], uMidC: [0.95, 0.90, 0.80], uLowC: [0.50, 0.46, 0.40], uKeyC: [2.6, 2.45, 2.2], uRimC: [0.55, 0.75, 0.85] },
   { uSkyC: [0.16, 0.15, 0.32], uMidC: [0.85, 0.42, 0.40], uLowC: [0.12, 0.08, 0.16], uKeyC: [3.0, 2.5, 2.3], uRimC: [0.75, 0.70, 1.55] },
 ];
@@ -55,8 +55,8 @@ vec3 dome(vec3 d,float r){ float y=d.y; vec3 c=mix(uMidC*.85,uSkyC,smoothstep(.0
 vec3 soi(vec3 R,float r){ float w=mix(.10,.75,r); vec3 c=dome(R,r)*(.55+.45*smoothstep(-.2,.3,R.y)); c+=uKeyC*.55*smoothstep(1.-w,1.-w*.35,dot(R,normalize(uL+vec3(0.,.25,0.)))); c+=uMidC*1.1*exp(-abs(R.y-.10)*mix(11.,3.,r))*.6; c+=uRimC*.45*smoothstep(1.-w*1.1,1.,dot(R,normalize(vec3(-uL.x,.35,-uL.z)))); return c; }
 vec3 shine(vec3 base,float ro,float me,float ao,vec3 N,vec3 V,float sh,float soft){
   float nl=dot(N,uL),nv=max(dot(N,V),.04); vec3 H=normalize(uL+V); float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),a=max(ro*ro,.02),a2=a*a,k=nh*nh*(a2-1.)+1.; vec3 f0=mix(vec3(.04),base,me),dif=base*(1.-me);
-  float day=smoothstep(-soft,1.,nl)*smoothstep(-soft,.35,nl)*mix(1.,sh,smoothstep(-.2,.15,nl)*.9+.1); vec3 F=f0+(1.-f0)*pow(1.-vh,5.); float vis=.25/mix(nv*max(nl,0.)+.001,1.,a+.15);
+  float day=smoothstep(-soft,1.,nl)*smoothstep(-soft,.35,nl)*mix(1.,sh,smoothstep(-.2,.15,nl)*.82); vec3 F=f0+(1.-f0)*pow(1.-vh,5.); float vis=.25/mix(nv*max(nl,0.)+.001,1.,a+.15);
   vec3 c=dif*(uKeyC*.42*day+dome(N,.8)*.95*ao); c+=F*uKeyC*min(a2/(3.1416*k*k),12.)*vis*max(nl,0.)*sh;
-  vec3 R=reflect(-V,N); float so=clamp(ao*1.3-.15,0.,1.); vec3 Fe=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); c+=soi(R,ro)*Fe*so*mix(1.,.85,ro);
+  vec3 R=reflect(-V,N); float so=clamp(ao*1.3-.15,0.,1.); vec3 Fe=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); c+=soi(R,ro)*Fe*so*mix(.55,1.,me);
   return c; }
 `;

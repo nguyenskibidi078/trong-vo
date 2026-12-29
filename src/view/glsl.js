@@ -61,26 +61,26 @@ vec2 terr(vec2 p){
   return vec2(2.,(s.z-max(s.x,s.y))*.577);
 }
 
-vec3 goldLeaf(vec2 p,vec3 N,vec3 V){
-  vec3 c=voro(p); vec3 n=normalize(N+(h33(vec3(c.z*91.,c.z*17.,3.))-.5)*.5);
-  float s=pow(max(dot(n,normalize(uL+V)),0.),26.);
-  vec3 g=mix(vec3(.62,.27,.05),vec3(1.05,.66,.22),h21(vec2(c.z,1.7)));
-  return g*(.22+.5*max(dot(n,uL),0.))*smoothstep(.0,.07,c.y+.02)+vec3(1.6,1.05,.45)*s;
+vec3 goldLeaf(vec2 p,vec3 N,vec3 V){ // lá vàng dán tay: nhăn, chỗ mòn lộ son bên dưới, bóng vỡ chứ không loáng đều như nhựa
+  vec3 c=voro(p); vec2 q=p*5.+c.z*9.; float wr=fbm3(q),wear=smoothstep(.36,.66,fbm3(p*.8+3.)+.30*(wr-.5)); vec3 n=normalize(N+(h33(vec3(c.z*91.,c.z*17.,3.))-.5)*.26+vec3(wr-.45,0.,vn(q*1.7+5.)-.5)*.42);
+  float s=pow(max(dot(n,normalize(uL+V)),0.),18.);
+  vec3 g=mix(vec3(.46,.22,.055),vec3(.72,.43,.13),.35+.45*h21(vec2(c.z,1.7))+.35*(wr-.5)); g=mix(vec3(.20,.040,.016),g,wear);
+  return g*(.16+.62*max(dot(n,uL),0.))*mix(.62,1.,smoothstep(.0,.05,c.y))+vec3(1.25,.85,.38)*s*wear*(.25+.75*wr);
 }
 
 vec3 stLacquer(vec2 p,vec3 N,vec3 V,float h,float band,float crack,vec3 refl,float sh){
-  float fr=pow(clamp(1.-dot(N,V),0.,1.),5.);
-  vec3 base=mix(vec3(.010,.006,.006),vec3(.055,.007,.004),smoothstep(.35,.75,fbm3(p*.3)));
-  vec3 son=vec3(.36,.022,.012)*(.55+.75*fbm3(p*1.4));
-  base=mix(base,son,band);
+  float fr=pow(clamp(1.-dot(N,V),0.,1.),5.),worn=fbm3(p*.55+11.),scuff=smoothstep(.40,.72,fbm3(p*vec2(2.3,2.9))); // mặt trống nhiều người giẫm: chỗ còn bóng, chỗ xước mờ
+  vec3 base=mix(vec3(.013,.008,.009),vec3(.060,.010,.007),smoothstep(.35,.75,fbm3(p*.3)));
+  vec3 son=vec3(.27,.020,.013)*(.45+.75*fbm3(p*1.4));
+  base=mix(base,son,band); base=mix(base,base*1.5+vec3(.020,.013,.010),scuff*.7);
   // Khảm vỏ trứng trong dải đỏ
   vec3 e=voro(p*5.); float egg=band*step(.62,fbm3(p*.8+9.))*smoothstep(.02,.07,e.y);
-  base=mix(base,vec3(.70,.62,.48)*(.75+.35*e.z),egg);
+  base=mix(base,vec3(.44,.38,.29)*(.65+.35*e.z),egg);
   float wear=smoothstep(.24,.44,fbm(p*1.1+4.));
-  vec3 col=mix(base,goldLeaf(p*2.6,N,V),h*mix(.35,1.,wear));
-  col*=mix(.35,1.,sh);
-  col+=refl*(.05+.60*fr)*(1.-.7*h)*(1.-egg*.8);
-  return col+goldLeaf(p*6.,N,V)*crack*1.2;
+  vec3 col=mix(base*(.55+.75*max(dot(N,uL),0.)),goldLeaf(p*2.6,N,V),h*mix(.30,.92,wear));
+  col*=mix(vec3(.30,.27,.36),vec3(1.),sh);
+  col+=refl*(.04+.46*fr)*mix(1.,.30,scuff)*mix(.6,1.1,worn)*(1.-.75*h)*(1.-egg*.8);
+  return col+goldLeaf(p*6.,N,V)*crack*1.0;
 }
 
 const vec3 PAPER=vec3(.86,.815,.725);
@@ -125,6 +125,8 @@ vec3 surface(vec2 t,vec2 xz,vec2 p,vec3 N,vec3 V,vec3 pat,vec3 refl,float sh){
     col+=vec3(2.4,1.35,.45)*uRing[i].w*exp(-d*d*(d<0.?1.2:14.))*(.35+pat.r); }
   return col*(1.-.62*uDark);
 }
+// Bụi sáng trong không khí: càng xa càng ngả về màu trời, nên người đứng gần tách khỏi nền
+vec3 airOf(vec3 c,float w,float d){ vec3 a=w<.5?vec3(.150,.050,.030):w<1.5?vec3(.70,.66,.58):vec3(.030,.018,.055); return mix(c,a,(1.-exp(-max(d-6.,0.)*.030))*.80); }
 float feetShadow(vec2 xz){ float s=1.; for(int i=0;i<2;i++){ float d=length((xz-uFeet[i].xz)-vec2(.25,-.2)*uFeet[i].y); s*=1.-.72*smoothstep(.95+uFeet[i].y*.3,.1,d)/(1.+uFeet[i].y*.8); } return s; }
 `;
 export const WORLD = NOISE + LAND, WORLD_FULL = FULL + LAND;

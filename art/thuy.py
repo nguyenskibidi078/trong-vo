@@ -53,12 +53,12 @@ def make():
     add('horn', sweep(spline(horn, 8), ngon(6, 0.0115), size=lambda t: (1.05 - 0.98 * t, 1.05 - 0.98 * t), up=(0, 0, 1)), 'gold', 'head', mirror=True, dens=0.9)
 
     # ---------- Thân: áo vảy, giáp ngực sơn mài, cổ giáp, huy hiệu mặt trời ----------
-    mail = soft.clip(lambda V: np.minimum.reduce([V[:, y] - 1.02, 1.33 - V[:, y], 0.24 - np.abs(V[:, x])])).inflate(0.010); add('mail', cyl(mail), 'scale', 'body', dens=1.0)
+    mail = soft.clip(lambda V: np.minimum.reduce([V[:, y] - 1.02, 1.33 - V[:, y], 0.24 - np.abs(V[:, x])])).inflate(0.010); add('mail', cyl(mail), 'scale', 'body', dens=1.0, lod=0.45)
     ch = soft.clip(lambda V: np.minimum.reduce([V[:, y] - (1.225 + 0.10 * np.minimum(np.abs(V[:, x]), 0.16) / 0.16 + 0.03 * (V[:, z] < -0.02)), np.hypot(V[:, x], V[:, z] + 0.002) - 0.094 + 9 * (V[:, y] < 1.56), 0.215 - np.abs(V[:, x]) - 0.06 * ss(1.40, 1.30, V[:, y])]))
-    ch = ch.inflate(0.022 + 0.010 * ss(1.38, 1.46, ch.V[:, y]) * (ch.V[:, z] > 0)); add('cuirass', cyl(ch.rim(0.014)), 'lacquer', 'body', dens=1.15); add('cuirassT', trim(ch, 0.0085, 0.030, 5, 0.002), 'gold', 'body', dens=0.8)
+    ch = ch.inflate(0.022 + 0.010 * ss(1.38, 1.46, ch.V[:, y]) * (ch.V[:, z] > 0)); add('cuirass', cyl(ch.rim(0.014)), 'lacquer', 'body', dens=1.15, lod=0.5); add('cuirassT', trim(ch, 0.0085, 0.030, 5, 0.002), 'gold', 'body', dens=0.8)
     # hai mảnh ngực úp ngoài
     pec = half(soft.inflate(0.036)).clip(lambda V: np.minimum.reduce([V[:, z] - 0.0, V[:, x] - 0.030 - 0.05 * ss(1.44, 1.52, V[:, y]), V[:, y] - (1.375 - 0.030 * np.sin(np.clip((V[:, x] - 0.03) / 0.16, 0, 1) * np.pi) + 0.035 * ss(0.12, 0.19, V[:, x])), 1.545 - V[:, y] - 0.10 * ss(0.08, 0.17, V[:, x]), 0.196 - V[:, x]])).smooth(4)
-    add('pec', cyl(pec.rim(0.012)), 'lacquer', 'body', mirror=True, dens=1.2); add('pecT', trim(pec, 0.0072, 0.026, 5, 0.002), 'gold', 'body', mirror=True, dens=0.8)
+    add('pec', cyl(pec.rim(0.012)), 'lacquer', 'body', mirror=True, dens=1.2, lod=0.55); add('pecT', trim(pec, 0.0072, 0.026, 5, 0.002), 'gold', 'body', mirror=True, dens=0.8)
     m0 = front(0, 1.40) + A(0, 0.005, 0.034); disc = lathe([(0.0001, 0.012), (0.018, 0.012), (0.024, 0.009), (0.052, 0.006), (0.060, 0.010), (0.064, 0.004), (0.062, -0.008)], 28); disc.uv = disc.V[:, [0, 2]].copy(); add('medal', disc.at(rot((1, 0, 0), 84), m0), 'medal', 'chest', dens=2.0); add('medalG', ball((0.0165, 0.0165, 0.010), 10, 6, m0 + A(0, 0.001, 0.012)), 'jade', 'chest', dens=1.6)
     for k in range(3): c = front(0.0, 1.325 - 0.030 * k) + A(0, 0, 0.030 - 0.004 * k); add(f'spineG{k}', ball((0.013 - 0.002 * k, 0.017 - 0.002 * k, 0.008), 6, 4, c), 'gold', 'body', dens=0.8)
     # cổ giáp loe, hở trước
@@ -89,9 +89,9 @@ def make():
 
     # ---------- Chân: quần vải thẫm phồng, xà cạp giáp, ủng mũi cong ----------
     leg = part((wt('hips', 'thighL', 'thighR', 'shinL', 'shinR', 'spine') > 0.7) & (skin.V[:, y] > 0.36) & (skin.V[:, y] < 1.10)); leg = half(leg.smooth(6)); fold = lambda V: 0.016 + 0.020 * ss(0.95, 0.60, V[:, y]) * ss(0.44, 0.56, V[:, y]) + 0.007 * np.sin(V[:, y] * 62 + 2.2 * np.sin(np.arctan2(V[:, x] - 0.12, V[:, z]) * 2 + V[:, y] * 9))
-    add('pants', cyl(leg.inflate(fold(leg.V)), (0.12, 0), 0.09), 'trouser', 'body', mirror=True, dens=0.6)
+    add('pants', cyl(leg.inflate(fold(leg.V)), (0.12, 0), 0.09), 'trouser', 'body', mirror=True, dens=0.6, lod=0.5)
     sh = part((wt('shinL', 'footL', 'thighL') > 0.8) & (skin.V[:, y] > 0.03) & (skin.V[:, y] < 0.60) & (skin.V[:, x] > 0)).smooth(5); kx = 0.128
-    gr = sh.inflate(0.017 + 0.012 * ss(0.36, 0.46, sh.V[:, y])).clip(lambda V: np.minimum(V[:, y] - (0.095 + 0.02 * (V[:, z] < -0.02)), 0.435 + 0.075 * ss(0.0, 0.05, V[:, z]) - V[:, y])); add('greave', cyl(gr.rim(0.010), (0.13, -0.01), 0.06), 'lacquer', 'shinL', mirror=True, dens=1.0); add('greaveT', trim(gr, 0.0075, 0.028, 5, 0.002), 'gold', 'shinL', mirror=True, dens=0.75)
+    gr = sh.inflate(0.017 + 0.012 * ss(0.36, 0.46, sh.V[:, y])).clip(lambda V: np.minimum(V[:, y] - (0.095 + 0.02 * (V[:, z] < -0.02)), 0.435 + 0.075 * ss(0.0, 0.05, V[:, z]) - V[:, y])); add('greave', cyl(gr.rim(0.010), (0.13, -0.01), 0.06), 'lacquer', 'shinL', mirror=True, dens=1.0, lod=0.45); add('greaveT', trim(gr, 0.0075, 0.028, 5, 0.002), 'gold', 'shinL', mirror=True, dens=0.75)
     ridge = [A(0.134, 0.115, 0.052), A(0.134, 0.22, 0.066), A(0.132, 0.34, 0.080), A(0.130, 0.44, 0.088)]; add('shinR', sweep(spline(ridge, 7), ngon(4, 0.016, 0.012), size=lambda t: (0.45 + 0.75 * t, 0.5 + 0.7 * t), up=(0, 0, 1)), 'gold', 'shinL', mirror=True, dens=0.8)
     kn = grid(20, 5, shell(0.074, 0.098, 7, 0.030), scale=(0.18, 0.1)); kk = lambda m: m.at(rot((1, 0, 0), 180) @ rot((0, 1, 0), 180), (0.128, 0.515, 0.066)); add('knee', kk(kn.rim(0.012)), 'scale', 'kneeL', mirror=True, dens=1.2); add('kneeT', kk(trim(kn, 0.0068, 0.024, 5, 0.002)), 'gold', 'kneeL', mirror=True, dens=0.8); add('kneeG', ball((0.013, 0.017, 0.010), 8, 5, (0.128, 0.492, 0.098)), 'jade', 'kneeL', mirror=True, dens=1.2)
     ip = lambda t, K: np.interp(t, *zip(*K)); fx, fz0, FL = 0.146, -0.088, 0.305
@@ -115,7 +115,7 @@ def make():
         e = sweep(spline([p + unit(A(-0.7, 0.5, 0)) * (0.021 * S * (1 - i / 7) + 0.002) for i, p in enumerate(C0)], 11), ngon(4, 1), size=lambda t: ((0.0090 * (1 - t) + 0.0025) * S,) * 2, up=(-0.8, 0.6, 0)); add(f'waveT{k}', e.at(R, base), 'gold', 'pauL', mirror=True, dens=0.7)
 
     # ---------- Tay ----------
-    arm = part((wt('armL', 'armTL', 'foreL', 'clavL') > 0.55) & (skin.V[:, x] > 0.24) & (skin.V[:, x] < 0.50)); add('arm', cyl(arm), 'skin', 'body', mirror=True, dens=0.7)
+    arm = part((wt('armL', 'armTL', 'foreL', 'clavL') > 0.55) & (skin.V[:, x] > 0.24) & (skin.V[:, x] < 0.50)); add('arm', cyl(arm), 'skin', 'body', mirror=True, dens=0.7, lod=0.45)
     fa = BD.frame(*[np.array(q) for q in rest['armL']], A(0, 0, 1)); arm_at = lambda m, t: m.at(fa, a1 + fa @ A(0, -0.31 * t, 0))
     for k, t in enumerate((0.56, 0.70)): add(f'armlet{k}', arm_at(lathe([(0.0590, 0.012), (0.0640, 0.008), (0.0640, -0.008), (0.0590, -0.012)], 18), t), 'gold', 'armL', mirror=True, dens=0.7)
     e1, w1 = [np.array(q) for q in rest['foreL']]; ff = BD.frame(e1, w1, A(0, 0, 1)); L = np.linalg.norm(w1 - e1); fo = lambda m: m.at(ff, e1)
@@ -123,7 +123,7 @@ def make():
     add('bracerR', fo(lathe([(0.0535, -0.150), (0.0575, -0.156), (0.0565, -0.166), (0.0510, -0.171)], 18)), 'gold', 'foreTL', mirror=True, dens=0.7)
     out_ = unit(A(0.75, 0, -0.66)); fr_ = [[A(*(out_ * 0.050 + A(0, -0.055 - 0.048 * i, 0))) + (out_ * 0.62 + A(0, 0.95 - 0.16 * i, 0)) * l * t + out_ * -0.25 * l * t * t for t in np.linspace(0, 1, 4)] for i, l in enumerate((0.150, 0.135, 0.105, 0.070))]
     b, w = fin(fr_, 0.0060, 0.40, 3, 5, 5); add('armfin', fo(b), 'gold', 'foreL', mirror=True, dens=0.7); add('armfinW', fo(w), 'web', 'foreL', mirror=True, dens=0.8)
-    hand = part((wt('handL', 'foreTL', 'fiAL', 'fiBL', 'thAL', 'thBL') > 0.6) & (((skin.V - w1) @ unit(w1 - e1)) > -0.035)); add('hand', hand, 'glove', 'body', mirror=True, dens=1.0, lod=0.24)
+    hand = part((wt('handL', 'foreTL', 'fiAL', 'fiBL', 'thAL', 'thBL') > 0.6) & (((skin.V - w1) @ unit(w1 - e1)) > -0.035)); add('hand', hand, 'glove', 'body', mirror=True, dens=1.0, lod=0.22)
     # ---------- Siêu đao: cán sơn mài, cổ đao miệng rồng ngậm sóng, lưỡi ngọc nước. Mũi ở phía -y, sống lưng phía -x ----------
     O = A(1.4, 1.0, 0); hold = lambda m: m.at(None, O); aw = lambda n, m, mat, dens=0.8, w='hold', **k: add(n, hold(orient(m)), mat, w, dens=dens, **k)
     aw('pole', lathe([(0.0185, 0.66), (0.0195, 0.40), (0.0185, 0.10), (0.0195, -0.20), (0.0200, -0.47)], 9), 'lacquer', 0.8)

@@ -14,9 +14,9 @@ const HEAD = /* glsl */`
         // mây: đường đồng mức vàng trên nền son then
         vec2 q=dr*2.4+vec2(el*8.5+uTime*.006,-el*5.); float f=fbm(q+fbm3(q*1.1)*.9);
         float mask=smoothstep(.47,.54,f)*smoothstep(-.02,.06,el)*smoothstep(.62,.22,el)*smoothstep(.165,.21,a+.05*vn(q*3.));
-        float iso=abs(fract(f*17.)-.5); float w=fwidth(f*17.)*1.2;
+        float iso=abs(fract(f*11.)-.5); float w=fwidth(f*11.)*1.4;
         col=mix(col,vec3(.11,.008,.005)*(.6+f),mask*.9);
-        col+=vec3(1.05,.58,.17)*smoothstep(.045+w,.045,.5-iso)*mask*(.35+.8*vn(d.xz*60.+d.y*40.));
+        col+=vec3(.62,.31,.085)*smoothstep(.040+w,.030,.5-iso)*mask*(.25+.65*vn(d.xz*60.+d.y*40.))*smoothstep(.60,.16,el);
         // sóng vảy nhiều lớp
         // vảy sóng xếp lớp: hàng trước che hàng sau, mỗi vảy một chất liệu
         if(el<.09){ for(int k=13;k>=0;k--){ float fk=float(k), hr=.0105*pow(1.29,fk);
@@ -25,7 +25,7 @@ const HEAD = /* glsl */`
           id=mod(id,n); float cy=top-hr+hr*.10*sin(id*2.4+uTime*.8); float r=length(vec2((fract(x)-.5)*2.12,(el-cy)/hr));
           if(r<1.){ float h=h21(vec2(id,fk)); float g=abs(fract(r*3.5+.02)-.5)*2., gw=fwidth(r*3.5)*2.2; float ln=smoothstep(.70-gw,.70+gw,g);
             vec3 fill=h<.10?vec3(.16,.010,.006):mix(vec3(.001,.014,.016),vec3(.004,.060,.054),r*r*(.5+h));
-            vec3 au=vec3(.95,.52,.15)*(.35+.75*vn(vec2(x*7.,el*260.+fk))); float dim=mix(.35,1.,smoothstep(0.,5.,fk));
+            vec3 au=vec3(.62,.34,.10)*(.30+.65*vn(vec2(x*7.,el*260.+fk))); float dim=mix(.35,1.,smoothstep(0.,5.,fk));
             vec3 c=mix(fill,au,ln*.85*dim); if(h>.93) c=mix(au*.9,fill,ln*.8);
             col=mix(c*(.55+.45*r),c*.25,smoothstep(.02,-.35,el)*.4); break; } } }
         return col;
