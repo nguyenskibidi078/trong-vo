@@ -12,6 +12,7 @@ import { buildRise } from './cut-mount.js';
 import { buildInk } from './phim-hoa.js';
 import { buildVoid } from './phim-ho.js';
 import { buildKindle, buildSun } from './phim-giong.js';
+import { buildGiant } from './phim-son.js';
 
 // ---------- Bức tường nước ----------
 function buildWave() {
@@ -290,7 +291,7 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle } }, NONE = [];
+const REELS = { hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant } }, NONE = [];
 export function buildCutscenes({ scene, snap }) {
   const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {
