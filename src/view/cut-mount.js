@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fabled } from './legend.js';
 import { pose } from './moves.js';
 import { V, buildBurst, lin, ss } from './cutkit.js';
@@ -30,12 +29,6 @@ export function buildRise(scene) {
   const grow = (o, w, h) => { o.visible = h > 0.02; o.scale.set(w, Math.max(h, 0.01), w); };
 
   return {
-    dress(art, k) { // núi đá nặn sẵn, da đá và rêu thật
-      const unit = [k.geo.nui0, k.geo.nui1].map((q) => { const o = q.clone(), p = o.attributes.position; let t = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > p.getY(t)) t = i; const x = p.getX(t), y = p.getY(t), z = p.getZ(t); for (let i = 0; i < p.count; i++) { const h = Math.max(0, p.getY(i) / y), w = 0.92 - 0.50 * h ** 2.4, g = h ** 1.6; p.setXYZ(i, (p.getX(i) - x * g) * w, h, (p.getZ(i) - z * g) * w); } return o; }) /* kéo ngọn về giữa và vuốt nhọn để có chỗ đứng trên đỉnh */, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0);
-      const wear = (o, geo, grain, near = 0.6) => { const n = art.nui(geo, false, { near }); n.material.uniforms.uGrain.value = grain; n.material.uniforms.uCool.value = 0.8; o.geometry = geo; o.material = n.material; };
-      const rim = mergeGeometries(Array.from({ length: 22 }, (_, i) => { const a = i * Math.PI / 11, out = i % 2, R = out ? 1.16 : 0.94, w = out ? 0.24 : 0.32, h = (out ? 0.42 : 0.78) + 0.32 * Math.abs(Math.sin(i * 7.3)); return unit[i % 2].clone().applyMatrix4(M.compose(V(Math.cos(a) * R, 0, Math.sin(a) * R), Q.setFromAxisAngle(Y, i * 2.4), V(w, h, w))); }));
-      wear(ring, rim, 1); wear(pillar, unit[1], 0.42, 0.3); wear(fall, unit[0], 0.16, 0.3); far.forEach((o, i) => wear(o, unit[i % 2], 0.14)); path.forEach((o, i) => wear(o, unit[i % 2], 1)); const t = art.stoneGeo; if (t) { g.setAttribute('position', t.attributes.position); g.setIndex(t.index); }
-    },
     setPx(px) { burst.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(e.root.position).setY(0); hero0.copy(h.root.position); bias0.copy(U.uBias.value); f.copy(E).sub(hero0).setY(0); if (f.lengthSq() < 0.01) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); face = Math.atan2(f.x, f.z); burst.m.position.copy(E); slabs.position.copy(E);

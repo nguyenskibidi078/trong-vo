@@ -10,11 +10,10 @@ export const RIDE = { stop: 0.42, fire: 0.72, forge: 1.24, leap: 1.5, sit: 1.8, 
 const SIZE = 1.2, SEAT = 1.17; // khớp cỡ ngựa và độ cao yên trong trận, hết cảnh thì hình nối liền
 
 export function buildRide(scene) {
-  const F = RIDE, u = shared({ uHeat: { value: 1 }, uRim: { value: -0.28 } }), horse = fabled('iron', { hot: 0 }), burst = buildBurst(EMBERS); let S = horse.material.uniforms; const dress = (art, k) => { const n = k.models.iron({ foe: false, hot: 0 }); horse.geometry = n.geometry; horse.material = n.material; S = n.material.uniforms; }; horse.visible = false; horse.scale.setScalar(SIZE); horse.rotation.order = 'YXZ';
+  const F = RIDE, u = shared({ uHeat: { value: 1 }, uRim: { value: -0.28 } }), horse = fabled('iron', { hot: 0 }), burst = buildBurst(EMBERS); const S = horse.material.uniforms; horse.visible = false; horse.scale.setScalar(SIZE); horse.rotation.order = 'YXZ';
   const whirl = new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 24 }, (_, i) => { const s = i / 23; return new THREE.Vector2(1.1 + 2.4 * s ** 1.6, s * 5); }), 44), flames(u)); whirl.frustumCulled = false; whirl.visible = false; scene.add(horse, whirl, burst.m); // lốc lửa loe miệng quấn quanh người và ngựa
   let hero, face = 0; const H = V(), f = V(), r = V(), a = V(), b = V(), at = (out, x, side, y) => out.copy(H).addScaledVector(f, x).addScaledVector(r, side).setY(H.y + y), age = (x) => { burst.uniforms.uAge.value = x; burst.m.visible = x > 0 && x < 3.4; };
   return {
-    dress,
     setPx(px) { burst.uniforms.uPx.value = px; },
     start(h, e) { hero = h; H.copy(h.root.position); f.copy(e.root.position).sub(H).setY(0); if (f.lengthSq() < 0.01) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); face = Math.atan2(f.x, f.z); burst.m.position.copy(H); whirl.position.copy(H); },
     update(t, cam, post) {

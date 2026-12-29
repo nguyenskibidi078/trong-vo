@@ -84,6 +84,7 @@ export function buildStage() {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: AA, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false, storeMultisampledColorBuffer: !LITE }));
   const main = new RenderPass(scene, cam); composer.addPass(main);
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.5, 1.05);
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '32.0'); // một điểm hỏng sáng vô hạn thì cùng lắm thành một đốm, không loé trắng cả màn hình
   // Cảnh nhẹ: quầng sáng làm ở một phần tư số điểm, và FINAL cộng nó vào. Cộng thẳng vào khung cảnh như máy tính thì khung khử răng cưa phải nạp lại rồi gộp thêm một lần, GPU điện thoại rất sợ việc đó
   if (LITE) { bloom._basic.visible = bloom.blendMaterial.visible = false; const f = bloom.materialHighPassFilter; f.fragmentShader = f.fragmentShader.replace('texture2D( tDiffuse, vUv )', '(texture2D(tDiffuse,vUv+o)+texture2D(tDiffuse,vUv-o)+texture2D(tDiffuse,vUv+vec2(o.x,-o.y))+texture2D(tDiffuse,vUv-vec2(o.x,-o.y)))*.25').replace('main() {', 'main() { vec2 o=1./vec2(textureSize(tDiffuse,0));'); } // lấy đủ 16 điểm, không thì tia sáng mảnh nhấp nháy
   const halo = !LITE ? bloom : { enabled: true, needsSwap: false, setSize: (w, h) => bloom.setSize(w / 2, h / 2), render: (r, to, from) => { bloom.renderToScreen = true; bloom.render(r, to, from); } }; composer.addPass(halo);

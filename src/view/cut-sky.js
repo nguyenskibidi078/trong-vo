@@ -40,13 +40,12 @@ export function buildSoar(scene) {
     fragmentShader: 'uniform float uPow; varying float vY,vK; void main(){ gl_FragColor=vec4(vec3(2.2,1.0,.32)*sin(3.14159*vY)*vK*uPow,1.); }' });
   const horse = fabled('iron', { hot: 1 }), burst = buildBurst(EMBERS); horse.visible = false; horse.scale.setScalar(SIZE); horse.rotation.order = 'YXZ'; scene.add(sea, shell, wind, horse, burst.m);
 
-  let hero, enemy, face = 0, cast = false; const E = V(), f = V(), r = V(), a = V(), b = V(), p = V(), hero0 = V(), moon0 = V(), bias0 = V(), goal = V(130, 0, 0); let S = horse.material.uniforms; const dress = (art, k) => { const n = k.models.iron({ foe: false, hot: 1 }); horse.geometry = n.geometry; horse.material = n.material; S = n.material.uniforms; };
+  let hero, enemy, face = 0, cast = false; const E = V(), f = V(), r = V(), a = V(), b = V(), p = V(), hero0 = V(), moon0 = V(), bias0 = V(), goal = V(130, 0, 0); const S = horse.material.uniforms;
   const at = (out, x, side, y) => out.copy(E).addScaledVector(f, x).addScaledVector(r, side).setY(y), age = (x) => { burst.uniforms.uAge.value = x; burst.m.visible = x < 3.4; };
   // Đặt người theo chỗ [x, y, z] trên thân ngựa
   const seat = (o, x, y, z) => { horse.updateMatrixWorld(); o.root.position.copy(horse.localToWorld(b.set(x, y, z))); };
 
   return {
-    dress,
     setPx(px) { burst.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(e.root.position).setY(0); hero0.copy(h.root.position); bias0.copy(U.uBias.value); moon0.copy(U.uMoon.value); f.copy(E).sub(hero0).setY(0); if (f.lengthSq() < 0.01) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); face = Math.atan2(f.x, f.z); cast = true;

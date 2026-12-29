@@ -22,12 +22,13 @@ const VANH = new THREE.PlaneGeometry(1, 1, 144, 12).translate(0.5, 0.5, 0);
 const VANH_V = NOISE + /* glsl */`uniform float uQ,uR,uH,uLine,uSeed; varying vec2 vK; varying vec3 vW,vN,vU; varying float vL,vV,vSp;
 void main(){ float u=position.x,v=position.y; vec2 c=vec2(cos(u*6.2832),sin(u*6.2832)); vV=v; vK=uLine>.5?vec2(u*uR*.55,uSeed):c*max(uR,1.2)*.55+uSeed*3.; vL=uLine>.5?clamp(uQ*1.8-u*.8,0.,1.):uQ; float t1=vn(vK*1.5),t2=vn(vK*3.1+4.),sp=.30+.70*t1*t1+.42*t2*t2,up=(1.-pow(1.-min(vL*3.4,1.),3.))*(1.-smoothstep(.36,1.,vL)),q=1.-pow(1.-vL,2.6),lean=v*v*uH*(.30+.75*vL)*(.5+sp); vSp=sp;
   vec3 p=uLine>.5?vec3(.35+1.4*q+lean,0.,u*uR):vec3(c*(uR*(.30+.62*q)+lean*.8),0.).xzy; p.y=pow(v,.82)*uH*sp*up; p+=vec3(vn(vK*4.+v*3.)-.5,0.,vn(vK*4.+v*3.+9.)-.5)*.34*v; vec3 o=uLine>.5?vec3(1.,0.,0.):vec3(c.x,0.,c.y); vN=mat3(modelMatrix)*normalize(vec3(0.,1.,0.)*(.15+.9*v)-o*(1.-.55*v)); vU=mat3(modelMatrix)*(uLine>.5?vec3(0.,0.,1.):vec3(-c.y,0.,c.x)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+// Kẹp v, l: sát ống kính, khử răng cưa lấy giá trị ngoài tam giác, exp() của số đó loé trắng cả màn hình
 const VANH_F = HEAD + /* glsl */`varying vec2 vK; varying vec3 vW,vN,vU; varying float vL,vV,vSp;
 float hz(vec2 k,float v){ return vn(vec2(k.x*6.+k.y*5.,v*1.1-uTime*.9+k.y*2.))*.62+vn(vec2(k.x*15.-k.y*13.,v*2.6-uTime*1.7))*.38; }
-void main(){ float h0=hz(vK,vV),hu=hz(vK+vec2(.03,.03),vV),hv=hz(vK,vV+.05); float d=(.95-vV)*1.15+.95*(h0-.46)*(.35+vV)-smoothstep(.34,1.,vL)*1.6*(.25+.75*vn(vK*4.+vV*5.))-1.1*smoothstep(6.5,2.6,distance(vW,cameraPosition)); // mép trên rách thành sợi rồi thành giọt
-  if(d<0.||vL<=.001||length(vW.xz)>30.8) discard; vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; N=normalize(N-normalize(vU)*(hu-h0)*7.5+vec3(0.,1.,0.)*(h0-hv)*2.6);
+void main(){ float v=clamp(vV,0.,1.),l=clamp(vL,0.,1.); float h0=hz(vK,v),hu=hz(vK+vec2(.03,.03),v),hv=hz(vK,v+.05); float d=(.95-v)*1.15+.95*(h0-.46)*(.35+v)-smoothstep(.34,1.,l)*1.6*(.25+.75*vn(vK*4.+v*5.))-1.1*smoothstep(6.5,2.6,distance(vW,cameraPosition)); // mép trên rách thành sợi rồi thành giọt
+  if(d<0.||l<=.001||length(vW.xz)>30.8) discard; vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; N=normalize(N-normalize(vU)*(hu-h0)*7.5+vec3(0.,1.,0.)*(h0-hv)*2.6);
   vec3 c=vec3(.0065,.0075,.012); float fr=1.-clamp(dot(N,V),0.,1.); c+=soi(reflect(-V,N),.10)*(.030+.26*fr*fr*fr); c+=uKeyC*pow(max(dot(N,normalize(uL+V)),0.),110.)*.75; float thin=smoothstep(.16,.0,d); c+=(uFoe>.5?PINK*.10:vec3(.05,.055,.075))*thin; // chỗ mỏng ánh sáng lọt qua
-  c+=(uFoe>.5?PINK*1.1:vec3(1.5,.10,.035))*exp(-vV*7.)*exp(-vL*3.)*.6; gl_FragColor=vec4(c*(1.-.35*uDark),1.); }`;
+  c+=(uFoe>.5?PINK*1.1:vec3(1.5,.10,.035))*exp(-v*7.)*exp(-l*3.)*.6; gl_FragColor=vec4(c*(1.-.35*uDark),1.); }`;
 
 // ---------- Nét bút trên sân ----------
 const NET_V = `uniform vec2 uR; varying vec2 vP; varying vec3 vW; void main(){ vP=vec2(position.x*2.,position.z); vec4 w=modelMatrix*vec4(position.x*uR.x,position.y,position.z*uR.y,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;

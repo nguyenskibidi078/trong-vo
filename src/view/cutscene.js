@@ -216,7 +216,6 @@ function buildFlood(scene) {
 
   return {
     deep: D.deep,
-    dress(art, k) { [...pod.map((o, i) => [o, POD[i][0]]), ...ring.map((o) => [o, 'shark'])].forEach(([o, kind]) => { const n = k.beast(kind); o.geometry = n.geometry; o.material = n.material; }); wave.wave.material = k.surf(wave.wave.material); },
     setPx(px) { wave.uniforms.uPx.value = burst.uniforms.uPx.value = D.uniforms.uPx.value = S.uniforms.uPx.value = px; },
     start(h, e) {
       hero = h; enemy = e; E.copy(enemy.root.position).setY(0); hero0.copy(hero.root.position); bias0.copy(U.uBias.value);
