@@ -65,14 +65,15 @@ export function rig(J, body, extra = body.extra) {
   }
   for (const c of chains) if (c.out) { const p = c.pts[0], q = c.pts.at(-1); c.dir = new THREE.Vector3(p.x + q.x, 0, p.z + q.z).normalize(); } // vạt quanh hông: đùi đẩy ra theo hướng này
   function soft(dt) {
-    J.root.updateMatrix(); root.updateMatrix(); wm.copy(J.root.matrix).multiply(root.matrix); wi.copy(wm).invert(); now.setFromMatrixPosition(wm); const cut = !last || now.distanceTo(old) > 1.6; old.copy(now); const scale = J.root.scale.x || 1;
+    J.root.updateMatrix(); root.updateMatrix(); wm.copy(J.root.matrix).multiply(root.matrix); wi.copy(wm).invert(); now.setFromMatrixPosition(wm); const cut = !last || now.distanceTo(old) > 1.6, fall = cut ? 0 : (now.y - old.y) * 0.6; old.copy(now); const scale = J.root.scale.x || 1;
     for (const c of chains) {
       const up = B[c.parent]; let pd = up.d; v.copy(c.pts[0]).sub(R[c.parent].a).applyQuaternion(up.d).add(up.p);
       c.names.forEach((n, i) => {
         const b = B[n]; b.p.copy(v); u.copy(c.pts[i + 1]).sub(c.pts[i]).normalize(); w.copy(u).applyQuaternion(pd); if (c.hang) { w.set(0, -1, 0).transformDirection(wi); } // w: hướng nghỉ theo cha, hoặc buông thẳng xuống đất
         F.copy(v).addScaledVector(w, c.len[i]).applyMatrix4(wm); const X = c.x[i], S = c.v[i]; // F: chỗ muốn tới, tính trong thế giới để người chạy thì tóc tụt lại
-        if (cut || dt <= 0) { if (cut) { X.copy(F); S.set(0, 0, 0); } } else { const n2 = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n2; for (let k = 0; k < n2; k++) { S.addScaledVector(G.copy(F).sub(X), c.stiff[i] * h * 2.4); S.y -= c.grav * h; S.multiplyScalar(Math.exp(-c.drag * h * 1.8)); X.addScaledVector(S, h); } }
-        E.copy(X).applyMatrix4(wi); if (c.leg) legs(E, c.leg, 0.105 - 0.02 * i); if (c.out) spread(v, E, u2.copy(c.dir).applyQuaternion(B.hips.d), c.r ?? 0.115, c.w ?? 0); if (c.wall && i) { const back = c.wall; G.copy(E).sub(B.chest.p).applyQuaternion(q3.copy(B.chest.d).invert()); if (G.z > -back && G.y < 0.42) { G.z = -back; E.copy(G.applyQuaternion(B.chest.d)).add(B.chest.p); } } // tóc không xuyên lưng, vạt áo không xuyên chân
+        if (cut || dt <= 0) { if (cut) { X.copy(F); S.set(0, 0, 0); } } else { X.y += fall; const n2 = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n2; for (let k = 0; k < n2; k++) { S.addScaledVector(G.copy(F).sub(X), c.stiff[i] * h * 2.4); S.y -= c.grav * h; S.multiplyScalar(Math.exp(-c.drag * h * 1.8)); X.addScaledVector(S, h); } }
+        E.copy(X).applyMatrix4(wi).sub(v).normalize(); const lim = c.lim ?? (c.out ? 0.80 : 0.15), k = E.dot(w); if (k < lim) { E.addScaledVector(w, -k); if (E.lengthSq() < 1e-6) E.set(0, 0, -1); E.normalize().multiplyScalar(Math.sqrt(1 - lim * lim)).addScaledVector(w, lim); } E.multiplyScalar(c.len[i]).add(v); // rơi hay xoay gấp cũng không lật ngược
+        if (c.leg) legs(E, c.leg, 0.105 - 0.02 * i); if (c.out) { u2.copy(c.dir).applyQuaternion(B.hips.d); for (let k = 0; k < 4 && spread(v, E, u2, c.r ?? 0.115, c.w ?? 0); k++) E.sub(v).setLength(c.len[i]).add(v); } if (c.wall && i) { const back = c.wall; G.copy(E).sub(B.chest.p).applyQuaternion(q3.copy(B.chest.d).invert()); if (G.z > -back && G.y < 0.42) { G.z = -back; E.copy(G.applyQuaternion(B.chest.d)).add(B.chest.p); } } // tóc không xuyên lưng, vạt áo không xuyên chân
         E.sub(v).normalize(); if (E.dot(w) < 0.05) E.addScaledVector(w, 0.6).normalize(); if (c.hang) { u.applyQuaternion(pd); arc(u, E, q1); } else arc(w, E, q1); b.d.copy(q1).multiply(pd); pd = b.d; v.addScaledVector(E, c.len[i]); X.lerp(G.copy(v).applyMatrix4(wm), 1); // giữ đúng độ dài
       });
     }
@@ -80,12 +81,12 @@ export function rig(J, body, extra = body.extra) {
   const seg = [['thighL', 'shinL'], ['shinL', 'footL'], ['thighR', 'shinR'], ['shinR', 'footR']];
   function legs(p, side, r) { for (const [a, b] of seg) { const A = B[a].p, C = B[b].p, t = clamp(((p.x - A.x) * (C.x - A.x) + (p.y - A.y) * (C.y - A.y) + (p.z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = A.x + (C.x - A.x) * t, y = A.y + (C.y - A.y) * t, z = A.z + (C.z - A.z) * t, dx = p.x - x, dy = p.y - y, near = r * r * 1.6 - dx * dx - dy * dy * 0.5; if (near > 0) { const need = z + side * Math.sqrt(near); if (side > 0 ? p.z < need : p.z > need) p.z = need; } } }
 
-  const u2 = new THREE.Vector3();
+  const u2 = new THREE.Vector3(), NIB = [0.25, 0.5, 0.75, 1];
   // Vạt quanh hông: thử ba chỗ dọc theo vạt (gốc g, đuôi p), đùi hay gối chạm chỗ nào thì bật cả vạt ra theo hướng o. hw: nửa bề ngang vạt
   function spread(g, p, o, r, hw) {
-    let push = 0; for (const f of [0.4, 0.7, 1]) { const X = g.x + (p.x - g.x) * f, Y = g.y + (p.y - g.y) * f, Z = g.z + (p.z - g.z) * f; for (const [a, b] of seg) {
-      const A = B[a].p, C = B[b].p, t = clamp(((X - A.x) * (C.x - A.x) + (Y - A.y) * (C.y - A.y) + (Z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = X - A.x - (C.x - A.x) * t, y = Y - A.y - (C.y - A.y) * t, z = Z - A.z - (C.z - A.z) * t, d = x * o.x + y * o.y + z * o.z, l = Math.max(0, Math.abs(x * o.z - z * o.x) - hw), side = r * r - l * l - y * y * 0.6; if (side > 0) push = Math.max(push, (Math.sqrt(side) - d) / f); } }
-    if (push > 0) p.addScaledVector(o, Math.min(push, 0.75));
+    let push = 0; for (const f of NIB) { const X = g.x + (p.x - g.x) * f, Y = g.y + (p.y - g.y) * f, Z = g.z + (p.z - g.z) * f; for (const [a, b] of seg) {
+      const A = B[a].p, C = B[b].p, t = clamp(((X - A.x) * (C.x - A.x) + (Y - A.y) * (C.y - A.y) + (Z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = X - A.x - (C.x - A.x) * t, y = Y - A.y - (C.y - A.y) * t, z = Z - A.z - (C.z - A.z) * t, d = x * o.x + y * o.y + z * o.z, l = Math.max(0, Math.abs(x * o.z - z * o.x) - hw), rr = b[0] === 's' ? r * (0.45 + 0.55 * Math.min(1, t * 2)) : r, side = rr * rr - l * l - y * y * 0.6; if (side > 0) push = Math.max(push, (Math.sqrt(side) - d) / f); } }
+    if (push < 0.002) return false; p.addScaledVector(o, Math.min(push, 0.5)); return true;
   }
 
   // P: dáng của moves.js, để biết tay trái đang nắm cán hay buông, gót đang nhấc bao nhiêu

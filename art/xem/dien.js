@@ -4,6 +4,7 @@ import { U } from '../../src/view/glsl.js';
 import { compose, createFlow, fade, lasts, solve, stride } from '../../src/view/moves.js';
 import { createLife } from '../../src/view/motion.js';
 import { createShade, tint } from '../../src/view/light.js';
+import { HEFT } from '../../src/view/heroes.js';
 import { RULES } from '../../src/sim/data.js';
 
 const PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -11,7 +12,6 @@ const PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ea
 const COMBO = { thuy: ['cutR', 'cutL', 'spin', 'cutV'], hoa: ['inkR', 'inkL', 'spin', 'cutV'], ho: ['cutR', 'cutL', 'spin', 'cleave'], giong: ['stabA', 'cutL', 'spin', 'cutV'], son: ['cutR', 'cutL', 'spin', 'cleave'] };
 const SKILL = { thuy: ['stir', 'heave', 'cutR', 'cutL', 'cutV'], hoa: ['flick', 'paint', 'rise', 'stroke'], ho: ['reap', 'gape', 'eclipse', 'push'], giong: ['stabC', 'rally', 'wheel', 'hurl'], son: ['loose', 'heave', 'cleave', 'uplift'] };
 const WIND = { heave: 0.5, stir: 0.3, paint: 0.7, gape: 0.7, eclipse: 0.4, stroke: 0.5, push: 0.5, uplift: 0.5, wheel: 0.2, rally: 0.25, hurl: 0.3, reap: 0.2, loose: 0.2, cleave: 0.25, flick: 0.15, stabC: 0.15 };
-export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16 }; // tướng nặng thì đà trễ hơn
 export const ACTS = { auto: 'Tự diễn', idle: 'Đứng', run: 'Chạy', jump: 'Nhảy', dash: 'Né', hit: 'Đánh', skill: 'Chiêu', hurt: 'Trúng đòn' };
 const TOUR = [['idle', 2.6], ['run', 3.6], ['hit', 2.7], ['idle', 0.9], ['jump', 1.7], ['dash', 1.1], ['skill', 3.2], ['hurt', 1.5], ['idle', 1.2]];
 const PATH = 9, MID = new THREE.Vector3(0, 0, 14); // chạy vòng tròn trong miền sơn mài
