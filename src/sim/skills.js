@@ -341,9 +341,13 @@ const ACTS = {
       if (n < k.n) { strike(m, i, near(k.r), (d) => ({ dmg: k.dmg, stun: n ? 0 : 10, push: away(f, d.x, d.z, 2), key: 'v' })); m.events.push({ t: 'slice', by: i, kind: 'tail', n, x: f.x, y: f.y, z: f.z, r: k.r }); return false; }
       const flat = flatDir(f); strike(m, i, near(k.r + 0.4), (d) => ({ dmg: k.end, stun: k.stun, push: [0, 6, 0], force: toss(f, d, flat, k.throw), loose: true, key: 'v' })); m.events.push({ t: 'land', by: i, kind: 'fling', x: f.x, y: f.y, z: f.z, sx: flat[0], sz: flat[1], r: k.r }); return true;
     },
-    f(m, i, a, f, k) { // sương phủ quanh địch, chín bóng cáo từ ngoài lao vào giữa
-      if (!ultWind(f, a)) { if (a.t <= RULES.ult.wind - RULES.ult.lock || !a.spot) a.spot = aimGround(f, k.range); return false; }
-      zone(m, i, { kind: 'mist', ...a.spot, r: k.r, delay: k.delay, life: k.delay + 45 }); fire(m, i); return true;
+    f(m, i, a, f, k) { // hóa cáo đuổi theo địch rồi vồ; trúng thì vào phim, trượt thì khựng lại một nhịp
+      if (!ultWind(f, a)) return false; if (a.run === undefined) { a.run = 0; a.go = [...a.flat]; fire(m, i); } a.run++;
+      const p = prey(m, 1 - i), v = p.force ?? p, dx = p.x - f.x, dz = p.z - f.z, l = Math.hypot(dx, dz) || 1, leap = k.dist / (k.time * DT), ahead = (t) => { const x = dx + v.vx * t, z = dz + v.vz * t, w = Math.hypot(x, z) || 1; return [x / w, z / w]; }; let speed = k.speed;
+      if (a.leap === undefined) { a.go = turn(a.go, ahead(Math.min(l / k.speed, 0.4)), k.turn * DT); const face = (dx * a.go[0] + dz * a.go[1]) / l; speed *= Math.max(0.3, face); if (a.run >= k.chase || (a.run > k.min && l < k.near && face > 0.75)) { a.leap = a.run; a.go = ahead(k.lock * DT + l / leap); m.events.push({ t: 'crouch', by: i, x: f.x, y: f.y, z: f.z }); } }
+      const u = a.leap === undefined ? 0 : a.run - a.leap; if (u > k.lock + k.time) { if (u === k.lock + k.time + 1) { f.force = null; f.vx *= 0.3; f.vz *= 0.3; } return u >= k.lock + k.time + k.rest; }
+      if (u > k.lock) { speed = leap; if (u === k.lock + 1) fire(m, i, { n: 1, sx: a.go[0], sz: a.go[1] }); strike(m, i, (d) => Math.abs(d.y - f.y) < 2.4 && Math.hypot(d.x - f.x, d.z - f.z) < k.r + RULES.body * 0.5, { ult: true, key: 'f' }); } else if (a.leap !== undefined) speed = 4;
+      f.iframes = Math.max(f.iframes, 2); f.force = { vx: a.go[0] * speed, vy: 0, vz: a.go[1] * speed, t: 2 }; return false;
     },
   },
 };
@@ -589,12 +593,12 @@ export function runZones(m) {
       const burnt = (e) => { const ex = e.x - q.x, ez = e.z - q.z, w = Math.hypot(ex, ez); return w < q.r + RULES.body && Math.abs(e.y - q.y) < 2.6 && (w < 1 || (ex * q.sx + ez * q.sz) / w >= X.cos); };
       if (burnt(d)) d.slow = X.slow; if (q.t === q.life) { strike(m, q.by, burnt, { dmg: X.dmg, stun: X.stun, push: [q.sx * 7, 4, q.sz * 7], key: 'x' }); land(); } else if (q.t % X.every === 0) strike(m, q.by, burnt, { dmg: X.tick, stun: 0, key: 'x' });
     } else if (q.kind === 'rod') { if (q.t === q.delay) { strike(m, q.by, inside(q.r, 3), (e) => ({ dmg: k.x.dmg, stun: k.x.stun, push: away(e, q.x, q.z, 4, 3), key: 'x' })); land(); } }
-    else if (q.kind === 'cloud' || q.kind === 'heaven' || q.kind === 'mist') { // bám theo địch, tới mấy nhịp cuối thì đứng lại cho người ta kịp né rồi mới giáng
+    else if (q.kind === 'cloud' || q.kind === 'heaven') { // bám theo địch, tới mấy nhịp cuối thì đứng lại cho người ta kịp né rồi mới giáng
       const X = q.kind === 'cloud' ? k.v : k.f, e = prey(m, 1 - q.by); if (q.t < q.delay - X.lock) { const x = e.x - q.x, z = e.z - q.z, l = Math.hypot(x, z), p = Math.min(l, X.chase * DT); if (l > 0.05) { q.x += (x / l) * p; q.z += (z / l) * p; clampArena(q); } }
       if (q.t === q.delay) {
         if (q.kind !== 'cloud') strike(m, q.by, inside(q.r, 6), { ult: true, key: 'f' });
         else { const n = q.n = d.mark; strike(m, q.by, inside(q.r, 6), (o) => { o.mark = o.markT = 0; return { dmg: X.dmg + X.more * n, stun: X.stun, push: away(o, q.x, q.z, 1, 7), key: 'v', mute: true }; }); }
-        if (q.kind !== 'mist') shock(m, q.by, q.x, q.z); land();
+        shock(m, q.by, q.x, q.z); land();
       }
     } else if (q.kind === 'trap') { // giẫm phải thì sập, trói chân một lúc; đang trói thì tên bắn trúng là nổ
       const X = k.x; if (q.gone) return false;

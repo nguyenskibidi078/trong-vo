@@ -28,7 +28,7 @@ export function createBot(level, seed) {
   const snap = (m, i) => {
     const e = m.f[1 - i], R = e.force?.ride && e.force, maw = R?.kind === 'maw', to = R && (maw ? [R.x + R.sx * 6, 0, R.z + R.sz * 6] : carry(R, 1)), p = prey(m, 1 - i); // R: địch đang bị chiêu của mình giữ, nhắm sẵn vào chỗ sẽ rơi. p: Họa Sư tàng hình thì chỉ thấy hình nhân
     return {
-      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.invuln, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b },
+      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.invuln, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b, go: e.act.go, run: e.act.run, leap: e.act.leap },
       shots: m.shots.filter((s) => s.by !== i).map((s) => ({ ...s })), zones: m.zones.filter((q) => q.by !== i).map((q) => ({ ...q })),
     };
   };
@@ -57,7 +57,7 @@ export function createBot(level, seed) {
       const dx = me.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz) || 1, need = q.r + 0.6 - l; if (need <= 0) continue;
       if (q.kind === 'blaze') { if ((dx * q.sx + dz * q.sz) / l > 0.8) { const k = dx * -q.sz + dz * q.sx >= 0 ? 1 : -1; add(q.id, { t: 0.15, dx: -q.sz * k, dz: q.sx * k, walk: l > q.r - 2 }); } }
       else if (q.kind === 'whale' || q.kind === 'bamboo') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); }
-      else if (q.kind === 'cloud' || q.kind === 'heaven' || q.kind === 'mist') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t: t < 0.32 ? Math.min(t, 0.15) : t, dx: dx / l, dz: dz / l, walk: t >= 0.32 }); } // còn đang bám theo thì chạy, tới lúc nó đứng lại mới lướt né
+      else if (q.kind === 'cloud' || q.kind === 'heaven') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t: t < 0.32 ? Math.min(t, 0.15) : t, dx: dx / l, dz: dz / l, walk: t >= 0.32 }); } // còn đang bám theo thì chạy, tới lúc nó đứng lại mới lướt né
       else if (q.kind === 'trap') { if (!q.held && l < q.r + 0.9) add(`${q.id}:${Math.floor(q.t / 60)}`, { t: 0.5, dx: dx / l, dz: dz / l, walk: true }); } // bẫy nằm sẵn đó thì đi vòng qua
       else if (q.kind === 'rain') { if (q.t < q.life - 40) add(`${q.id}:${Math.floor(q.t / 50)}`, { t: q.t < q.delay ? 0.4 : 0.15, dx: dx / l, dz: dz / l, walk: q.t < q.delay - 20 }); }
       else if (q.kind === 'rod') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: false }); }
@@ -69,6 +69,9 @@ export function createBot(level, seed) {
     const a = o.act;
     const spot = (id, p, r, t) => { const dx = me.x - p.x, dz = me.z - p.z, l = Math.hypot(dx, dz) || 1, need = r + 0.8 - l; if (need > 0) add(id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); };
     if (a?.key === 'v' && foeId === 'ly') spot(`v${a.id}`, o, KITS.ly.v.r + 0.6, 0.12); // chín đuôi đang quật thì lùi ra
+    if (a?.key === 'f' && foeId === 'ly' && a.go) { // cáo đang đuổi thì chạy ngang, thấy nó khựng lấy đà mới lướt sang bên
+      const F = KITS.ly.f, dx = me.x - o.x, dz = me.z - o.z, k = dx * -a.go[1] + dz * a.go[0] >= 0 ? 1 : -1, near = Math.hypot(dx, dz); if (a.leap === undefined || a.run - a.leap <= F.lock + F.time) add(`f${a.id}${a.leap === undefined}`, { t: a.leap === undefined ? 0.4 : Math.max(0.02, (F.lock - (a.run - a.leap)) * DT + near / (F.dist / (F.time * DT)) - late), dx: -a.go[1] * k, dz: a.go[0] * k, walk: a.leap === undefined });
+    }
     if (a?.key === 'c' && foeId === 'giong' && a.to) spot(`c${a.id}`, a.to, kitOf(o).c.r, (kitOf(o).c.time - a.t) * DT - late);
     if (a?.key === 'c' && foeId === 'giong' && !a.to) spot(`c${a.id}`, o, KITS.giong.c.r + 1, (KITS.giong.c.time - a.t) * DT - late); // đang múa giáo tới thì lùi ra
     if (a?.key === 'c' && foeId === 'son' && a.flat) { // ngựa đang phi thẳng tới thì tránh sang bên

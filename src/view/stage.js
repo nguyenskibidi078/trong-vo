@@ -50,7 +50,7 @@ void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
     if(dep>0.) c=mix(c*mix(vec3(.35,.85,.80),vec3(.86,.97,.95),uClear),w,body*mix(1.,.32,uClear));
     float b1=fbm3(q*13.+vec2(0.,uTime*2.)),b2=fbm3(q*31.-uTime*2.),fo=smoothstep(.045,.0,abs(dep-.014)-.06*b1)*smoothstep(.34,.66,b1*.6+b2*.5); c=mix(c,vec3(.74,.96,1.)*(.65+.45*b2),fo*min(1.,uFlood*6.)); }
   c=mix(c,vec3(.001,.022,.026),uTeal);
-  c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(1.055,1.,.89),uDrain); // rút hết màu, còn sắc giấy ngà
+  float giu=uDrain>1.5?smoothstep(.10,.26,(min(c.g,c.b)-c.r)/max(c.b,.01))*smoothstep(.02,.10,c.b):0.; c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(1.055,1.,.89),min(uDrain,1.)*(1.-giu)); // rút hết màu, còn sắc giấy ngà; uDrain 2: chừa lại lửa hồ đang cháy
   if(uTear>0.){ // trang giấy chụp lại, rách đôi theo nét bút, sau lưng là sân đấu thật
     float L=length(vec2(1.,uCut.y/uAsp)),G=.95*pow(uTear,1.6),sh=0.,got=0.; vec2 n=vec2(-uCut.y/uAsp,1.)/L,mid=vec2(.5,cutY(.5)),z=mid+(vT-mid)/(1.+1.9*uTear*uTear); vec3 pg=vec3(0.);
     for(int k=0;k<2;k++){ float s=k==0?1.:-1.,g=G*smoothstep(0.,.8,uTear*4.2-z.x); vec2 q=vec2(z.x*uAsp,z.y)-s*(n*g-vec2(n.y,-n.x)*.11*smoothstep(0.,.16,uTear)),p=vec2(q.x/uAsp,q.y);

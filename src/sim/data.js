@@ -11,7 +11,7 @@ export const RULES = {
   dash: { dist: 6, time: s(0.2), charges: 2, regen: s(4) },
   rageDealt: 40 / 500, rageTaken: 60 / 500, rageMax: 100,
   ult: { wind: s(0.5), lock: s(0.2), dmg: 300, stun: s(0.9), guard: s(0.8) },
-  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(4.2), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
+  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(5), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
 };
@@ -93,7 +93,7 @@ export const KITS = {
     x: { name: 'Mê Hoặc', cd: s(9), wind: s(0.2), speed: 15, range: 17, r: 0.75, turn: 1.7, dmg: 34, charm: s(1.15), walk: 3.6 }, // trúng thì địch ngơ ngẩn bước lại gần, bị đánh thì tỉnh
     c: { name: 'Giật Hồn', cd: s(8), wind: s(0.1), dist: 7, time: s(0.2), r: 1.35, dmg: 44, stun: s(0.36), out: 3.2, past: 1.9, life: s(3.4), arm: s(0.5), touch: 1.15, share: 0.55, slow: 0.85 }, // hồn đứng cách lưng địch out mét, mình dừng quá hồn past mét; đánh trúng hồn thì người chịu share phần đòn. Sau arm nhịp, địch chạy lại chạm vào hồn mình là nhập lại; chưa nhập thì chân nặng (slow)
     v: { name: 'Cửu Vĩ', cd: s(12), wind: s(0.2), move: 0.6, armor: 1, r: 3.5, n: 8, every: s(0.1), dmg: 13, end: 56, stun: s(0.5), throw: 6.5 }, // tám đuôi quật 10, đuôi thứ chín quấn địch quăng ra sau lưng mình
-    f: { name: 'Đêm Hồ Tây', range: 15, r: 4.1, delay: s(0.95), lock: s(0.24), chase: 20, ring: 13 }, // chín bóng cáo từ vòng ring mét lao vào chỗ địch
+    f: { name: 'Lửa Hồ Ly', range: 14, speed: 19, turn: 8, near: 6, min: s(0.12), chase: s(1.5), lock: s(0.2), dist: 10, time: s(0.34), r: 1.55, rest: s(0.4) }, // hóa cáo đuổi theo địch, cách near mét thì khựng lock nhịp lấy đà rồi vồ thẳng: chạy thì vẫn dính, lướt né đúng lúc nó lấy đà thì thoát
   },
 };
 
