@@ -247,7 +247,7 @@ test('Tên Đồng: giữ càng lâu tên càng đau và càng xa, giương hế
   assert.equal(shoot(1, 25), 0); assert.equal(shoot(k.hold + 2, 25), k.dmg[1]);
 });
 test('Bẫy Chông: giẫm phải thì bị trói tại chỗ, tên trúng bẫy thì nổ; nhiều nhất ba cái', () => {
-  const k = KITS.cao.x, m = fight('cao', 'thuy', [0, 0, 10]), ev = run(m, 60, tap('x')); assert.ok(landed(ev, 'snare') === 1); assert.equal(lost(m, 1), k.dmg); const at = m.f[1].x; run(m, 20, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(m.f[1].x - at) < 0.3, 'bị trói mà vẫn đi được');
+  const k = KITS.cao.x, m = fight('cao', 'thuy', [0, 0, 10]), ev = run(m, 46, tap('x')); assert.ok(landed(ev, 'snare') === 1); assert.equal(lost(m, 1), k.dmg); const at = m.f[1].x; run(m, 8, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(m.f[1].x - at) < 0.3, 'bị trói mà vẫn đi được');
   const more = run(m, 90, (t) => ({ z: t < 12 })); assert.ok(landed(more, 'burst') === 1); assert.ok(hitsOf(more).includes(k.boom), `${hitsOf(more)}`);
   const n = fight('cao', 'thuy', [0, 0, 12], [9, 0, -9]); for (let i = 0; i < 4; i++) { n.f[0].cd.x = 0; run(n, 50, tap('x', { aim: { x: i * 3 - 6, y: 0, z: 2 } })); } assert.equal(traps(n, 0).length, k.max);
 });

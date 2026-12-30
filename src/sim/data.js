@@ -77,7 +77,7 @@ export const KITS = {
   },
   cao: { // nỏ thần: đánh thường cũng là bắn tên. Tên bay đủ xa mới đủ lực, bị áp sát thì yếu hẳn; bắn trúng bẫy của mình thì bẫy nổ
     name: 'Cao Lỗ', world: 0, home: [0, 1], hp: 1080, speed: 1, atk: 20,
-    basic: { bow: true, wind: s(0.14), gap: s(0.34), dmg: [24, 24, 24, 40], stun: s(0.3), lunge: [0, 0, 0, -5], speed: 42, r: 0.42 }, // bow: nhả tên thay vì chém, phát thứ tư giật lùi người
+    basic: { bow: true, wind: s(0.14), gap: s(0.34), dmg: [21, 21, 21, 36], stun: s(0.3), lunge: [0, 0, 0, -5], speed: 46, r: 0.55 }, // bow: nhả tên thay vì chém, phát thứ tư giật lùi người
     far: { from: 3.5, to: 9, low: 0.55 }, // tên bay chưa tới from mét chỉ còn low lực, quá to mét thì đủ lực
     z: { name: 'Tên Đồng', cd: s(4), hold: s(0.75), move: 0.55, speed: [30, 58], range: [15, 32], r: 0.6, dmg: [36, 84], stun: [s(0.26), s(0.55)], push: [3, 11] }, // số đầu là vừa kéo dây đã nhả, số sau là giương hết cỡ
     x: { name: 'Bẫy Chông', cd: s(7), wind: s(0.14), range: 13, arm: s(0.55), life: s(12), max: 3, r: 1.5, dmg: 28, hold: s(1.05), burst: 3.3, boom: 52, stun: s(0.45) }, // giẫm phải thì 28 và bị trói, tên trúng bẫy thì nổ 52 quanh burst mét
