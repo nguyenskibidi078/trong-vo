@@ -234,6 +234,9 @@ test('Trời Giáng và Thiên Phạt: chỉ chạy thẳng thì không thoát, 
 test('Nỏ Thần Kim Quy: thành xoay theo, chạy vòng quanh không thoát; lướt đúng lúc mới thoát', () => {
   for (const late of [0, LATE]) { for (const foe of Object.keys(KITS)) for (const d of [5, 10, 15]) for (const ang of [0, 45, 90, 135, 180, 270]) if (foe !== 'cao') assert.ok(chased('f', foe, d, ang, late, -1, 'cao'), `${foe} ${d} m, hướng ${ang}, trễ ${late}`); assert.ok(!chased('f', 'thuy', 10, 90, late, RULES.ult.wind + KITS.cao.f.delay - 8, 'cao'), 'lướt đúng lúc mà vẫn trúng'); }
 });
+test('Đêm Hồ Tây: sương đuổi theo, chạy thẳng không thoát; lướt đúng lúc mới thoát', () => {
+  for (const late of [0, LATE]) { for (const foe of Object.keys(KITS)) for (const d of [5, 9, 13]) for (const ang of [0, 45, 90, 135, 180, 270]) if (foe !== 'ly') assert.ok(chased('f', foe, d, ang, late, -1, 'ly'), `${foe} ${d} m, hướng ${ang}, trễ ${late}`); assert.ok(!chased('f', 'thuy', 9, 90, late, RULES.ult.wind + KITS.ly.f.delay - 12, 'ly'), 'lướt đúng lúc mà vẫn trúng'); }
+});
 test('Trời Giáng: đang ở trên mây thì không ai đánh trúng', () => {
   const m = fight('loi', 'thuy', [0, 0, 9]); full(m, 0); run(m, RULES.ult.wind + 14, tap('f'), { side: 1, yaw: 0 }); assert.ok(m.f[0].y > 2, `${m.f[0].y}`); assert.equal(damage(m, 1, { dmg: 50, key: 'z' }), false);
 });
