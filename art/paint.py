@@ -102,10 +102,11 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
             tail = np.exp(-((Y - .0045 - .45 * (X - .018)) / .0018) ** 2) * ss(.034, .026, X) * ss(.014, .019, X); c = mix(c, C(.012, .016, .020), tail * .9 * f)
             low = np.exp(-((Y + .0085 - 7 * X ** 2) / .0016) ** 2) * (np.abs(X) < .018); c = mix(c, C(.10, .05, .05), low * .6 * f)
             by = .0195 + .30 * (X + .022) - 3.2 * np.maximum(X - .012, 0) ** 1.35; br = ss(.0052, .0030, np.abs(Y - by) + .0016 * ss(.015, .036, X) * 1.4) * ss(-.027, -.022, X) * ss(.039, .034, X); c = mix(c, C(.010, .016, .022), br * .92 * f)
-            my = MOUTH(H); lp = ss(1.15, .75, np.sqrt((p[:, 0] / .0235) ** 2 + ((p[:, 1] - my) / .0085) ** 2)); c = mix(c, C(.40, .125, .105), lp * .75 * f); sm = np.exp(-((p[:, 1] - my + 6 * p[:, 0] ** 2 * .5) / .0011) ** 2) * (ax < .0245); c = mix(c, C(.12, .030, .030), sm * .85 * f)
-            jaw = ss(-.078, -.115, Y) * f; c = mix(c, C(.33, .20, .165), jaw * .45); nl = ss(.02, .06, 1 - near) * f; c = mix(c, C(.30, .11, .08), nl * .35)
+            my = MOUTH(H); lip = pal.get('lip'); lp = ss(1.15, .75, np.sqrt((p[:, 0] / .0235) ** 2 + ((p[:, 1] - my) / .0085) ** 2)); c = mix(c, C(*(lip or (.40, .125, .105))), lp * (.95 if lip else .75) * f); ro = mix(ro, .28 * one, lp * f * bool(lip)); sm = np.exp(-((p[:, 1] - my + 6 * p[:, 0] ** 2 * .5) / .0011) ** 2) * (ax < .0245); c = mix(c, C(.12, .030, .030), sm * .85 * f)
+            jaw = ss(-.078, -.115, Y) * f; c = mix(c, C(.33, .20, .165), jaw * (.12 if lip else .45)); nl = ss(.02, .06, 1 - near) * f; c = mix(c, C(.30, .11, .08), nl * .35)
             for q0, q1 in (pal['marks'] or ()) if 'marks' in pal else (((.010, -.021), (.034, -.046)), ((.021, -.018), (.041, -.037))):  # hai vệt sơn ngọc dưới mắt
                 a, b = C(*q0), C(*q1); d = b - a; q = np.stack([X, Y], 1) - a; t = np.clip((q @ d) / (d @ d), 0, 1); r = np.linalg.norm(q - t[:, None] * d, axis=1); s = ss(.0026 * (1.05 - .75 * t) + .0005, .0012 * (1.05 - .75 * t), r) * f; c = mix(c, C(.02, .48, .46), s * .92); em = np.maximum(em, .30 * s); ro = mix(ro, .3 * one, s)
+            if lip: sh_ = np.exp(-((Y - .0045 - .55 * (X - .010)) / .0052) ** 2) * ss(-.010, .012, X) * ss(.046, .026, X); c = mix(c, C(.58, .035, .060), sh_ * .80 * f)  # đuôi mắt đánh son như mặt cáo
         elif name == 'abs':  # bụng sáu múi: rãnh giữa, ba rãnh ngang, hai rãnh chéo hông
             y0, s_ = H['h'], (H['sy'] - H['h']) / .53; u, v = np.abs(p[:, 0]), (p[:, 1] - y0) / s_; f = ss(.02, .06, p[:, 2]); w_ = .070; col_ = ss(.004, .016, u) * ss(w_ + .006, w_ - .012, u); row = np.ones(k, np.float32)
             for r in (.105, .165, .225): row = row * ss(.002, .012, np.abs(v - r - .10 * u))
@@ -212,6 +213,7 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
     elif mat == 'thunder':  # lưỡi tầm sét: đồng tôi xanh thép, mạch sét chạy trong lưỡi, mép cháy trắng
         u, v = uv[:, 0], uv[:, 1]; w = fbm(np.stack([p[:, 0] * 46, p[:, 1] * 30, p[:, 2] * 46], 1), 3); bev = ss(.68, .74, u); c = mix(C(.026, .044, .095), C(.120, .180, .320), .3 + .7 * w); c = mix(c, C(.46, .62, .92), bev * (.5 + .5 * w)); me = .72 * one; ro = .24 + .18 * w; q = np.stack([p[:, 0], p[:, 1], z], 1); d = np.abs(fbm(q * 15 + 3, 3) - .5); vn_ = ss(.022, .006, d) * (1 - .6 * bev); edg = ss(.90, 1., u); em = np.clip(.95 * vn_ + 1. * edg, 0, 1); c = mix(c, C(.42, .72, 1.), np.clip(vn_ + edg, 0, 1)); h += .0012 * w * (1 - bev) - .0016 * vn_; ln = ss(.016, .008, np.abs(u - .66)); c = mix(c, C(.88, .60, .22), ln); me = mix(me, one, ln)
     elif mat in ('mai', 'son', 'sonmai', 'sashk', 'feather', 'amber', 'cord'): c, ro, me, em, h = nothan(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)
+    elif mat in ('tia', 'hoaly', 'yem', 'nga', 'nhung', 'matna', 'taicao', 'nep', 'daitay', 'dongvuot', 'vuot', 'ngoc', 'linh', 'long', 'hai'): c, ro, me, em, h = holy(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)
     else: raise KeyError(mat)
     if 'bolt' in pal and mat == 'skin' and name in ('abs', 'arm'):  # vân sét chạy dưới da: đường gãy khúc từ vai xuống ngực và dọc cánh tay
         if name == 'abs': y_, q = p[:, 1], np.abs(p[:, 0]); k0 = [(.120, .050, 21., .3), (.045, .030, 27., 1.9)]; ok = ss(H['h'] + .06, H['h'] + .16, y_) * ss(H['sy'] + .10, H['sy'] + .02, y_)
@@ -240,6 +242,40 @@ def nothan(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
         u, v = uv[:, 0], uv[:, 1]; L_ = v / max(float(v.max()), 1e-6); uc = u - .5 * (u.min() + u.max()); s_ = vn(np.stack([np.abs(uc) * 90 + v * 170, z, z + 2], 1)); c = mix(C(.78, .70, .56), C(1., .97, .88), .2 + .8 * s_); t1 = ss(.60, .70, L_ + .10 * (s_ - .5)); c = mix(c, mix(C(.36, .030, .010), C(.86, .15, .035), s_), t1); t2 = ss(.86, .92, L_ + .08 * (s_ - .5)); c = mix(c, C(.030, .020, .022), t2); bn = ss(.030, .012, np.abs(L_ - .50)); c = mix(c, C(.05, .035, .03), bn * .85); ro = .58 * one; me = z; h += .0009 * s_
     elif mat == 'amber': c = mix(C(.95, .34, .030), C(1., .82, .36), ss(.3, .7, fbm(p * 55, 3))); ro = .10 * one; me = z; em = .85 * one
     else: s_ = .5 + .5 * np.sin(uv[:, 1] * 900 + uv[:, 0] * 260); c = mix(C(.30, .22, .13), C(.80, .66, .42), s_); ro = .6 * one; me = z; h += .0008 * s_
+    return c, ro, me, em, h
+
+def holy(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
+    """Chất liệu của Hồ Ly Tinh: lụa tía, hoa lý, yếm đào, nhung, mặt nạ sơn trắng, đồng vuốt, lông cáo ngọn mực"""
+    fold = lambda a=38, b=6: vn(np.stack([p[:, 0] * a, p[:, 1] * b, p[:, 2] * a], 1)); me = z; ro = .6 * one
+    if mat == 'tia':  # lụa tía dệt chìm hoa sen Hồ Tây, gấu áo sóng nước chuyển xanh sương
+        w = fold(); c = mix(C(.070, .016, .062), C(.300, .085, .235), .15 + .8 * w); T = .070; q = uv / T; j = np.floor(q[:, 1]); q0 = np.stack([q[:, 0] + .5 * (j % 2), q[:, 1]], 1); f = q0 - np.floor(q0) - .5; r = np.hypot(f[:, 0], f[:, 1]); a = np.arctan2(f[:, 0], f[:, 1]); pt = .20 + .13 * np.abs(np.cos(a * 4)); m = ss(.030, .012, np.abs(r - pt)) + ss(.026, .010, np.abs(r - .10)) + ss(.05, .03, r); m = np.clip(m, 0, 1); c = mix(c, C(.52, .22, .42), m * .42); ro = .50 - .12 * m; me = .10 * m; h += .0040 * w + .0004 * m
+        if name[:2] in ('pl', 'va'):
+            v = uv[:, 1]; Lh = float(v.max()); k_ = ss(Lh - .30, Lh - .02, v); c = mix(c, mix(C(.10, .30, .36), C(.40, .72, .70), w), k_ * .72); b = v - (Lh - .115); S_ = .052; arcs = z
+            for i in range(3): x_ = uv[:, 0] / S_ + .5 * (i % 2); du = (x_ - np.floor(x_) - .5) * S_; dv = b - i * .034 - .010; r = np.hypot(du, dv - .026); arcs = np.maximum(arcs, ss(.0024, .0010, np.abs((r / .0085) % 1 - .5) * .0085) * (r < S_ * .52) * (dv < .030) * (dv > -.004))
+            c = mix(c, C(.86, .92, .80), arcs * .75); me = np.maximum(me, .35 * arcs); h += .0005 * arcs
+        c = c * (1 - .55 * grime)[:, None]; c = mix(c, C(.62, .34, .55), wear * .28)
+    elif mat == 'hoaly': w = vn(np.stack([uv[:, 0] * 34, uv[:, 1] * 7, z + 3], 1)); s_ = ss(.75, .95, np.abs(np.sin(uv[:, 0] * 105))); c = mix(C(.105, .230, .120), C(.420, .640, .360), .2 + .7 * w); c = mix(c, C(.74, .86, .55), s_ * .35); c = c * (1 - .5 * grime)[:, None]; h += .0040 * w; ro = .55 * one
+    elif mat == 'yem':  # yếm đào thêu cáo cuộn trong vầng trăng, chỉ kim tuyến
+        w = fold(30, 9); c = mix(C(.42, .055, .085), C(.86, .235, .250), .2 + .7 * w); T = .042; q = uv / T; q0 = q + .5 * (np.floor(q[:, 1]) % 2)[:, None] * C(1, 0); f = q0 - np.floor(q0) - .5; r = np.hypot(f[:, 0], f[:, 1]); a = np.arctan2(f[:, 1], f[:, 0]); m = ss(.05, .025, np.abs(r - .30 + .11 * ((a / 6.2832) % 1))) * (r < .36); c = mix(c, C(.96, .62, .34), m * .55); me = .6 * m; ro = .52 - .16 * m; h += .0022 * w + .0005 * m; c = c * (1 - .5 * grime)[:, None]
+    elif mat == 'nga': w = fold(44, 8); c = mix(C(.52, .47, .42), C(.88, .83, .74), .25 + .7 * w); c = mix(c, C(.40, .30, .30), .5 * grime); h += .0026 * w; ro = .72 * one
+    elif mat == 'nhung': s_ = vn(np.stack([uv[:, 0] * 260, uv[:, 1] * 40, z], 1)); c = mix(C(.050, .012, .058), C(.220, .070, .240), .3 * s_ + .6 * fold(16, 40)); c = mix(c, C(.60, .36, .64), ss(.25, .9, 1 - edge) * .20); ro = .88 * one; h += .0014 * s_
+    elif mat == 'matna':  # mặt nạ giấy bồi sơn trắng, mắt xếch kẻ mực, vệt son
+        X, Y = uv[:, 0], uv[:, 1]; a = np.abs(X); c = mix(C(.72, .68, .60), C(.95, .92, .85), .3 + .7 * fine); q = a - .036; ey = ss(1.12, .86, np.sqrt((q / .021) ** 2 + ((Y - .014 - .42 * q) / (.0068 * (1 + .4 * np.sign(q)))) ** 2)); c = mix(c, C(.012, .012, .018), ey); ot = ss(.0024, .0012, np.abs(np.hypot(q / 1.9, Y - .014 - .42 * q) - .0112)); c = mix(c, C(.62, .030, .030), ot * .9)
+        no = ss(1.1, .85, np.hypot(X / .012, (Y + .052) / .009)); c = mix(c, C(.030, .012, .016), no); r3 = ss(.0062, .0040, np.abs(Y - .050 + 5. * a ** 2) + .35 * np.maximum(a - .016, 0)) * ss(.024, .016, a); c = mix(c, C(.70, .040, .030), r3)
+        for k_ in range(3): d = np.abs((Y + .022 + .012 * k_) - (.34 - .30 * k_) * (a - .034)); c = mix(c, C(.70, .040, .030), ss(.0024, .0012, d) * ss(.032, .036, a) * ss(.064, .054, a))
+        ro = .20 + .12 * fine; c = mix(c, C(.30, .20, .14), .5 * grime); em = .10 * ss(.5, 1, no * 0)
+    elif mat == 'taicao': X, Y = uv[:, 0], uv[:, 1]; t = np.clip((Y - .055) / .125, 0, 1); inn = ss(1.05, .75, np.abs(X) / (.024 * (1.05 - t) + 1e-3)) * ss(.02, .12, t); s_ = vn(np.stack([X * 420, Y * 40, z], 1)); c = mix(C(.80, .76, .70), C(.97, .95, .90), s_); c = mix(c, C(.66, .085, .090), inn * .85); c = mix(c, C(.030, .028, .040), ss(.62, .86, t)); ro = .60 * one; h += .0014 * s_
+    elif mat == 'nep': c = mix(C(.62, .36, .12), C(.96, .74, .40), fine); c = mix(c, C(.20, .06, .08), grime * .8); ro = .36 * one; me = .85 * one
+    elif mat == 'daitay': t = (uv[:, 1] / .013 + uv[:, 0] / .17) % 1; q = np.abs(t - .5) * 2; c = mix(C(.090, .022, .050), C(.360, .105, .170), .25 + .7 * ss(1, .2, q)); h += .0026 * (1 - q ** 2)
+    elif mat in ('dongvuot', 'vuot'):  # đồng điếu đánh bóng, gốc ngả xanh, lưỡi sáng mép
+        w = fbm(np.stack([p[:, 0] * 50, p[:, 1] * 50, p[:, 2] * 50], 1), 3); c = mix(C(.200, .105, .036), C(.70, .43, .17), .15 + .75 * w); me = .92 * one; ro = .24 + .22 * w
+        if mat == 'vuot': u, t = uv[:, 0], uv[:, 1] / .30; c = mix(c, C(1., .86, .58), ss(.36, .06, u) * .85); pat = ss(.40, .02, t) * ss(.42, .62, w); c = mix(c, C(.09, .34, .28), pat * .7); em = .35 * ss(.10, .0, u) * ss(.2, .6, t); ro = .20 + .16 * w
+        else: T = .030; q = uv / T; f = q - np.floor(q) - .5; r = np.hypot(f[:, 0], f[:, 1]); a = np.arctan2(f[:, 1], f[:, 0]) / 6.2832; sp = ss(.07, .035, np.abs((r / .15 - a) % 1 - .5) * .32) * (r < .44); c = mix(c, C(.07, .20, .16), sp * .75); h -= .0009 * sp; c = mix(c, C(1., .84, .52), wear * .7); c = c * (1 - .5 * grime)[:, None]
+    elif mat == 'ngoc': c = mix(C(.03, .50, .40), C(.50, 1., .82), ss(.3, .7, fbm(p * 60, 3))); ro = .10 * one; em = .85 * one
+    elif mat == 'linh': w = fold(30, 5); c = mix(C(.016, .010, .022), C(.085, .058, .105), .2 + .8 * w); ro = .34 + .2 * w; h += .0050 * w
+    elif mat == 'hai': c = mix(C(.09, .018, .050), C(.34, .080, .160), .3 + .6 * fine); ro = .55 * one; q = ss(.004, .002, np.abs(((uv[:, 0] * 26) % 1) - .5) * .04); c = mix(c, C(.90, .60, .30), q * .35)
+    else:  # lông cáo: tơ dài theo dọc đuôi, trắng ngà, ngọn nhúng mực
+        t = np.clip(uv[:, 1], 0, 1); s_ = vn(np.stack([uv[:, 0] * 330, t * 9, p[:, 2] * 5], 1)); g = vn(np.stack([uv[:, 0] * 95, t * 5, p[:, 2] * 5 + 4], 1)); g = .55 * s_ + .45 * g; c = mix(C(.56, .55, .60), C(1., .98, .95), ss(.15, .75, g)); c = mix(c, C(.86, .62, .58), ss(.30, .02, t) * .45); k_ = ss(.76, .90, t + .16 * (g - .5)); c = mix(c, C(.022, .020, .036), k_); c = mix(c, C(.20, .52, .58), ss(.05, .0, np.abs(t + .16 * (g - .5) - .79)) * .30); ro = .74 * one; h += .0032 * g; c = c * (1 - .30 * grime * (1 - k_))[:, None]
     return c, ro, me, em, h
 
 def MOUTH(H):
