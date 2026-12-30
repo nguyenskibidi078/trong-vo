@@ -49,12 +49,12 @@ const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92] };
 function hear(m, e) {
   const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r);
   if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'cast' && e.key === 'z' && id === 'cao') sfx('cock'); else if (e.t === 'fire') { if (id + e.key === 'caoz') sound.drop('cock'); sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); }
-  else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') (sound.CUTS[e.id] ?? (() => {}))();
+  else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') sound.cut(e.id + '+', e.id);
 }
 
 async function start() {
   const hero = __TUONG__, H = HERO[hero], stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
-  want = 13; closet.want(hero, FOE()); store.want(hero); const from = performance.now(); while (!store.ready || ![hero, FOE()].every(closet.has)) { say(0.7 * Math.min(1, done / want), 'Đang tải'); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle();
+  want = 13; closet.want(hero, FOE()); sound.need(hero); store.want(hero); const from = performance.now(); while (!store.ready || ![hero, FOE()].every(closet.has)) { say(0.7 * Math.min(1, done / want), 'Đang tải'); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle();
   say(0.72, 'Đang dựng sân'); const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool();
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));

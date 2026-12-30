@@ -156,7 +156,7 @@ function begin() {
   ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else { net = null; m = createMatch(...ids); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
-  store.want(...ids); store.settle(); dress(...ids); fx.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = false; blend = 1; aimAtFoe();
+  store.want(...ids); store.settle(); sound.need(...ids); dress(...ids); fx.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = false; blend = 1; aimAtFoe();
   setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); hud.show(true); state = 'play'; hud.say('Hiệp 1', 1.2); grab(); if (net && !TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 function aimAtFoe() { const [a, b] = m.f; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
@@ -290,7 +290,7 @@ function handle(e) {
   else if (e.t === 'tip') { sfx('tip'); shake = Math.max(shake, 0.5 * vol); if (e.by === ME) jolt(-3); }
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
-  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === ME); (sound.CUTS[tune] ?? sound.CUTS[e.id])(); }
+  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === ME); sound.cut(tune, e.id); }
   else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
   else if (e.t === 'done') result();
 }

@@ -12,11 +12,12 @@ import { SCORE as SON } from './phim-son.js';
 import { SCORE as THUY } from './phim-thuy.js';
 import { SR } from './synth.js';
 
-const bank = {}, last = {}, live = new Set(); let ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
+const bank = {}, last = {}, live = new Set(), late = {}, asked = []; let maker, ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
 const clip = (chans, sampleRate = SR) => { const b = new AudioBuffer({ length: chans[0].length, numberOfChannels: chans.length, sampleRate }); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; };
 (function forge() { // mạng đứt đúng lúc này thì thử lại, không thì cả buổi chơi không có tiếng
   const w = new Worker('./src/view/synth.js', { type: 'module' }); w.onerror = () => { w.terminate(); setTimeout(forge, 4000); };
-  w.onmessage = ({ data: [name, list] }) => { if (name !== 'hall') bank[name] = list.map((x) => clip([x])); else { ir = list; echo(); } };
+  w.onmessage = ({ data: [name, list] }) => { if (name === 'hall') { ir = list; return echo(); } bank[name] = list.map((x) => clip([x])); for (const [t, vol, pan, rate] of late[name] ?? []) { const now = ctx.currentTime, lag = Math.max(0, now - t); if (lag * rate < bank[name][0].duration) start(name, Math.max(t, now), vol, pan, rate, cine, 0.2, lag * rate); } delete late[name]; };
+  maker = w; if (asked.length) w.postMessage(asked);
 })();
 const echo = () => { if (room && ir) room.buffer = clip(ir, ctx.sampleRate); }; // bộ vang chỉ nhận mẫu đúng tần số của loa; vang là tiếng xì nên lệch vài phần trăm không ai nghe ra
 
@@ -33,16 +34,16 @@ export function wake() {
 export const toggle = () => { muted = !muted; if (main) main.gain.value = muted ? 0 : 0.7; return muted; };
 export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
-export const still = () => { for (const s of live) s.stop(); live.clear(); if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
+export const still = () => { for (const s of live) s.stop(); live.clear(); for (const k in late) delete late[k]; if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
 const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|snare|burst|volley)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley)/;
 const held = {}; // mẫu đang kêu gần nhất của từng tiếng, để cắt được giữa chừng
 // Tắt nhanh một tiếng còn đang kêu: thả nỏ sớm thì tiếng kéo dây phải dừng ngay
 export function drop(name) { const [s, g] = held[name] ?? []; if (s && live.has(s)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); s.stop(ctx.currentTime + 0.06); } }
-function start(name, t, vol, pan, rate, bus, back) {
+function start(name, t, vol, pan, rate, bus, back, skip = 0) {
   const list = bank[name], n = list.length, i = (last[name] = n > 1 ? ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0), s = new AudioBufferSourceNode(ctx, { buffer: list[i], playbackRate: rate * (n > 1 ? 0.95 + Math.random() * 0.1 : 1) }); // tiếng hay lặp thì mỗi lần khác đi một chút
   const g = new GainNode(ctx, { gain: vol }), p = new StereoPannerNode(ctx, { pan }), e = new GainNode(ctx, { gain: back }); s.connect(g).connect(p); p.connect(bus); p.connect(e).connect(room);
-  s.start(t); live.add(s); held[name] = [s, g]; s.onended = () => { live.delete(s); p.disconnect(); e.disconnect(); };
+  s.start(t, skip); live.add(s); held[name] = [s, g]; s.onended = () => { live.delete(s); p.disconnect(); e.disconnect(); };
 }
 const DRY = /hoa|^(doll|pounce|stoop|crane|dot|ink|slit|seal)$/, VAST = /_ho$|^ho[zxcvf]|^(suck|turn|catch|gulp|implode|eclipse)$|^slice_(maw|eclipse|void)/, heard = {}; // Họa Sư đánh ngay trước mặt, Hố Đen vọng về từ rất xa
 // vol 0..1 theo khoảng cách: càng xa càng nhỏ và càng nhiều vang. wait: giây chờ trước khi kêu
@@ -53,11 +54,11 @@ export function play(name, vol = 1, pan = 0, rate = 1, wait = 0) {
 }
 
 // Cutscene: tiếng trong trận tắt dần, từng tiếng đặt đúng mốc hình. gap: đoạn phải im phăng phắc
-const score = (cues, gap, len = CUT.end) => () => {
+const score = (cues, gap, len = CUT.end) => Object.assign(() => {
   if (!ctx) return; const t = ctx.currentTime + 0.02; fx.gain.setValueAtTime(1, t); fx.gain.linearRampToValueAtTime(0, t + 0.14); fx.gain.setValueAtTime(1, t + len - 0.1);
-  for (const [at, name, vol = 1, pan = 0, rate = 1] of cues) if (bank[name]) start(name, t + at, vol, pan, rate, cine, 0.2);
+  for (const [at, name, vol = 1, pan = 0, rate = 1] of cues) if (bank[name]) start(name, t + at, vol, pan, rate, cine, 0.2); else (late[name] ??= []).push([t + at, vol, pan, rate]); // mẫu chưa dựng xong thì khi xong kêu tiếp từ đúng chỗ, phim không bị câm
   if (gap) for (const [g, v] of [[cine, 1], [wet, 0.5]]) { g.gain.setValueAtTime(v, t + gap[0] - 0.04); g.gain.linearRampToValueAtTime(0, t + gap[0] + 0.03); g.gain.setValueAtTime(v, t + gap[1] - 0.01); }
-};
+}, { cues });
 export const CUTS = {
   thuy: score([[0, 'trong', 0.7, -0.2], [0.2, 'trong', 0.7, 0.2], [0.4, 'trong'], [0.5, 'crest'], [FLOOD.hit, 'slam', 0.5], [FLOOD.under - 0.02, 'deep'], [FLOOD.under - 0.2, 'dive', 0.9], [FLOOD.under + 0.4, 'school'], [FLOOD.flee + 0.1, 'eye'], [FLOOD.jaw, 'jaw'], [FLOOD.slam, 'bite'], [FLOOD.out + 0.02, 'gold'], [FLOOD.out + 0.04, 'whirl', 0.5]], null, FLOOD.end),
   hoa: score([[0, 'trong', 0.8], [0, 'inkup'], [0.83, 'swoop'], [1.08, 'nib'], [1.27, 'stroke'], [1.94, 'rip'], [CUT.out - 0.25, 'swoop', 0.8], [CUT.out, 'seal'], [CUT.out + 0.03, 'trong', 0.8]], [1.56, 1.94]),
@@ -67,3 +68,7 @@ export const CUTS = {
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
 for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
+// Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
+export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
+// Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối
+export function need(...ids) { const L = ids.flatMap((id) => [...(CUTS[id + '+']?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k)]).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }
