@@ -12,6 +12,7 @@ const GO_F = HEAD + `uniform sampler2D tD; uniform vec3 uTint; varying vec3 vW,v
   vec3 c=shine(uTint*(.30+1.2*d.b)*(.7+.6*e.b),.85,0.,.4+.6*d.b,N,V,1.,.25); float ck=smoothstep(.34,.16,d.b); vec3 h=uFoe>.5?PINK*1.5:vec3(1.3,.95,.26); c+=h*ck*.55*uQ; c+=h*smoothstep(.76,.93,k)*(uFoe>.5?.42:.16)*uQ; gl_FragColor=vec4(c*(1.-.35*uDark),1.); }`;
 
 export function createDat(P, T) {
+  const go = (tint) => mesh(GO, GO_V, GO_F, { side: THREE.DoubleSide }, { uR: { value: 0.1 }, tD: { value: T.art().A.tex.da }, uTint: { value: tint } }, 0);
   const art = T.art(), { temp, set, emit, ring, KIND } = T, { GOLD } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, nui, thu, stone, land } = art;
   const cur = (q) => T.now().zones.find((z) => z.id === q.id && z.by === q.by) ?? q;
   // Đá trồi quanh chỗ húc: vài ngọn nhỏ đâm xiên lên rồi lún
@@ -28,12 +29,12 @@ export function createDat(P, T) {
           A.instanceMatrix.needsUpdate = B.instanceMatrix.needsUpdate = true; for (const o of [A, B]) set(o, 'uHot', 0.18 + 1.2 * Math.exp(-t * 3) + 0.9 * k ** 4); },
         trail: () => { for (let i = 0; i < 2; i++) { const a = rnd(6.3), x = q.x + S(a) * R, z = q.z + C(a) * R; rubble(1.6, { x, y: 0, z }, 0.9, { v: [-S(a) * 3, 0, -C(a) * 3], size: [0.08, 0.26] }); puff(1.1, DUST, { at: [x, 0.35, z], v: [-S(a) * 2.5, 0.8, -C(a) * 2.5], size: [0.8, 1.6], life: [0.5, 1], foe }); } } }; },
     // Vòng chấn động của voi
-    ripple: (q, foe) => { const g = new THREE.Group(), o = mesh(GO, GO_V, GO_F, { side: THREE.DoubleSide }, { uR: { value: 0.1 }, tD: { value: art.A.tex.da }, uTint: { value: stone[land(q.x, q.z)].clone() } }, 0), end = q.life / TICK; set(o, 'uFoe', foe ? 1 : 0); g.add(o); let R = 0.1;
+    ripple: (q, foe) => { const g = new THREE.Group(), o = go(stone[land(q.x, q.z)].clone()), end = q.life / TICK; set(o, 'uFoe', foe ? 1 : 0); g.add(o); let R = 0.1;
       return { g, up: (t) => { const k = clamp(t / end); R = Math.max(0.1, KITS.son.v.wave * t); set(o, 'uR', R); set(o, 'uQ', ease(k / 0.07) * (1 - ease((k - 0.82) / 0.18))); }, trail: () => { for (let i = 0; i < 4; i++) { const a = rnd(6.3), x = q.x + S(a) * (R - 0.5), z = q.z + C(a) * (R - 0.5); if (Math.hypot(x, z) > RULES.radius - 0.5) continue; if (i < 2) rubble(1, { x, y: 0.2, z }, 0.7, { v: [S(a) * 4, 0, C(a) * 4], size: [0.07, 0.2], out: [0, 1.2], up: [2.4, 4.4] }); puff(0.7, DUST, { at: [x, 0.3, z], v: [S(a) * 5, 0.5, C(a) * 5], size: [0.5, 1.0], life: [0.4, 0.8], grow: 1.5, foe }); } } }; },
   };
   return {
     zone, models: { steed: (o) => thu(P, 'steed', o), cock: (o) => thu(P, 'cock', o), tusker: (o) => thu(P, 'tusker', o), sprout },
-    geo: P.geo, warm: () => [nui(P.geo.nui0, false), thu(P, 'steed')],
+    geo: P.geo, warm: () => [nui(P.geo.nui0, false), nui(P.geo.nui0, false, { n: 1 }), go(V()), thu(P, 'steed')], // vẽ gộp nhiều ngọn là một shader khác, nên phải có mẫu riêng
     on(e, m, foe, now, lean) {
       const f = m.f[e.by], yaw = f.yaw + PI, dx = S(yaw), dz = C(yaw), dust = (n, at, v, o = {}) => puff(n, DUST, { at, v, foe, ...o });
       if (e.t === 'slash') { const s = e.n === 3 ? 0 : e.n === 1 ? 1 : -1; dust(3, [e.x + dx * 2, e.y + 0.8, e.z + dz * 2], [dx * 4 - dz * 5 * s, 0.6, dz * 4 + dx * 5 * s], { size: [0.4, 0.8], life: [0.35, 0.65] }); if (e.n === 3 && e.y < 0.4) blast({ x: e.x + dx * 2.4, y: 0, z: e.z + dz * 2.4 }, 1.5, DUST, { foe, ringN: 6 }); return false; }

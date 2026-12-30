@@ -9,6 +9,7 @@ import { buildSky } from './sky.js';
 import { bakeNoise, bakeSkies } from './bake.js';
 import { TOUCH } from './device.js';
 import { LITE } from './prefs.js';
+import { BUILT } from './assets.js';
 
 const FINAL = NOISE + /* glsl */`
 uniform sampler2D tDiffuse,uPage,uGlow; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform float uBlot; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
@@ -78,6 +79,7 @@ const TOP = TOUCH ? 1.25 : 1.5, AA = LITE ? 2 : 4; // điện thoại vẽ thưa
 const MOST = TOUCH ? 1.75 : 2, SHARP = { low: TOUCH ? 0.4 : 0.6, mid: TOUCH ? 0.65 : 0.8, high: 1 }; // độ nét người chơi tự chọn, tính theo mức cao nhất của máy
 export function buildStage() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = !BUILT; // hỏi lỗi là bắt máy đứng chờ card đồ họa, bản đưa lên mạng thì khỏi
   renderer.setClearColor(0x000000); document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1000);
   bakeNoise(renderer); buildSky(scene); buildDrum(renderer, scene, TOUCH ? [512, 288] : [1024, 576], TOUCH ? 2048 : 4096); // hoa văn 4096 ngốn khoảng 85 MB bộ nhớ, nhiều điện thoại không kham nổi
@@ -92,7 +94,8 @@ export function buildStage() {
   const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uNz: U.uNz, uVz: U.uVz, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uBlot: { value: 0 }, uPage: { value: null }, uGlow: { value: bloom.renderTargetsHorizontal[0].texture }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
   composer.addPass(final); const post = final.uniforms, lean = final.material, full = new THREE.ShaderMaterial({ defines: { CUT: 1 }, uniforms: post, vertexShader: lean.vertexShader, fragmentShader: FINAL }); // lúc đánh nhau dùng bản gọn, bỏ hẳn phần của cutscene
 
-  let top = Math.min(devicePixelRatio, TOP), scale = top, aa = AA;
+  let top = Math.min(devicePixelRatio, TOP), scale = top, aa = AA, least = 0.6, plain = false;
+  const tiny = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: AA }), tried = new WeakSet();
   function size(w = innerWidth, h = innerHeight, s = scale) {
     renderer.setPixelRatio(s); renderer.setSize(w, h, s === scale); composer.setPixelRatio(s); composer.setSize(w, h);
     cam.aspect = w / h; post.uAsp.value = w / h; cam.updateProjectionMatrix();
@@ -104,17 +107,27 @@ export function buildStage() {
     renderer, scene, cam, main, post, size,
     // px mỗi mét ở khoảng cách 1 m, để hạt giữ đúng cỡ khi đổi độ phân giải
     px: () => (innerHeight * scale) / (2 * Math.tan((cam.fov * Math.PI) / 360)),
-    quality(k) { scale = Math.min(top, Math.max(0.6, scale * k)); size(); return scale; },
+    quality(k) { scale = Math.min(top, Math.max(least, scale * k)); size(); return scale; },
     // Theo cài đặt đồ họa. Trả về đúng mức đầu, việc tự hạ độ nét bắt đầu lại từ đó
     look({ sharp, smooth, glow }) {
-      scale = top = sharp === 'auto' ? Math.min(devicePixelRatio, TOP) : Math.max(0.6, Math.min(devicePixelRatio, MOST) * SHARP[sharp]); aa = smooth === 'on' ? AA : 0;
-      for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== aa) { rt.samples = aa; rt.dispose(); }
+      scale = top = sharp === 'auto' ? Math.min(devicePixelRatio, TOP) : Math.max(0.6, Math.min(devicePixelRatio, MOST) * SHARP[sharp]); aa = smooth === 'on' ? AA : 0; plain = LITE && sharp === 'low'; least = sharp === 'low' ? 0.45 : 0.6;
+      for (const rt of [composer.renderTarget1, composer.renderTarget2, tiny]) if (rt.samples !== aa) { rt.samples = aa; rt.dispose(); }
       halo.enabled = glow === 'on'; post.uGlow.value = halo.enabled ? bloom.renderTargetsHorizontal[0].texture : null; size();
     },
-    get scale() { return scale; },
+    get scale() { return scale; }, get least() { return least; },
+    get plain() { return plain; }, // cảnh nhẹ mà độ nét còn để thấp: máy rất yếu, bỏ bóng đổ thật, chỉ còn bóng tròn dưới chân
     // Biên dịch đúng cho khung vẽ có hậu kỳ. Không đặt đích thì three biên dịch bản vẽ thẳng ra màn hình, game không dùng tới, và lần vẽ đầu phải biên dịch lại
     pack: (list) => { const g = new THREE.Group(); g.add(...list); return g; },
     compile(s) { renderer.setRenderTarget(composer.renderTarget1); const p = renderer.compileAsync(s, cam); renderer.setRenderTarget(null); return p; },
+    // Vẽ nháp mỗi shader một lần vào khung tí hon, mỗi nhịp một cái. Dịch xong thôi chưa đủ: lần vẽ đầu card vẫn bắt máy chờ, tung chiêu nào lần đầu là khựng ở chiêu ấy
+    async taste(root) {
+      const list = []; root.traverse((o) => { if (o.material && !o.material.length && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) list.push(o); });
+      for (const o of list) {
+        const key = renderer.properties.get(o.material).currentProgram; if (!key || tried.has(key)) continue; tried.add(key);
+        const was = [o.visible, o.frustumCulled, o.layers.mask]; o.visible = true; o.frustumCulled = false; o.layers.mask = cam.layers.mask;
+        renderer.setRenderTarget(tiny); renderer.render(o, cam); renderer.setRenderTarget(null); [o.visible, o.frustumCulled, o.layers.mask] = was; await new Promise((ok) => setTimeout(ok, 16));
+      }
+    },
     // Hai bản hậu kỳ vẽ thẳng ra màn hình nên phải dịch đúng cho màn hình
     compilePost() { const g = new THREE.Group(), q = new THREE.PlaneGeometry(2, 2); g.add(new THREE.Mesh(q, lean), new THREE.Mesh(q, full)); return renderer.compileAsync(g, cam); },
     bake: (step) => (LITE ? bakeSkies(renderer, step) : step(1)),

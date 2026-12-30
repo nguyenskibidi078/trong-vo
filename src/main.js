@@ -224,7 +224,7 @@ function settings(to) { back = to; if (!m) hud.show(false); const free = state =
 let adapt = null, gap = 0; // gap: ms tối thiểu giữa hai hình
 function apply() {
   OPT.calm = PREFS.calm; OPT.sparks = PREFS.sparks === 'few' ? 0.4 : 1; stage.look(PREFS); if (m) hud.skills(m.f[ME].id); if (!PREFS.count) fps.text = '';
-  gap = { 30: 29, 60: 10, max: 0 }[PREFS.fps]; adapt = PREFS.sharp === 'auto' ? createTuner(() => stage.scale, stage.quality, PREFS.fps === '30' ? 33.4 : 16.7) : null; // 60: màn hình 120 Hz thì vẽ cách một lượt, trận chạy 60 nhịp nên vẽ gấp đôi chủ yếu làm máy nóng. shortcut: màn 90 Hz vẫn ra 90, vì bỏ bớt lượt thì hình giật không đều; sửa khi có người cần đúng 60
+  gap = { 30: 29, 60: 10, max: 0 }[PREFS.fps]; adapt = ['auto', 'low'].includes(PREFS.sharp) ? createTuner(() => stage.scale, stage.quality, PREFS.fps === '30' ? 33.4 : 16.7, stage.least) : null; // 60: màn hình 120 Hz thì vẽ cách một lượt, trận chạy 60 nhịp nên vẽ gấp đôi chủ yếu làm máy nóng. shortcut: màn 90 Hz vẫn ra 90, vì bỏ bớt lượt thì hình giật không đều; sửa khi có người cần đúng 60
 }
 const fps = { n: 0, t: 0, text: '' }; $('setup').onclick = () => settings(hide);
 
@@ -377,7 +377,7 @@ function frame(ms) {
     fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut ? cuts.lenses : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
   men.forEach((M, i) => { if (M && M.fig.root.parent === scene) U.uFeet.value[i].copy(M.hush && M.twin ? M.twin.fig.root.position : M.fig.root.position); }); // bóng chân của người đang tàng hình cũng không được lộ
-  shade.draw(men.map((M) => M && (M.hush && M.twin?.fig.root.visible ? M.twin : M).fig.root)); const px = stage.px(); cuts.setPx(px); fx.setPx(px); stage.render();
+  shade.draw(stage.plain ? null : men.map((M) => M && (M.hush && M.twin?.fig.root.visible ? M.twin : M).fig.root)); const px = stage.px(); cuts.setPx(px); fx.setPx(px); stage.render();
 }
 
 // ---------- Tải: vẽ thử mọi thứ một lần để lần tung chiêu đầu tiên không bị khựng ----------

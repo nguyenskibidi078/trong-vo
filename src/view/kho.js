@@ -16,7 +16,7 @@ export function createStore({ fx, cuts, stage }) {
   async function build(id) {
     if (live.has(id)) return; const { make, tex } = await get(id); if (live.has(id)) return; live.add(id);
     const kits = Object.entries(make).map(([k, f]) => [k, fx.build(k, f)]), keep = [...new Set(kits.map(([, k]) => k))].flatMap((k) => k.warm?.() ?? []); // giữ lại các mẫu này, bỏ đi thì chương trình shader cũng bị xoá
-    const pack = stage.pack(keep); await stage.compile(pack); for (const t of tex) { stage.renderer.initTexture(t); await new Promise((ok) => setTimeout(ok, 16)); } due.push({ id, kits, keep });
+    const pack = stage.pack(keep); await stage.compile(pack); await stage.taste(pack); for (const t of tex) { stage.renderer.initTexture(t); await new Promise((ok) => setTimeout(ok, 16)); } due.push({ id, kits, keep });
   }
   async function run() {
     if (busy) return; busy = true;
@@ -26,6 +26,6 @@ export function createStore({ fx, cuts, stage }) {
   return {
     live, get ready() { return !busy && !due.length && wanted.every((id) => live.has(id)); }, want(...ids) { wanted = [...new Set(ids)].filter((id) => KITS[id]); if (!wanted.every((id) => live.has(id))) run(); },
     // Gọi khi không ai đang ra đòn: màn chính, lúc chờ vào hiệp, lúc hết hiệp
-    settle() { if (!due.length) return; for (const { id, kits } of due.splice(0)) { for (const [k] of kits) fx.install(k); if (id !== 'chung') cuts.dress(fx, id); } for (const s of [stage.scene, ...cuts.scenes]) stage.compile(s); },
+    settle() { if (!due.length) return; for (const { id, kits } of due.splice(0)) { for (const [k] of kits) fx.install(k); if (id !== 'chung') cuts.dress(fx, id); } for (const s of [stage.scene, ...cuts.scenes]) stage.compile(s).then(() => stage.taste(s)); },
   };
 }

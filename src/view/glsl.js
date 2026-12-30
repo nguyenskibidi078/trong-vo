@@ -45,8 +45,8 @@ vec3 voro(vec2 p){ vec2 n=floor(p),f=fract(p),mg=vec2(0),mr=vec2(0); float md=8.
 export const CELLS = HASH + VORO, FULL = HASH + VN + FBM + VORO;
 // Cảnh nhẹ (mặc định của điện thoại) tra ảnh thay vì tính: một ô vỡ mất 34 vòng lặp, tra ảnh chỉ một lần. Hình ra gần như nhau vì ảnh sinh từ chính các hàm trên
 export const NOISE = !LITE ? FULL : HASH + /* glsl */`uniform sampler2D uNz,uVz;
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return texture2D(uNz,(mod(i,${NZ}.)+f+.5)/${NZ}.).r; }
-` + FBM + `vec3 voro(vec2 p){ return texture2D(uVz,p/${VZ}.).rgb*vec3(1.5,1.,1.); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(uNz,(mod(i,${NZ}.)+f+.5)/${NZ}.,0.).r; }
+` + FBM + `vec3 voro(vec2 p){ return textureLod(uVz,p/${VZ}.,0.).rgb*vec3(1.5,1.,1.); }
 `;
 
 const LAND = /* glsl */`
@@ -74,13 +74,12 @@ vec3 stLacquer(vec2 p,vec3 N,vec3 V,float h,float band,float crack,vec3 refl,flo
   vec3 son=vec3(.27,.020,.013)*(.45+.75*fbm3(p*1.4));
   base=mix(base,son,band); base=mix(base,base*1.5+vec3(.020,.013,.010),scuff*.7);
   // Khảm vỏ trứng trong dải đỏ
-  vec3 e=voro(p*5.); float egg=band*step(.62,fbm3(p*.8+9.))*smoothstep(.02,.07,e.y);
-  base=mix(base,vec3(.44,.38,.29)*(.65+.35*e.z),egg);
-  float wear=smoothstep(.24,.44,fbm(p*1.1+4.));
-  vec3 col=mix(base*(.55+.75*max(dot(N,uL),0.)),goldLeaf(p*2.6,N,V),h*mix(.30,.92,wear));
+  float egg=0.; if(band>.003){ vec3 e=voro(p*5.); egg=band*step(.62,fbm3(p*.8+9.))*smoothstep(.02,.07,e.y); base=mix(base,vec3(.44,.38,.29)*(.65+.35*e.z),egg); } // chỗ không có hoa văn thì khỏi tính: máy yếu nặng nhất ở mặt sân
+  vec3 col=base*(.55+.75*max(dot(N,uL),0.)); if(h>.003) col=mix(col,goldLeaf(p*2.6,N,V),h*mix(.30,.92,smoothstep(.24,.44,fbm(p*1.1+4.))));
   col*=mix(vec3(.30,.27,.36),vec3(1.),sh);
   col+=refl*(.04+.46*fr)*mix(1.,.30,scuff)*mix(.6,1.1,worn)*(1.-.75*h)*(1.-egg*.8);
-  return col+goldLeaf(p*6.,N,V)*crack*1.0;
+  if(crack>.003) col+=goldLeaf(p*6.,N,V)*crack;
+  return col;
 }
 
 const vec3 PAPER=vec3(.86,.815,.725);
@@ -118,10 +117,10 @@ vec3 surface(vec2 t,vec2 xz,vec2 p,vec3 N,vec3 V,vec3 pat,vec3 refl,float sh){
   else col=stCosmos(p,N,V,pat.r,pat.g,pat.b,refl,sh);
   // mép ranh giới: vàng lá bong, mực đọng, ánh sáng bị hút
   float e=t.y;
-  if(t.x<.5) col=mix(col,goldLeaf(xz*4.,N,V)*1.6,smoothstep(.55,.0,e-.35*vn(xz*6.)));
+  if(t.x<.5){ if(e<.9) col=mix(col,goldLeaf(xz*4.,N,V)*1.6,smoothstep(.55,.0,e-.35*vn(xz*6.))); }
   else if(t.x<1.5) col*=mix(vec3(.06),vec3(1.),smoothstep(.0,1.1,e+.5*(fbm3(xz*3.)-.5)));
   else col+=vec3(2.2,.85,.25)*exp(-e*5.5)+vec3(.09,.025,.15)*exp(-e*1.1);
-  for(int i=0;i<3;i++){ float d=length(xz-uRing[i].xy)-uRing[i].z;
+  for(int i=0;i<3;i++) if(uRing[i].w>0.){ float d=length(xz-uRing[i].xy)-uRing[i].z;
     col+=vec3(2.4,1.35,.45)*uRing[i].w*exp(-d*d*(d<0.?1.2:14.))*(.35+pat.r); }
   return col*(1.-.62*uDark);
 }
@@ -137,7 +136,7 @@ vec3 moonOf(vec3 d,vec3 col,out float a){ a=acos(clamp(dot(d,uMoon),-1.,1.)); ve
 `;
 // Trời đã tính sẵn. Lưu căn bậc hai để vùng tối đủ mịn trong 8 bit
 export const SKY = MOON + /* glsl */`uniform samplerCube uSky0,uSky1,uSky2;
-vec3 skyOf(float w,vec3 d){ vec3 c; if(w<.5) c=textureCube(uSky0,d+vec3(0.,.004*sin(d.x*24.+d.z*17.+uTime*.9)*smoothstep(.14,.02,abs(d.y)),0.)).rgb; else if(w<1.5) c=textureCube(uSky1,d).rgb; else c=textureCube(uSky2,d).rgb; c*=c*4.; float a; return w<.5?moonOf(d,c,a):c; }
+vec3 skyOf(float w,vec3 d){ vec3 c; if(w<.5) c=textureLod(uSky0,d+vec3(0.,.004*sin(d.x*24.+d.z*17.+uTime*.9)*smoothstep(.14,.02,abs(d.y)),0.),0.).rgb; else if(w<1.5) c=textureLod(uSky1,d,0.).rgb; else c=textureLod(uSky2,d,0.).rgb; c*=c*4.; float a; return w<.5?moonOf(d,c,a):c; }
 `;
 
 // Giảm chớp: bớt rung và bớt loé cho người nhạy với ánh sáng nhấp nháy

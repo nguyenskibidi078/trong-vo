@@ -28,7 +28,9 @@ export function createShade(renderer) {
   const cam = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 0.1, 14), depth = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), scene = new THREE.Scene(), at = new THREE.Vector3(), bias = new THREE.Matrix4(); scene.matrixWorldAutoUpdate = false; L.uShade.value = rt.depthTexture; scene.overrideMaterial = depth;
   return {
     rt,
+    // null: không đổ bóng thật, mặt sân tự về bóng tròn dưới chân
     draw(roots) {
+      if (!roots) { L.uShadeOn.value = 0; return; }
       const back = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.setRenderTarget(rt); renderer.autoClear = false; rt.scissorTest = false; rt.viewport.set(0, 0, SIZE * 2, SIZE); renderer.setRenderTarget(rt); renderer.clear(false, true, false);
       roots.forEach((r, i) => {
         if (!r?.visible) { L.uShadeM.value[i].set(0, 0, 0, -9, 0, 0, 0, -9, 0, 0, 0, 0.5, 0, 0, 0, 1); return; }
