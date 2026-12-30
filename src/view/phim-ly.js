@@ -13,7 +13,7 @@ const W = { uDir: { value: V(0, 0, 1) }, uMid: { value: V() }, uLit: { value: 0 
 const TRANG = /* glsl */`uniform vec3 uDir; uniform float uLit,uRed,uMoonK,uSon; vec3 trang(){ return normalize(-uDir+vec3(0.,.30,0.)); }`;
 // Trời đêm vẽ mực: trăng to thấp sát mặt hồ, núi mực ba lớp, sương vắt ngang. uRed 1: màn đêm đỏ sẫm lúc bị vuốt xé
 const SKY_F = /* glsl */`${TRANG}
-vec4 paint(vec3 d,vec2 s){ float a=atan(d.z,d.x),y=d.y; if(uRed>.5){ float n=fbm(s*2.2+uTime*.2),r=length(s*vec2(1.,.7)); return vec4(mix(vec3(.05,.055,.12),vec3(.004,.004,.012),smoothstep(.1,1.2,r+(n-.5)*.6)),1.); }
+vec4 paint(vec3 d,vec2 s){ float a=goc(d),y=d.y; if(uRed>.5){ float n=fbm(s*2.2+uTime*.2),r=length(s*vec2(1.,.7)); return vec4(mix(vec3(.05,.055,.12),vec3(.004,.004,.012),smoothstep(.1,1.2,r+(n-.5)*.6)),1.); }
   float n=fbm(vec2(a*2.,y*5.)+vec2(uTime*.03,0.)); vec3 c=mix(vec3(.070,.085,.17),vec3(.012,.014,.040),smoothstep(.0,.75,y+(n-.5)*.3)); vec3 m=trang(); float r=acos(clamp(dot(d,m),-1.,1.))/(.30*uMoonK); vec3 u=normalize(cross(vec3(0.,1.,0.),m)),v=cross(m,u); vec2 q=vec2(dot(d,u),dot(d,v))/(.30*uMoonK);
   float disc=smoothstep(1.,.975,r),sp=fbm(q*2.3+3.7); c+=vec3(.42,.50,.72)*exp(-max(r-1.,0.)*1.7)*.42*(1.-disc); c=mix(c,mix(vec3(.96,.93,.84),vec3(.78,.085,.045),uSon)*(1.-.34*smoothstep(.45,.75,sp))*(.92+.08*r),disc); c+=vec3(.50,.05,.03)*uSon*exp(-max(r-1.,0.)*1.3)*.4*(1.-disc); vec2 sg=vec2(a*60.,y*60.),si=floor(sg); float st=step(.985,h21(si))*smoothstep(.16,.03,length(fract(sg)-.5-.5*(vec2(h21(si+3.),h21(si+7.))-.5)))*smoothstep(.15,.4,y)*(1.-disc)*(.5+.5*sin(uTime*5.+a*70.)); c+=vec3(.7,.8,1.)*st*.7;
   float cl=smoothstep(.52,.72,fbm(vec2(a*3.4-uTime*.05,y*13.)))*smoothstep(.04,.14,y)*smoothstep(.55,.25,y); c=mix(c,vec3(.12,.14,.25),cl*.62);
