@@ -7,6 +7,7 @@ import { SCORE as GIONG } from './phim-giong.js';
 import { SCORE as HO } from './phim-ho.js';
 import { SCORE as HOA } from './phim-hoa.js';
 import { SCORE as LOI } from './phim-loi.js';
+import { SCORE as CAO } from './phim-cao.js';
 import { SCORE as SON } from './phim-son.js';
 import { SCORE as THUY } from './phim-thuy.js';
 import { SR } from './synth.js';
@@ -34,7 +35,7 @@ export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 export const still = () => { for (const s of live) s.stop(); live.clear(); if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
-const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$)/;
+const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|snare|burst|volley)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley)/;
 function start(name, t, vol, pan, rate, bus, back) {
   const list = bank[name], n = list.length, i = (last[name] = n > 1 ? ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0), s = new AudioBufferSourceNode(ctx, { buffer: list[i], playbackRate: rate * (n > 1 ? 0.95 + Math.random() * 0.1 : 1) }); // tiếng hay lặp thì mỗi lần khác đi một chút
   const g = new GainNode(ctx, { gain: vol }), p = new StereoPannerNode(ctx, { pan }), e = new GainNode(ctx, { gain: back }); s.connect(g).connect(p); p.connect(bus); p.connect(e).connect(room);
@@ -62,4 +63,4 @@ export const CUTS = {
   giong: score([[0, 'charge'], [SOAR.catch, 'stomp', 0.8], [SOAR.catch + 0.06, 'neigh'], [SOAR.climb, 'soar'], [SOAR.crest, 'moon'], [SOAR.dive, 'comet'], [SOAR.out, 'crash'], [SOAR.out + 0.3, 'neigh', 0.55]], null, SOAR.end),
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
-for (const reel of [HOA, HO, GIONG, SON, THUY, LOI]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
+for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim

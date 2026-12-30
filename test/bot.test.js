@@ -28,5 +28,5 @@ test('cùng hạt giống thì trận y hệt', () => {
 });
 
 test('mỗi nhân vật dùng đủ Z X C V F', () => {
-  for (const [a, b] of [['thuy', 'hoa'], ['ho', 'thuy'], ['giong', 'son'], ['loi', 'hoa']]) { const r = series(a, b, 20); for (const id of [a, b]) for (const k of 'zxcvf') assert.ok(r.casts[id][k] > 0, `${id} ${k}`); if (a === 'giong') assert.ok(r.casts.giong.f > r.ults.giong, 'lên ngựa rồi mà không lần nào phóng ngựa'); }
+  for (const [a, b] of [['thuy', 'hoa'], ['ho', 'thuy'], ['giong', 'son'], ['loi', 'hoa'], ['cao', 'son']]) { const r = series(a, b, 20); for (const id of [a, b]) for (const k of 'zxcvf') assert.ok(r.casts[id][k] > 0, `${id} ${k}`); if (a === 'giong') assert.ok(r.casts.giong.f > r.ults.giong, 'lên ngựa rồi mà không lần nào phóng ngựa'); }
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES } from '../src/sim/data.js';
-import { doll, hole, mountUp, prey, ringOf, risen } from '../src/sim/skills.js';
+import { doll, hole, mountUp, prey, ringOf, risen, traps } from '../src/sim/skills.js';
 import { LATE } from '../src/view/touchaim.js';
 import { at, fight, press, run, tap } from './helpers.js';
 
@@ -235,13 +235,33 @@ test('Trời Giáng: đang ở trên mây thì không ai đánh trúng', () => {
   const m = fight('loi', 'thuy', [0, 0, 9]); full(m, 0); run(m, RULES.ult.wind + 14, tap('f'), { side: 1, yaw: 0 }); assert.ok(m.f[0].y > 2, `${m.f[0].y}`); assert.equal(damage(m, 1, { dmg: 50, key: 'z' }), false);
 });
 test('hiệp đấu có đủ chiêu mới thì chép trạng thái ra chữ rồi đọc lại vẫn chạy y hệt, để chơi online tua lại được', () => {
-  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa'], ['loi', 'son'], ['hoa', 'loi']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
+  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa'], ['loi', 'son'], ['hoa', 'loi'], ['cao', 'giong'], ['thuy', 'cao']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
 });
+
+// ---------- Cao Lỗ ----------
+test('nỏ thần: đánh thường bắn tên, địch ở xa thì đủ lực, áp sát thì yếu', () => {
+  const k = KITS.cao, one = (d) => { const m = fight('cao', 'thuy', [0, 0, d]); return hitsOf(run(m, 45, { atk: true }))[0]; }; assert.equal(one(12), k.basic.dmg[0]); assert.ok(one(3) <= Math.round(k.basic.dmg[0] * 0.6), `${one(3)}`);
+});
+test('Tên Đồng: giữ càng lâu tên càng đau và càng xa, giương hết cỡ thì tới được 25 m', () => {
+  const k = KITS.cao.z, shoot = (hold, d) => { const m = fight('cao', 'thuy', [0, 0, d]); return hitsOf(run(m, 150, (t) => ({ z: t < hold })))[0] ?? 0; }; const a = shoot(1, 12), b = shoot(k.hold / 2, 12), c = shoot(k.hold + 2, 12); assert.ok(a < b && b < c, `${a} ${b} ${c}`); assert.equal(c, k.dmg[1]);
+  assert.equal(shoot(1, 25), 0); assert.equal(shoot(k.hold + 2, 25), k.dmg[1]);
+});
+test('Bẫy Chông: giẫm phải thì bị trói tại chỗ, tên trúng bẫy thì nổ; nhiều nhất ba cái', () => {
+  const k = KITS.cao.x, m = fight('cao', 'thuy', [0, 0, 10]), ev = run(m, 60, tap('x')); assert.ok(landed(ev, 'snare') === 1); assert.equal(lost(m, 1), k.dmg); const at = m.f[1].x; run(m, 20, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(m.f[1].x - at) < 0.3, 'bị trói mà vẫn đi được');
+  const more = run(m, 90, (t) => ({ z: t < 12 })); assert.ok(landed(more, 'burst') === 1); assert.ok(hitsOf(more).includes(k.boom), `${hitsOf(more)}`);
+  const n = fight('cao', 'thuy', [0, 0, 12], [9, 0, -9]); for (let i = 0; i < 4; i++) { n.f[0].cd.x = 0; run(n, 50, tap('x', { aim: { x: i * 3 - 6, y: 0, z: 2 } })); } assert.equal(traps(n, 0).length, k.max);
+});
+test('Đạp Nỏ: bắn một phát rồi bật lùi ra xa', () => { const k = KITS.cao.c, m = fight('cao', 'thuy', [0, 0, 3]); run(m, 60, tap('c')); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[0].z > 3 + k.dist * 0.8, `${m.f[0].z}`); });
+test('Mưa Tên: ở lại thì ăn đủ, chạy ngay ra ngoài thì không sao', () => {
+  const k = KITS.cao.v, m = fight('cao', 'thuy', [0, 0, 12]), hits = hitsOf(run(m, 220, tap('v'))); assert.deepEqual(hits, [...Array(k.n - 1).fill(k.dmg), k.end].slice(0, hits.length)); assert.equal(hits.at(-1), k.end);
+  const n = fight('cao', 'thuy', [0, 0, 12]); run(n, 220, tap('v'), { side: 1, yaw: 0 }); assert.equal(lost(n, 1), 0);
+});
+
 test('hai nhà ở gần nhau thì đứng sang hai phía đối diện, cặp nào cũng cách xa', () => {
   for (const a in KITS) for (const b in KITS) { const m = createMatch(a, b); assert.ok(Math.hypot(m.f[0].x - m.f[1].x, m.f[0].z - m.f[1].z) >= 9.9, `${a} ${b}`); }
 });
 
-for (const [id, dist] of [['thuy', 14], ['hoa', 20], ['ho', 14], ['son', 12], ['loi', 12]]) {
+for (const [id, dist] of [['thuy', 14], ['hoa', 20], ['ho', 14], ['son', 12], ['loi', 12], ['cao', 14]]) {
   test(`F của ${id}: trúng thì mất hết nộ, vào cutscene, xong mới trừ 300`, () => {
     const m = fight(id, id === 'ho' ? 'thuy' : 'ho', [0, 0, dist]); full(m, 0);
     let ev = []; for (let k = 0; k < 200 && m.phase === 'fight'; k++) ev = ev.concat(run(m, 1, k === 0 ? { f: true } : {}));

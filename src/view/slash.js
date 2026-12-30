@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 
-export const STYLE = { thuy: 0, hoa: 1, ho: 2, 'giong+': 3, son: 4, giong: 5, loi: 6 }; // giong+: Thánh Gióng lúc cưỡi ngựa cháy
+export const STYLE = { thuy: 0, hoa: 1, ho: 2, 'giong+': 3, son: 4, giong: 5, loi: 6, cao: 7 }; // giong+: Thánh Gióng lúc cưỡi ngựa cháy
 
 const VERT = /* glsl */`
 uniform float uA; uniform vec2 uS; uniform int uK; varying vec2 vT; varying float vF;
@@ -10,7 +10,7 @@ void main(){ vT=uv; vF=1.;
   vec4 w=modelMatrix*vec4(position,1.); vF=uK==2?smoothstep(3.,8.,distance(w.xyz,cameraPosition)):smoothstep(.5,2.6,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`; // sát ống kính thì mờ đi, khỏi che màn hình; vết rách luôn bắt đầu ngay trước máy quay nên mờ từ xa hơn
 const FRAG = NOISE + /* glsl */`
 uniform float uTime,uQ,uFade,uFoe,uSeed,uFly,uStyle; uniform int uK; varying vec2 vT; varying float vF;
-vec3 hot(){ return uFoe>.5?vec3(2.3,.34,1.0):uStyle<.5?vec3(.20,1.75,1.55):uStyle<1.5?vec3(2.7,.15,.06):uStyle<2.5?vec3(2.4,.78,.14):uStyle<3.5?vec3(2.6,.98,.12):uStyle<4.5?vec3(1.15,1.75,.38):uStyle<5.5?vec3(.62,1.20,2.1):vec3(.42,.92,2.9); }
+vec3 hot(){ return uFoe>.5?vec3(2.3,.34,1.0):uStyle<.5?vec3(.20,1.75,1.55):uStyle<1.5?vec3(2.7,.15,.06):uStyle<2.5?vec3(2.4,.78,.14):uStyle<3.5?vec3(2.6,.98,.12):uStyle<4.5?vec3(1.15,1.75,.38):uStyle<5.5?vec3(.62,1.20,2.1):uStyle<6.5?vec3(.42,.92,2.9):vec3(2.5,1.15,.24); }
 void main(){
   float u=vT.x,v=vT.y; vec3 c=vec3(0.); float a=0.;
   if(uK==0){ // lưỡi chém: u theo đường quét, v từ lưng ra mép

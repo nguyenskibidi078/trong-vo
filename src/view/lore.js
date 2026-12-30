@@ -5,5 +5,6 @@ export const LORE = {
   ho: ['Vua nhật thực', 'Người xưa kể nhật thực là lúc gấu ăn mặt trời. Kẻ ăn mặt trời ấy có thật: một ngôi sao đã chết, đội vành nhật thực làm vương miện, đi tới đâu ánh sáng cong về tới đó.'],
   giong: ['Phù Đổng Thiên Vương', 'Còn được tôn xưng là Sóc Thiên Vương, Xung Thiên Thần Vương. Một trong Tứ bất tử của tín ngưỡng dân gian Việt Nam, người anh hùng làng Phù Đổng đánh tan giặc Ân thời Hùng Vương thứ 6.'],
   son: ['Chúa vùng non cao', 'Còn được tôn xưng là Tản Viên Sơn Thánh, Đức Thánh Tản, đứng đầu Tứ bất tử. Mang voi chín ngà, gà chín cựa, ngựa chín hồng mao tới trước, rước được Mỵ Nương về núi Tản.'],
+  cao: ['Người làm nỏ thần', 'Tướng của An Dương Vương, người lấy móng Rùa Vàng làm lẫy nỏ, một phát bắn ra muôn mũi tên. Nhờ cây nỏ ấy mà thành Cổ Loa xoáy ốc giữ được trước quân giặc.'],
   loi: ['Ông Sấm giữ búa trời', 'Thần sấm sét trong truyện cổ, còn gọi là Ông Sấm, thiên tướng của Ngọc Hoàng. Người xưa đào được lưỡi rìu đá dưới ruộng thì gọi là lưỡi tầm sét, tin rằng búa của ông rơi xuống sau cơn giông.'],
 };

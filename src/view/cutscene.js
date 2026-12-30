@@ -14,6 +14,7 @@ import { buildVoid } from './phim-ho.js';
 import { buildKindle, buildSun } from './phim-giong.js';
 import { buildGiant } from './phim-son.js';
 import { buildSky9 } from './phim-loi.js';
+import { buildSpiral } from './phim-cao.js';
 import { buildTide } from './phim-thuy.js';
 
 // ---------- Bức tường nước ----------
@@ -292,9 +293,9 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 } }, NONE = [];
+const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral } }, NONE = [];
 export function buildCutscenes({ scene, snap }) {
-  const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene), loi: buildSky9({ scene, base, fx: { art: () => null } }) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
+  const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene), loi: buildSky9({ scene, base, fx: { art: () => null } }), cao: buildSpiral({ scene, base, fx: { art: () => null } }) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {
     dress(fx, id) { for (const k in REELS[id]) { fresh[k] ??= REELS[id][k]({ scene, base, fx, buildWave }); if (fresh[k].deep && !scenes.includes(fresh[k].deep)) scenes.push(fresh[k].deep); } },
     scenes, get lenses() { return now.lenses ?? NONE; }, has: (id) => !!fresh[id], setPx: (px) => { for (const q of [all, fresh]) for (const k in q) q[k].setPx(px); },

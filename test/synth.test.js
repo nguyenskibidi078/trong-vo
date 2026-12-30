@@ -17,9 +17,9 @@ test('tiếng gồng và tiếng vùng kéo dài khớp với chiêu', () => {
   near('hovCast', t(KITS.ho.v.wind), 0.08); near('dot', t(KITS.hoa.v.eye), 0.08); near('stoop', t(KITS.hoa.c.dive), 0.08); near('thuyv', t(KITS.thuy.v.delay), 0.08); near('thuyx', t(KITS.thuy.x.delay + KITS.thuy.x.life), 0.12); near('giongc', t(KITS.giong.c.time), 0.15); near('giong+x', t(KITS.giong.ride.x.life), 0.12); near('sonc', t(KITS.son.c.time), 0.2);
 });
 test('trận đấu gọi tiếng nào thì có tiếng đó', () => {
-  const want = ['whale', 'slam', 'blaze', 'stomp', 'bamboo', 'thresh', 'wheel', 'stake', 'trample', 'rout', 'cage', 'whirl', 'doll', 'crane', 'ink', 'gulp', 'eclipse', 'wall', 'crumble', 'ram', 'stomp3', 'rod', 'zap', 'cloud', 'heaven', 'slice_whirl', 'slice_maw', 'slice_eclipse', 'slice_void', 'slice_cage', 'jump', 'flip', 'dodge', 'fight', 'clash'];
+  const want = ['whale', 'slam', 'blaze', 'stomp', 'bamboo', 'thresh', 'wheel', 'stake', 'trample', 'rout', 'cage', 'whirl', 'doll', 'crane', 'ink', 'gulp', 'eclipse', 'wall', 'crumble', 'ram', 'stomp3', 'rod', 'zap', 'cloud', 'heaven', 'trap', 'snare', 'burst', 'rain', 'volley', 'slice_rain', 'slice_rain+', 'slice_whirl', 'slice_maw', 'slice_eclipse', 'slice_void', 'slice_cage', 'jump', 'flip', 'dodge', 'fight', 'clash'];
   for (const id of FORMS) want.push(...[...'zxcvf'].map((k) => id + k), ...[...(KITS[id] ? ['pick_'] : []), 'swing_', 'big_', 'nick_', 'hit_', 'heavy_', 'dash_', 'ready_', 'step_'].map((k) => k + id));
   for (const m of src('main.js').replaceAll("$('menu')", '').matchAll(/(?:sound\.play|sfx)\(([^;]*)/g)) for (const q of m[1].matchAll(/'([a-z]+)'/gi)) if (!['f', 'v', 'dash', 'land', 'jump', 'crush', 'stroke'].includes(q[1]) || q[1] === 'land') want.push(q[1]);
-  for (const f of ['sound', 'phim-hoa', 'phim-ho', 'phim-giong', 'phim-son', 'phim-thuy', 'phim-loi']) for (const m of src(`view/${f}.js`).matchAll(/\[[\w. +-]+, '([\w+]+)'/g)) want.push(m[1]);
+  for (const f of ['sound', 'phim-hoa', 'phim-ho', 'phim-giong', 'phim-son', 'phim-thuy', 'phim-loi', 'phim-cao']) for (const m of src(`view/${f}.js`).matchAll(/\[[\w. +-]+, '([\w+]+)'/g)) want.push(m[1]);
   assert.deepEqual([...new Set(want)].filter((k) => !RECIPES[k]), []); assert.deepEqual(Object.keys(RECIPES).filter((k) => !want.includes(k)), [], 'tiếng dựng ra mà không ai gọi');
 });

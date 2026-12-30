@@ -119,5 +119,7 @@ export function hoaSuMoi(body, map) {
 export function thienLoiMoi(body, map) {
   const F = figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map), cloakU = cape(F.torso, 0.6, 0.62, 1.30, 1.18, 3); F.torso.children.at(-1).userData.noShade = true; return Object.assign(F, { cloakU, grip: [-0.55, 0.5], name: 'loi' });
 }
-export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi };
+// Cao Lỗ: mai Kim Quy và ống tên đã nằm trong lưới nên không khoác áo choàng
+export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0.67, shoulder: 0.27, shoulderY: 0.53, upper: 0.305, fore: 0.275, thigh: 0.465, shin: 0.455 }, body, map), { grip: [-0.56, 0.18], name: 'cao' });
+export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94 }; // tướng nặng thì đà trễ hơn
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi };
