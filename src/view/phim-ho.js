@@ -29,7 +29,7 @@ const SILK_V = /* glsl */`uniform vec3 uFrom,uAt,uX,uY; uniform float uR,uSpin,u
 vec3 way(float h){ float ph=2.6+(aR.x-.5)*.5+h*7.4,rho=uR*(1.04+.05*(aR.y-.3)+2.2*pow(max(1.-h,0.),2.2)-.6*smoothstep(1.2,1.7,h)); return mix(uFrom+(aR.xyz-.5)*vec3(.05,.12,.05),uAt+(uX*cos(ph)+uY*sin(ph)*.82)*rho,smoothstep(0.,.45,h)); }
 void main(){ float h=clamp(uSpin*(1.7+.35*aR.z)-.06*aR.w-position.y*(.34+.30*aR.y),0.,2.); vU=position.y; vH=h; vK=aR.w; vec4 a=projectionMatrix*viewMatrix*vec4(way(h),1.),b=projectionMatrix*viewMatrix*vec4(way(h+.012),1.); vec2 d=(b.xy/b.w-a.xy/a.w)*vec2(uAsp,1.); d/=max(length(d),1e-5); gl_Position=a+vec4(vec2(-d.y/uAsp,d.x)*position.x*(.0022+.0075*aR.w*aR.w)*a.w,0.,0.); }`;
 const SILK_F = 'uniform vec3 uTint; uniform float uFade; varying float vU,vH,vK; void main(){ float a=sin(3.14159*min(vU*1.02,1.))*smoothstep(0.,.05,vH); vec3 c=mix(uTint,vec3(2.6,1.35,.55),smoothstep(.35,.9,vH)); gl_FragColor=vec4(c*a*(.14+.75*vK)*uFade,1.); }';
-const TINT = { thuy: [0.15, 1.5, 1.35], hoa: [1.05, 1.0, 0.92], ho: [1.9, 0.62, 0.16], giong: [2.0, 1.1, 0.2], son: [0.6, 1.3, 0.3] };
+const TINT = { thuy: [0.15, 1.5, 1.35], hoa: [1.05, 1.0, 0.92], ho: [1.9, 0.62, 0.16], giong: [2.0, 1.1, 0.2], son: [0.6, 1.3, 0.3], loi: [0.45, 0.75, 2.0], cao: [2.0, 0.55, 0.12], ly: [0.2, 1.5, 1.6] };
 
 export const buildVoid = (o) => reel({ ...o, len: LEN }, (C) => {
   const { art, fx } = C, k = fx.kit('ho'), M = k.models, bare = (g) => { close(g.children[0], ['float near=smoothstep(0.,1.6,vD)*mix(.30,1.,smoothstep(1.5,7.,vD));', 'float near=1.;']); return g; }, sky = backdrop(SKY_F, SKY), hand = bare(M.hole({ foe: false })), face = bare(M.hole({ foe: false }));

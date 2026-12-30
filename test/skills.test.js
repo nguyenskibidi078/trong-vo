@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES } from '../src/sim/data.js';
 import { doll, hole, mountUp, prey, ringOf, risen, soul, tower } from '../src/sim/skills.js';
@@ -423,3 +424,10 @@ test('Giật Hồn: chạy lại chạm vào hồn thì nhập lại, để lâu
   const w = pull('hoa'), s = soul(w, 0); Object.assign(w.f[1], { x: s.x + 1, z: s.z }); Object.assign(w.f[0], { x: s.x, z: s.z + 1, act: null, force: null }); w.f[1].combo.dmg = 0; const hp = w.f[1].hp; w.f[0].cd.v = 0; run(w, 90, tap('v')); assert.ok(hp - w.f[1].hp <= w.f[1].max * RULES.comboCap + 1, `${hp - w.f[1].hp}`); assert.ok(w.f[1].hp > 0);
 });
 test('Cửu Vĩ: tám đuôi quật rồi quăng địch ra sau lưng mình', () => { const m = fight('ly', 'thuy', [0, 0, 2]); run(m, 100, tap('v')); assert.ok(m.f[1].z > m.f[0].z + 1.5, `${m.f[1].z} ${m.f[0].z}`); });
+test('đạn và vùng nào cũng có hình bản nhẹ, để kho hình chưa về mà ra chiêu thì game không sập', () => {
+  const read = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), sim = read('sim/skills.js'), fx = read('view/effects.js'), [shots, zones] = fx.split('const makeZone = {');
+  for (const [, what, kind] of sim.matchAll(/(zone|shot)\(m, [\w.]+, \{ kind: '(\w+)'/g)) assert.match(what === 'zone' ? zones.split('install(id')[0] : shots.split('const makeShot = {')[1], new RegExp(`(^|[ {,])${kind}: \\(`, 'm'), `thiếu hình bản nhẹ cho ${what} ${kind}`);
+});
+test('phim của Hố Đen có màu cho mọi tướng bị hút, thiếu một tướng là phim sập', () => {
+  for (const f of ['phim-ho', 'cut-horizon']) { const t = readFileSync(new URL(`../src/view/${f}.js`, import.meta.url), 'utf8').match(/TINT = \{(.*?)\};/)[1]; for (const id of Object.keys(KITS)) assert.ok(t.includes(`${id}: [`), `${f} thiếu ${id}`); }
+});
