@@ -11,7 +11,7 @@ export const RULES = {
   dash: { dist: 6, time: s(0.2), charges: 2, regen: s(4) },
   rageDealt: 40 / 500, rageTaken: 60 / 500, rageMax: 100,
   ult: { wind: s(0.5), lock: s(0.2), dmg: 300, stun: s(0.9), guard: s(0.8) },
-  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
+  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(4.4), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
 };
@@ -84,6 +84,16 @@ export const KITS = {
     c: { name: 'Đạp Nỏ', cd: s(7), wind: s(0.08), dist: 9, time: s(0.36), high: 1.7, speed: 40, range: 20, r: 0.6, dmg: 44, stun: s(0.4), push: 7 },
     v: { name: 'Mưa Tên', cd: s(12), wind: s(0.26), range: 20, r: 4.3, delay: s(0.75), n: 9, every: s(0.2), dmg: 14, end: 34, stun: s(0.4), slow: 0.62 }, // chín lượt 14 làm chậm chân, lượt chót 34
     f: { name: 'Nỏ Thần Kim Quy', range: 26, cos: 0.9, delay: s(0.5), lock: s(0.2), turn: 5 }, // thành xoay theo địch, đứng lại lock nhịp cuối rồi mới bắn: chạy ngang không thoát, phải lướt
+  },
+  ly: { // đôi vuốt đồng: nhanh mà ít máu, đánh vào lưng địch thì đau hơn. Lướt xuyên qua người rồi cào từ phía sau, mê hoặc cho địch đứng yên mà vòng ra lưng
+    name: 'Hồ Ly Tinh', world: 1, home: [-0.866, -0.5], hp: 1020, speed: 1.12, atk: 3,
+    basic: { wind: s(0.06), gap: s(0.2), dmg: [21, 21, 25, 40], stun: s(0.36), lunge: [9, 9, 10, 13], push: 6 },
+    back: { more: 1.25, cos: -0.2 }, // cos: người đánh đứng lệch ra sau lưng địch quá mức này thì đòn được nhân more
+    z: { name: 'Vuốt Hồ', cd: s(6), wind: s(0.06), dist: 5.6, time: s(0.15), r: 1.3, dmg: [34, 38, 52], stun: s(0.38), up: 3, again: s(0.9), move: 0.6 }, // cào trúng thì trong again nhịp được lướt tiếp, tối đa ba lần
+    x: { name: 'Mê Hoặc', cd: s(9), wind: s(0.2), speed: 15, range: 17, r: 0.75, turn: 1.7, dmg: 34, charm: s(1.15), walk: 3.6 }, // trúng thì địch ngơ ngẩn bước lại gần, bị đánh thì tỉnh
+    c: { name: 'Hóa Cáo', cd: s(9), move: 1.75, life: s(2.6), hide: s(0.16), dist: 7.5, time: s(0.3), high: 1.5, r: 1.5, dmg: 62, stun: s(0.42), push: 5 }, // move: chạy nhanh gấp chừng này, bấm lần nữa thì vồ
+    v: { name: 'Cửu Vĩ', cd: s(12), wind: s(0.2), move: 0.6, armor: 1, r: 3.5, n: 8, every: s(0.1), dmg: 13, end: 56, stun: s(0.5), throw: 6.5 }, // tám đuôi quật 10, đuôi thứ chín quấn địch quăng ra sau lưng mình
+    f: { name: 'Đêm Hồ Tây', range: 15, r: 4.1, delay: s(0.95), lock: s(0.24), chase: 5.2, ring: 13 }, // chín bóng cáo từ vòng ring mét lao vào chỗ địch
   },
 };
 
