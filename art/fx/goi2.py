@@ -50,7 +50,7 @@ if 'dat' in WANT: b = Bin(); atlas(b, dict(steed=(0, 0, 448), tusker=(448, 0, 51
 if 'lua' in WANT: b = Bin(); atlas(b, dict(iron=(0, 0, 576), giao=(576, 0, 224)), 800, 576, 'lua'); b.save('lua')
 if 'muc' in WANT: b = Bin(); atlas(b, dict(tiger=(0, 0, 544), head=(544, 0, 512), crane=(0, 544, 400)), 1056, 944, 'muc', q=(52, 62)); b.save('muc'); webp(np.load(f'{SRC}/tam-vay.npy'), 'muc-vay', 60)
 if 'set' in WANT: b = Bin(); atlas(b, dict(riu=(0, 0, 352), cot=(352, 0, 288)), 640, 352, 'set'); da(b, 'may'); b.save('set')
-if 'no' in WANT: b = Bin(); atlas(b, dict(thanh=(0, 0, 416), bay=(416, 0, 224), chong=(416, 224, 192), ten=(640, 0, 160), quy=(800, 0, 384)), 1184, 416, 'no'); b.save('no')
+if 'no' in WANT: b = Bin(); atlas(b, dict(thanh=(0, 0, 416), gian=(416, 0, 256), ten=(416, 256, 160), thap=(672, 0, 288), quy=(960, 0, 384)), 1344, 416, 'no'); b.save('no')
 if 'suong' in WANT: b = Bin(); atlas(b, dict(bach=(0, 0, 640)), 640, 640, 'suong'); b.save('suong')
 if 'khong' in WANT:
     b = Bin(); nu, nv = 14, 48; v, u = np.meshgrid(np.linspace(0, 1, nv + 1), np.linspace(0, 1, nu + 1), indexing='ij')

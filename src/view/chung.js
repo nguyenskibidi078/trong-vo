@@ -157,7 +157,7 @@ void main(){ vec3 vQ=vP*uGrain; if(tan1(gl_FragCoord.xy)>smoothstep(uNear,uNear*
 
 // ---------- Bộ đồ nghề ----------
 const LEGS = { steed: [[1.36, 0.7, 0, 0.76], [1.4, -0.8, 2.7, 0.76], [1.36, 0.7, 0.55, 0.76], [1.4, -0.8, 3.25, 0.76]] }; LEGS.iron = LEGS.steed; LEGS.bach = [[0.48, 0.3, 0, 0.22], [0.48, 0.3, 0.6, 0.22], [0.5, -0.46, 2.7, 0.22], [0.5, -0.46, 3.3, 0.22]];
-const KIND = { steed: 0, iron: 0, tusker: 1, cock: 2, giao: 3, cot: 3, riu: 3, ten: 3, bay: 3, chong: 3, thanh: 3, quy: 3, bach: 7, tiger: 4, crane: 5, head: 6 };
+const KIND = { steed: 0, iron: 0, tusker: 1, cock: 2, giao: 3, cot: 3, riu: 3, ten: 3, thap: 3, gian: 3, thanh: 3, quy: 3, bach: 7, tiger: 4, crane: 5, head: 6 };
 export function createChung(A, T) {
   const { scene, temp, set, lay } = T, stone = [V(0.235, 0.135, 0.095), V(0.60, 0.555, 0.465), V(0.19, 0.165, 0.27)], tmp = V();
   // Màu đá bật lên theo miền sân đang đứng: sơn mài nâu đỏ, giấy xám ngà, đá đêm tím

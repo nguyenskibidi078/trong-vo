@@ -1,4 +1,4 @@
-"""Đồ trong chiêu của Cao Lỗ: mũi tên đồng ba cạnh, bẫy mai rùa và vòng chông, thành Cổ Loa xoáy ốc. python no.py <ten|bay|chong|thanh> <thư mục ra>. Dùng lò nướng của thu.py"""
+"""Đồ trong chiêu của Cao Lỗ: mũi tên đồng ba cạnh, tháp nỏ và giàn nỏ trên tháp, thành Cổ Loa xoáy ốc. python no.py <ten|thap|gian|thanh|quy> <thư mục ra>. Dùng lò nướng của thu.py"""
 from thu import *
 from set import turn, plate, dong, COP, VERD
 def hexa(q, T):  # ô lục giác: khoảng cách tới mép (0 giữa, .5 mép), số hiệu ô
@@ -15,20 +15,33 @@ def ten():  # mũi tên hướng +z, dài 1.6: mũi đồng ba cạnh có ngạn
         m = tag == 1; C[m] = mix(SON * .8, SON * 1.5, n[:, None])[m]; m = tag == 2; C[m] = (LEAFG * 1.15 * (.8 + .4 * fine[:, None]))[m]; g = np.where(m, .25, g)
         m = tag == 3; st = vn(np.c_[z * 90 + r * 120, 0 * z, 0 * z]); c = mix(A(.70, .60, .46), A(1.05, .98, .86), st[:, None]); c = mix(c, A(.72, .07, .02), (ss(-.52, -.56, z) * ss(-.66, -.62, z))[:, None]); C[m] = c[m]; h = np.where(m, .002 * st, h); return C, h, g
     return dict(hard=H, look=look, vox=.02, size=160, ao=.06)
-def bay():  # đế bẫy: mai rùa thấp, vành đồng răng cưa, giữa có lẫy hổ phách
-    H = [turn([[0, .20], [.20, .185], [.38, .13], [.50, .055], [.54, .0], [0, -.01]], 0, 24), turn([[.50, .0], [.60, .02], [.62, .055], [.54, .075], [.50, .05]], 1, 28), turn([[0, .27], [.05, .25], [.085, .21], [.06, .17], [0, .17]], 2, 8)]
-    for i in range(6): a = i * TAU / 6 + .26; c, s = np.cos(a), np.sin(a); H.append(sweep([[c * .50, .05, s * .50, .035], [c * .66, .09, s * .66, .032], [c * .78, .02, s * .78, .0]], 1, 6, 6))
+def thap():  # chòi canh Cổ Loa: bốn chân gỗ sơn son choãi ra, giằng chéo, sàn bát giác bịt đồng, lan can răng thành. Mặt sàn cao 1.12
+    H = []; cs = lambda a: (np.cos(a), np.sin(a))
+    for i in range(4):
+        c, s = cs(i * TAU / 4 + TAU / 8); H.append(sweep([[c * .74, .0, s * .74, .060], [c * .60, .50, s * .60, .054], [c * .44, 1.06, s * .44, .050]], 0, 8, 8)); H += [sweep([[c * .755, .0, s * .755, .095], [c * .735, .07, s * .735, .092], [c * .725, .11, s * .725, .070]], 1, 8, 4), sweep([[c * .615, .44, s * .615, .072], [c * .590, .53, s * .590, .072]], 1, 8, 3)]
+        c2, s2 = cs((i + 1) * TAU / 4 + TAU / 8); H += [sweep([[c * .70, .14, s * .70, .026], [c2 * .47, .94, s2 * .47, .024]], 0, 6, 4), sweep([[c2 * .70, .14, s2 * .70, .026], [c * .47, .94, s * .47, .024]], 0, 6, 4)]
+    H += [turn([[0, 1.02], [.62, 1.02], [.66, 1.06], [.66, 1.12], [.60, 1.14], [0, 1.14]], 2, 8), turn([[.655, 1.045], [.70, 1.06], [.70, 1.10], [.655, 1.125]], 1, 8), turn([[0, 1.14], [.20, 1.14], [.17, 1.26], [.13, 1.34], [0, 1.35]], 1, 14)]
+    for i in range(8):
+        a = (i + .5) * TAU / 8; c, s = cs(a); b = plate([(-.17, 0), (.17, 0), (.17, .17), (.06, .17), (.06, .25), (-.06, .25), (-.06, .17), (-.17, .17)], .035, 3, .9); b.V = b.V[:, [0, 1, 2]] @ np.array([[-s, 0, c], [0, 1, 0], [c, 0, s]]) + A(c * .585, 1.12, s * .585); H.append(b)
     def look(P, N, uv, tag, O):
-        x, y, z = P.T; n = fbm(P * 8.); fine = fbm(P * 44.); a = np.arctan2(x, z); C = np.zeros((len(P), 3)); h = 0 * x; g = 0 * x; d, iv = hexa(np.c_[x, z], .21)
-        m = tag == 0; am = ss(.55, .05, d + .3 * (n - .5)); c = mix(A(.085, .035, .014), A(.90, .42, .07), am[:, None]); jn = ss(.44, .49, d); c = mix(c, A(1.0, .68, .26), jn[:, None]); C[m] = c[m]; h = np.where(m, .030 * (1 - ss(.10, .47, d)) + .006 * ss(.3, .7, np.abs(np.mod(d * 12, 1) - .5) * 2), h); g = np.where(m, .55 * jn, g)
-        m = tag == 1; k = ring(np.mod(a * 28 / TAU, 1), .5, .30); C[m] = mix(dong(P, n, .6), A(1.05, .70, .28), (k * .7)[:, None])[m]; h = np.where(m, .006 * k, h); m = tag == 2; C[m] = A(1.3, .62, .12); g = np.where(m, 1., g); return C, h, g
-    return dict(hard=H, look=look, vox=.02, size=224, ao=.10)
-def chong():  # vòng chông: hai tầng răng đồng cong vào trong, cao 1. Bẹp xuống là bẫy đang chờ, dựng lên là đã sập
-    H = [turn([[.52, .0], [.60, .02], [.60, .07], [.52, .09]], 1, 24)]
-    for i in range(12): a = i * TAU / 12; c, s = np.cos(a), np.sin(a); k = 1. if i % 2 else .72; H.append(sweep([[c * .56, .03, s * .56, .050], [c * .70, .30 * k, s * .70, .046], [c * .60, .68 * k, s * .60, .032], [c * .34, 1.0 * k, s * .34, .0]], 0, 6, 12))
+        x, y, z = P.T; n = fbm(P * 8.); fine = fbm(P * 46.); a = np.arctan2(x, z); C = np.zeros((len(P), 3)); h = 0 * x; g = 0 * x
+        m = tag == 0; st = vn(np.c_[a * 30, y * 5, 0 * x]); C[m] = (mix(SON * .55, SON * 1.55, n[:, None]) * (.75 + .5 * st[:, None]))[m]; h = np.where(m, .004 * st, h); m = tag == 1; k = ring(np.mod(a * 22 / TAU, 1), .5, .32); C[m] = mix(dong(P, n, .5), A(1.10, .74, .30), (k * .6)[:, None])[m]; h = np.where(m, .004 * k + .002 * fine, h)
+        m = tag == 2; r = np.hypot(x, z); pl = ring(np.mod(x * 7, 1), .5, .46); c = mix(A(.10, .040, .016), A(.42, .20, .08), (.2 + .8 * n)[:, None]) * (.55 + .45 * pl[:, None]); C[m] = c[m]; m = tag == 3; d = np.maximum(np.abs(np.mod((x * .7 + z) * 9, 1) - .5), np.abs(np.mod(y * 11, 1) - .5)); C[m] = mix(SON * 1.5, A(1.2, .82, .36), ss(.36, .46, d)[:, None])[m]; g = np.where(m, .10 * ss(.40, .48, d), g)
+        return C, h, g
+    return dict(hard=H, look=look, vox=.02, size=288, ao=.16)
+def gian():  # giàn nỏ trên tháp, xoay được: thân nỏ sơn son hướng +z, hai cánh đồng uốn hình cánh chim Lạc, đầu chim ở mũi, mai rùa che lưng. Gốc xoay ở y 0
+    H = [sweep([[0, .10, -.52, .050], [0, .12, -.20, .085], [0, .12, .22, .070], [0, .11, .60, .050], [0, .11, .70, .030]], 0, 10, 16), turn([[0, -.05], [.12, -.05], [.10, .06], [0, .07]], 1, 12)]
+    for s in (1, -1):
+        H.append(sweep([[0, .13, .44, .050], [s * .28, .17, .52, .046], [s * .58, .20, .42, .036], [s * .82, .20, .16, .022], [s * .90, .24, .02, .008]], 1, 9, 26)); H.append(sweep([[s * .84, .21, .13, .007], [s * .42, .17, -.08, .007], [0, .16, -.26, .007]], 3, 5, 8))
+        for k in range(5): u = .25 + k * .15; x = s * (.14 + .72 * u); H.append(feather([x, .18, .50 - .42 * u ** 2], [s * .35, .62, -.70], [s * .3, .4, .8], .34 - .03 * k, .11, 2, .1, cls=RIGID))
+    H += [sweep([[0, .14, .62, .060], [0, .20, .74, .070], [0, .20, .84, .050], [0, .17, .96, .020], [0, .15, 1.06, .004]], 1, 9, 16), sweep([[0, .24, .74, .040], [0, .38, .62, .034], [0, .44, .46, .018], [0, .46, .36, .003]], 2, 7, 12)]
+    d = turn([[0, .36], [.16, .34], [.28, .25], [.34, .14], [.30, .12], [0, .14]], 4, 16); d.V = d.V * A(.78, .9, 1.) + A(0, .04, -.26); H.append(d)
     def look(P, N, uv, tag, O):
-        x, y, z = P.T; n = fbm(P * 9.); fine = fbm(P * 40.); C = mix(dong(P, n, .55), A(1.15, .80, .36), ss(.35, .95, y)[:, None]); k = ring(np.mod(y * 9, 1), .5, .22) * (tag == 0) * ss(.55, .30, y); C = mix(C, A(.10, .045, .020), (k * .7)[:, None]); return C, .004 * fine - .004 * k, .5 * ss(.62, 1., y) * (tag == 0)
-    return dict(hard=H, look=look, vox=.03, size=192, ao=.14)
+        x, y, z = P.T; n = fbm(P * 9.); fine = fbm(P * 50.); C = np.zeros((len(P), 3)); h = 0 * x; g = 0 * x
+        m = tag == 0; k = ring(np.mod(z * 7, 1), .5, .14); C[m] = mix(mix(SON * .7, SON * 1.6, n[:, None]), A(1.1, .74, .30), k[:, None])[m]; m = tag == 1; C[m] = mix(dong(P, n, .45), A(1.15, .80, .34), ss(.35, .8, fine)[:, None] * .6)[m]; h = np.where(m, .003 * fine, h); g = np.where(m, .06, g); ey = ss(.030, .020, np.hypot(np.abs(x) - .060, np.hypot(y - .225, z - .78))); C = mix(C, A(2.4, 1.3, .3), (ey * m)[:, None]); g = np.maximum(g, ey * m)
+        m = tag == 2; t = uv[:, 1]; C[m] = mix(A(.95, .62, .22), A(.60, .04, .015), ss(.25, .85, t)[:, None])[m]; m = tag == 3; C[m] = A(1.0, .92, .76); m = tag == 4; dd, iv = hexa(np.c_[x, z], .15); am = ss(.55, .05, dd + .3 * (n - .5)); C[m] = mix(mix(A(.085, .035, .014), A(.90, .42, .07), am[:, None]), A(1.0, .68, .26), ss(.42, .49, dd)[:, None])[m]; h = np.where(m, .02 * ss(.5, .3, dd), h)
+        return C, h, g
+    return dict(hard=H, look=look, vox=.02, size=256, ao=.12)
 def thanh():  # thành Cổ Loa: một dải tường xoáy ốc ba vòng, càng vào trong càng cao, có lỗ châu mai và vọng lâu mái cong
     n, T = 150, 2.75; k = np.linspace(0, 1, n); a = k * T * TAU; r = 1.0 - .74 * k; hh = .16 + .46 * k ** 1.2; th = .050 - .014 * k; c = np.stack([np.cos(a), np.sin(a)], 1); pr = lambda ro, y: np.stack([c[:, 0] * ro, y, c[:, 1] * ro], 1)
     tooth = np.where(np.floor(k * n / 2) % 2 == 0, .050, .0) * (.8 + .5 * k); top = hh + tooth; W = np.stack([pr(r + th * 1.7, 0 * k), pr(r + th * 1.15, hh * .55), pr(r + th, hh), pr(r + th, top), pr(r - th * .4, top), pr(r - th * .4, hh), pr(r - th, hh), pr(r - th * 1.3, 0 * k)], 1); H = [surf(W, 0, False)]
@@ -62,5 +75,5 @@ def quy():  # Thần Kim Quy cõng thành: đầu rùa có sừng mây như trê
         r = np.hypot(x / .94, z / 1.10); a = np.arctan2(x / .94, z / 1.10); d2, i2 = hexa(np.c_[x / .94, z / 1.10], .46); am = ss(.50, .06, d2 + .35 * (n - .5)); c = mix(A(.075, .028, .012), A(1.0, .46, .075), (am * (.5 + .6 * i2))[:, None]); j2 = ss(.43, .485, d2); c = mix(c, A(1.05, .72, .28), j2[:, None]); gr = ss(.3, .7, np.abs(np.mod(d2 * 13, 1) - .5) * 2); m = tag == 1; C[m] = c[m]; h = np.where(m, .050 * (1 - ss(.10, .47, d2)) + .008 * gr, h); g = np.where(m, .65 * j2 + .25 * am, g)
         m = tag == 2; C[m] = mix(dong(P, n, .35), A(1.15, .80, .34), ss(.35, .8, fine)[:, None])[m]; h = np.where(m, .004 * fine, h); g = np.where(m, .12, g); m = tag == 3; C[m] = A(2.2, 1.2, .25); g = np.where(m, 1.4, g); return C, h, g
     return dict(body=B, hard=H, form=form, look=look, joint=lambda V: np.zeros((len(V), 4)), vox=.032, tris=2200, size=384, ao=.35, smooth=5)
-MAKE2.update(ten=ten, bay=bay, chong=chong, thanh=thanh, quy=quy)
+MAKE2.update(ten=ten, thap=thap, gian=gian, thanh=thanh, quy=quy)
 if __name__ == '__main__': run2(*sys.argv[1:3])

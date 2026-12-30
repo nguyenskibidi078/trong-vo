@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES } from '../src/sim/data.js';
-import { doll, hole, mountUp, prey, ringOf, risen, soul, traps } from '../src/sim/skills.js';
+import { doll, hole, mountUp, prey, ringOf, risen, soul, tower } from '../src/sim/skills.js';
 import { LATE } from '../src/view/touchaim.js';
 import { at, fight, press, run, tap } from './helpers.js';
 
@@ -250,14 +250,18 @@ test('hiệp đấu có đủ chiêu mới thì chép trạng thái ra chữ r�
 test('nỏ thần: đánh thường bắn tên, địch ở xa thì đủ lực, áp sát thì yếu', () => {
   const k = KITS.cao, one = (d) => { const m = fight('cao', 'thuy', [0, 0, d]); return hitsOf(run(m, 45, { atk: true }))[0]; }; assert.equal(one(12), k.basic.dmg[0]); assert.ok(one(3) <= Math.round(k.basic.dmg[0] * 0.6), `${one(3)}`);
 });
-test('Tên Đồng: giữ càng lâu tên càng đau và càng xa, giương hết cỡ thì tới được 25 m', () => {
-  const k = KITS.cao.z, shoot = (hold, d) => { const m = fight('cao', 'thuy', [0, 0, d]); return hitsOf(run(m, 150, (t) => ({ z: t < hold })))[0] ?? 0; }; const a = shoot(1, 12), b = shoot(k.hold / 2, 12), c = shoot(k.hold + 2, 12); assert.ok(a < b && b < c, `${a} ${b} ${c}`); assert.equal(c, k.dmg[1]);
-  assert.equal(shoot(1, 25), 0); assert.equal(shoot(k.hold + 2, 25), k.dmg[1]);
+test('Liên Châu: giữ phím thì tên dồn dần, thả ra là phát chót, bắn đủ thì phát chót nặng nhất và đẩy địch ra', () => {
+  const k = KITS.cao.z, go = (hold) => { const m = fight('cao', 'thuy', [0, 0, 11]); m.f[1].hp = m.f[1].max = 5000; const at = [], ev = []; for (let t = 0; t < 190; t++) for (const e of run(m, 1, { z: t < hold })) { ev.push(e); if (e.t === 'bolt') at.push(t); } return { m, ev, at }; };
+  const a = go(190), gap = a.at.slice(1).map((t, i) => t - a.at[i]); assert.equal(a.at.length, k.n); assert.equal(gap[0], k.gap[0]); assert.equal(gap.at(-1), k.gap[1]); assert.ok(gap.every((g, i) => !i || g <= gap[i - 1]), `${gap}`); assert.equal(hitsOf(a.ev).at(-1), k.last[1]); assert.ok(a.m.f[1].z < -1 || Math.hypot(a.m.f[1].x - a.m.f[0].x, a.m.f[1].z - a.m.f[0].z) > 12.5);
+  const b = go(20); assert.ok(b.at.length >= 2 && b.at.length < 6, `${b.at.length}`); assert.ok(b.ev.filter((e) => e.t === 'fire').length === 1); assert.ok(lost(b.m, 1) < lost(a.m, 1) / 2);
+  const c = fight('cao', 'giong', [0, 0, 2.6]); run(c, 60, { z: true }, { atk: true }); assert.ok(lost(c, 0) > 0, 'đứng xả tên sát mặt địch mà không bị phạt'); // tên nhỏ không làm khựng
 });
-test('Bẫy Chông: giẫm phải thì bị trói tại chỗ, tên trúng bẫy thì nổ; nhiều nhất ba cái', () => {
-  const k = KITS.cao.x, m = fight('cao', 'thuy', [0, 0, 10]), ev = run(m, 46, tap('x')); assert.ok(landed(ev, 'snare') === 1); assert.equal(lost(m, 1), k.dmg); const at = m.f[1].x; run(m, 8, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(m.f[1].x - at) < 0.3, 'bị trói mà vẫn đi được');
-  const more = run(m, 90, (t) => ({ z: t < 12 })); assert.ok(landed(more, 'burst') === 1); assert.ok(hitsOf(more).includes(k.boom), `${hitsOf(more)}`);
-  const n = fight('cao', 'thuy', [0, 0, 12], [9, 0, -9]); for (let i = 0; i < 4; i++) { n.f[0].cd.x = 0; run(n, 50, tap('x', { aim: { x: i * 3 - 6, y: 0, z: 2 } })); } assert.equal(traps(n, 0).length, k.max);
+test('Tháp Nỏ: tự bắn địch, mỗi lúc một tháp, hết giờ thì tự xếp', () => {
+  const k = KITS.cao.x, m = fight('cao', 'thuy', [0, 0, 14]), ev = run(m, k.delay + k.life + 40, tap('x')); assert.equal(landed(ev, 'tower'), 1); assert.equal(hitsOf(ev).length, Math.round(k.life / k.every)); assert.ok(hitsOf(ev).every((d) => d === k.dmg)); assert.equal(landed(ev, 'fold'), 1); assert.equal(tower(m, 0), undefined);
+  const n = fight('cao', 'thuy', [0, 0, 14]); run(n, 60, tap('x')); const a = tower(n, 0); n.f[0].cd.x = 0; run(n, 60, tap('x', { aim: { x: 4, y: 0, z: 9 } })); assert.equal(n.zones.filter((q) => q.kind === 'tower').length, 1); assert.notEqual(tower(n, 0).id, a.id);
+});
+test('Tháp Nỏ: tướng nào cũng đập vỡ được bằng đánh thường, đạn của địch trúng tháp cũng làm tháp hỏng', () => {
+  for (const id of Object.keys(KITS)) { const m = fight('cao', id, [0, 0, 20]); run(m, 60, tap('x')); const q = tower(m, 0); Object.assign(m.f[1], { x: q.x, z: q.z - (id === 'cao' ? 6 : 1.6), yaw: Math.PI }); const ev = run(m, 260, {}, (t) => ({ atk: t % 3 === 0, yaw: Math.PI, aim: { x: q.x, y: 1, z: q.z } })); assert.equal(landed(ev, 'topple'), 1, `${id} đập không vỡ: ${JSON.stringify(ev.filter((e) => e.t === 'dent').map((e) => e.hp))}`); }
 });
 test('Đạp Nỏ: bắn một phát rồi bật lùi ra xa', () => { const k = KITS.cao.c, m = fight('cao', 'thuy', [0, 0, 3]); run(m, 60, tap('c')); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[0].z > 3 + k.dist * 0.8, `${m.f[0].z}`); });
 test('Mưa Tên: ở lại thì ăn đủ, chạy ngay ra ngoài thì không sao', () => {

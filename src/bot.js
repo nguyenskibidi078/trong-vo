@@ -1,14 +1,14 @@
 import { KITS, RULES, TICK, canUlt, kitOf } from './sim/data.js';
 import { idle } from './sim/match.js';
-import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, soul, traps, within } from './sim/skills.js';
+import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, soul, tower, within } from './sim/skills.js';
 
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu; near: mét đứng xa thêm (âm là gần lại) trước từng đối thủ.
 // Mốc đo bằng người giả lập trong test/level.test.js: người mới thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa; người quen tay thắng khoảng 40% ở Khó.
 // Mục theo nhân vật ghi đè số chung, để năm đối thủ khó ngang nhau ở mọi mức (Họa Sư hồi chiêu lâu nên cần né khá hơn).
 export const LEVELS = {
-  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66, near: { son: -2.7, loi: -4.5, cao: -1, ly: -3 } }, hoa: { dodge: 0.23, think: 92, near: { thuy: -4.2, ho: -0.5, son: -0.7, cao: -1, ly: -5 } }, ho: { dodge: 0.21, think: 88, near: { thuy: 1, hoa: 0.5, giong: 3.8, cao: -1, ly: -5 } }, giong: { dodge: 0.3, think: 44, near: { hoa: -1.4, ho: 1, son: 1.2, cao: 1, ly: 5 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3, ho: -1.5, cao: 5.5, ly: -2 } }, loi: { dodge: 0.33, think: 62, near: { thuy: -2.5, hoa: 2, ho: 0.8, giong: 2.7, son: 4.8, cao: 8, ly: 5 } }, cao: { miss: 0.9, think: 48, dodge: 0.35, near: { ho: -3, loi: -2, giong: 3, ly: -4 } }, ly: { think: 33, dodge: 0.4, miss: 1.3, near: { ho: 3, hoa: 5, thuy: 4, loi: 5, son: 4, cao: 5 } } },
-  vua: { delay: 30, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40, near: { giong: -1, son: -2.5, loi: -4, cao: -1, ly: -7 } }, hoa: { dodge: 0.25, think: 77, near: { thuy: -3.1, ho: 0.2, cao: 3, ly: 3 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 0.9, hoa: 1.7, giong: 1, cao: -0.4 } }, giong: { dodge: 0.3, think: 28, near: { son: 0.8, cao: 0.6, ly: -5 } }, son: { dodge: 0.18, think: 54, near: { giong: -0.9, hoa: -2.4, ho: -1.6, cao: 3, ly: -3 } }, loi: { dodge: 0.33, think: 40, near: { thuy: -4.5, hoa: -0.5, ho: -0.6, giong: 1.4, son: 1, cao: 8, ly: 1 } }, cao: { miss: 0.8, think: 36, dodge: 0.35, near: { hoa: -4, thuy: -4, son: -3, giong: 2, loi: -3, ho: -4, ly: -5 } }, ly: { think: 23, dodge: 0.42, miss: 1.1, near: { thuy: 5, ho: -4, hoa: 3, cao: 5, loi: 5, son: 5 } } },
+  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66, near: { son: -2.7, loi: -4.5, cao: -1, ly: -3 } }, hoa: { dodge: 0.23, think: 92, near: { thuy: -4.2, ho: -0.5, son: -0.7, cao: -1, ly: -5 } }, ho: { dodge: 0.21, think: 88, near: { thuy: 1, hoa: 0.5, giong: 3.8, cao: -1, ly: -5 } }, giong: { dodge: 0.3, think: 44, near: { hoa: -1.4, ho: 1, son: 1.2, cao: 1, ly: 5 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3, ho: -1.5, cao: 5.5, ly: -2 } }, loi: { dodge: 0.33, think: 62, near: { thuy: -2.5, hoa: 2, ho: 0.8, giong: 2.7, son: 4.8, cao: 8, ly: 5 } }, cao: { miss: 1.6, think: 130, dodge: 0.1, near: { ho: -3, loi: -2, giong: 3, ly: -4 } }, ly: { think: 33, dodge: 0.4, miss: 1.3, near: { ho: 3, hoa: 5, thuy: 4, loi: 5, son: 4, cao: 5 } } },
+  vua: { delay: 30, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40, near: { giong: -1, son: -2.5, loi: -4, cao: -1, ly: -7 } }, hoa: { dodge: 0.25, think: 77, near: { thuy: -3.1, ho: 0.2, cao: 3, ly: 3 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 0.9, hoa: 1.7, giong: 1, cao: -0.4 } }, giong: { dodge: 0.3, think: 28, near: { son: 0.8, cao: 0.6, ly: -5 } }, son: { dodge: 0.18, think: 54, near: { giong: -0.9, hoa: -2.4, ho: -1.6, cao: 3, ly: -3 } }, loi: { dodge: 0.33, think: 40, near: { thuy: -4.5, hoa: -0.5, ho: -0.6, giong: 1.4, son: 1, cao: 8, ly: 1 } }, cao: { miss: 1.3, think: 80, dodge: 0.2, near: { hoa: -4, thuy: -4, son: -3, giong: 2, loi: -3, ho: -4, ly: -5 } }, ly: { think: 23, dodge: 0.42, miss: 1.1, near: { thuy: 5, ho: -4, hoa: 3, cao: 5, loi: 5, son: 5 } } },
   kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, thuy: { near: { giong: -1.2 } }, hoa: { dodge: 0.34, think: 22, near: { giong: -2.5, thuy: -4, ho: -1.4, son: 1.4, cao: -5 } }, ho: { dodge: 0.4, think: 18, near: { giong: 1.8, thuy: -2, cao: -7, ly: 7 } }, giong: { dodge: 0.45, think: 20, near: { hoa: 0.6, ho: 1, son: 0.5, ly: 3 } }, son: { dodge: 0.37, think: 21, near: { thuy: 0.5, loi: -3, cao: 5 } }, loi: { dodge: 0.42, think: 16, near: { hoa: 0.6, ho: -1, giong: 3.6, son: -4.5, cao: 7, ly: 5 } }, cao: { think: 18, dodge: 0.42, near: { thuy: -4, hoa: -2, ho: 5, loi: -2, giong: 1, ly: 3 } }, ly: { think: 14, dodge: 0.5, near: { thuy: -4, giong: 3, ho: -6, son: 7, cao: 3, loi: 7 } } },
   cuc: { delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12, thuy: { near: { hoa: -1.8, ho: 1, giong: -1.1, cao: -5 } }, hoa: { dodge: 0.5, near: { thuy: -2.4, ho: -0.3, son: 0.1, cao: 5, ly: 3 } }, ho: { dodge: 0.43, think: 13, near: { giong: 0.6, hoa: 1.3, thuy: -0.6, cao: -6.2, ly: 5 } }, giong: { think: 18, near: { hoa: -0.1, son: 0.35 } }, son: { dodge: 0.37, think: 13, near: { thuy: -2.3, loi: -3, ly: -5 } }, loi: { think: 15, near: { thuy: -2.2, ho: 0.8, giong: 2.6, son: -3.4, cao: -1, ly: 5 } }, cao: { think: 13, near: { giong: -4, loi: -4, ho: -2, hoa: 2, thuy: 4, ly: 7 } }, ly: { think: 8, dodge: 0.6, near: { giong: -4, hoa: 3, son: -5, ho: -2, loi: 5, cao: -2 } } },
 };
@@ -58,7 +58,6 @@ export function createBot(level, seed) {
       if (q.kind === 'blaze') { if ((dx * q.sx + dz * q.sz) / l > 0.8) { const k = dx * -q.sz + dz * q.sx >= 0 ? 1 : -1; add(q.id, { t: 0.15, dx: -q.sz * k, dz: q.sx * k, walk: l > q.r - 2 }); } }
       else if (q.kind === 'whale' || q.kind === 'bamboo') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); }
       else if (q.kind === 'cloud' || q.kind === 'heaven') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t: t < 0.32 ? Math.min(t, 0.15) : t, dx: dx / l, dz: dz / l, walk: t >= 0.32 }); } // còn đang bám theo thì chạy, tới lúc nó đứng lại mới lướt né
-      else if (q.kind === 'trap') { if (!q.held && l < q.r + 0.9) add(`${q.id}:${Math.floor(q.t / 60)}`, { t: 0.5, dx: dx / l, dz: dz / l, walk: true }); } // bẫy nằm sẵn đó thì đi vòng qua
       else if (q.kind === 'rain') { if (q.t < q.life - 40) add(`${q.id}:${Math.floor(q.t / 50)}`, { t: q.t < q.delay ? 0.4 : 0.15, dx: dx / l, dz: dz / l, walk: q.t < q.delay - 20 }); }
       else if (q.kind === 'rod') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: false }); }
       else if (q.kind === 'whirl') add(q.id, { t: 0.15, dx: dx / l, dz: dz / l, walk: false });
@@ -143,12 +142,12 @@ export function createBot(level, seed) {
       if (up('c') && !foe.lone && d < 6.4) S.c = st > 0.1 ? 2.3 : d < 5.2 ? 1.75 : 1;
       if (up('v') && d < 3.3) S.v = st > 0.2 ? 2.7 : 1.3;
       if (up('f') && !foe.lone && d < 14) S.f = rash ? (st > 0.3 ? 5 : d < 9 ? 1 : 0) : st > 0.45 ? 5 : d > 9 ? 0.7 : 0;
-    } else if (me.id === 'cao') { // giữ xa mà bắn; địch áp sát thì đạp nỏ lùi ra, bẫy đặt chặn đường, địch dính bẫy thì bắn cho nổ
-      const T = traps(m, i), held = T.some((q) => q.held);
-      if (up('z') && d < 28) S.z = held ? 4.2 : st > 0.1 ? 2.2 : d > 7 ? 1.5 : 0.95;
-      if (up('x') && d < 16 && !held) S.x = T.length < 2 ? (d < 10 ? 1.6 : 1.25) : 0.85;
+    } else if (me.id === 'cao') { // giữ xa mà bắn; dựng tháp rồi đứng xả tên, địch áp sát thì đạp nỏ lùi ra
+      const T = tower(m, i);
+      if (up('z') && d < 27) S.z = st > 0.1 ? 2.2 : d > 8 ? 1.9 : d > 5 ? 1.1 : 0.3;
+      if (up('x') && !T && d < 20) S.x = d > 4 ? 2.1 : 1;
       if (up('c') && d < 13) S.c = d < 6 ? 2.3 : st > 0.15 ? 1.7 : 0.8;
-      if (up('v') && d < 21) S.v = held || st > 0.35 ? 3.2 : 1.15;
+      if (up('v') && d < 21) S.v = st > 0.35 ? 3.2 : 1.15;
       if (up('f') && d < 22) S.f = rash ? (st > 0.3 ? 5 : d < 12 ? 0.9 : 0) : st > 0.25 ? 5 : 0;
     } else {
       const slow = m.zones.some((q) => q.by === i && q.kind === 'eclipse' && Math.hypot(q.x - foe.x, q.z - foe.z) < q.r), g = hole(m, i);
@@ -164,7 +163,7 @@ export function createBot(level, seed) {
   // Thời gian từ lúc bấm tới lúc đòn chạm, để ngắm đón đầu
   function lead(me, key, d) {
     const k = kitOf(me)[key], id = me.id; if (key === 'atk') return id === 'cao' ? 0.14 + d / KITS.cao.basic.speed : 0.08;
-    if (id === 'cao') return { z: 0.35 + d / 46, x: 0.6, c: 0.08 + d / k.speed, v: 0.9, f: 0.82 }[key];
+    if (id === 'cao') return { z: d / 54, x: 0, c: 0.08 + d / k.speed, v: 0.9, f: 0.82 }[key];
     if (id === 'ly') return { z: 0.1, x: 0.2 + d / k.speed, c: 0.15, v: 0.2, f: 0.7 }[key];
     if (id === 'hoa') return { z: 0.2, x: 0, c: k.dive * DT, v: 0.12, f: 0.62 }[key];
     if (id === 'ho') return { z: 0.14 + (Math.asin(Math.min(1, Math.max(0, (d - k.near) / (k.far - k.near)))) / Math.PI) * k.life * DT, x: 0.1, c: 0.1, v: 0.3, f: 0.5 }[key];
@@ -186,6 +185,7 @@ export function createBot(level, seed) {
     const o = seen[0], late = L.delay * DT, st = (seen[seen.length - 1 - L.read].stun - L.read) * DT, d0 = st > 0 ? 0.3 : 0.85;
     const foe = { x: o.x + o.vx * late * d0, y: o.y, z: o.z + o.vz * late * d0, ground: o.ground };
     const ghost = me.id === 'ly' && soul(m, i); if (ghost && st <= 0 && Math.hypot(ghost.x - me.x, ghost.z - me.z) < Math.hypot(foe.x - me.x, foe.z - me.z) - 0.8) Object.assign(foe, { x: ghost.x, y: 0, z: ghost.z, lone: true }); // hồn ở gần hơn người thì cào hồn
+    const post = foeId === 'cao' && tower(m, 1 - i); if (post && st <= 0) { const a = Math.hypot(post.x - me.x, post.z - me.z), b = Math.hypot(foe.x - me.x, foe.z - me.z); if (a < b - 1 && a < 7 && Math.sin(post.id * 91.7) * 0.5 + 0.5 < 0.35 + L.dodge) Object.assign(foe, { x: post.x, y: 0, z: post.z, lone: true }); } // tháp nỏ chắn đường thì đập tháp trước
     let dx = foe.x - me.x, dz = foe.z - me.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     if (roll.size > 60) roll.clear();
     if (wait > 0) wait--;
@@ -221,7 +221,7 @@ export function createBot(level, seed) {
     if (!key && me.stun <= 0 && !me.force && o.invuln * DT - late <= 0 && !(w && !w.walk && w.t < 0.25)) {
       const combo = st > 0 && chain < L.combo;
       if (wait <= 0 || combo) {
-        const S = options(me, d, st, foe, m, i); let best = 0.8;
+        const S = options(me, d, st, foe, m, i); let best = 0.8; if (foe.lone) delete S.f;
         for (const k in S) if (o.up * DT - late <= lead(me, k, d)) { const v = S[k] * (0.8 + rnd() * 0.4); if (v > best) { best = v; key = k; } }
         if (key) {
           chain = st > 0 ? chain + 1 : 1; const e = (L.miss + (me.blind > 0 ? 3 : 0)) * (0.35 + d / 14), a = rnd() * 6.283, q = Math.sqrt(rnd()) * e; err = [Math.cos(a) * q, Math.sin(a) * q]; guess = 0.7 + rnd() * 0.4;
@@ -232,7 +232,7 @@ export function createBot(level, seed) {
     }
     if (!me.act && w?.parry && w.t < 0.3 && me.id === 'giong' && !me.ride && me.stun <= 0 && ready('c')) { input.dash = me.prev.dash; input.c = !me.prev.c; lastKey = 'c'; err = [0, 0]; } // múa giáo gạt đạn thay vì né
     if (me.act?.key === 'x' && me.id === 'thuy') input.x = me.act.t < holdX;
-    if (me.act?.key === 'z' && me.id === 'cao') input.z = me.act.t < (st > 0 ? Math.min(KITS.cao.z.hold, (st - 0.15 - d / 50) * TICK) : d < 6 ? 14 : KITS.cao.z.hold); // địch đang khựng thì canh nhả kịp, bị áp sát thì nhả sớm
+    if (me.act?.key === 'z' && me.id === 'cao') input.z = d > 4.2; // địch tới sát thì thôi, bắn phát chót đẩy ra
     if (me.act?.key === 'x' && me.id === 'ho') input.x = d < KITS.ho.x.range; // còn hút được thì còn giữ
     if (me.act?.key === 'v' && me.id === 'hoa') { const s = m.shots.find((q) => q.id === me.act.ride); if (s && s.t > 24) { let near = 9; for (let j = 0; j < s.p.length; j += 3) near = Math.min(near, Math.hypot(s.p[j] - foe.x, s.p[j + 2] - foe.z)); if (near < (s.bit ? 1.7 : 1.1)) input.v = !me.prev.v; } } // địch đang đứng sát thân rồng thì điểm mắt
     if (foeId === 'son' && me.ground && m.zones.some((q) => q.by !== i && risen(q) && within(q, me.x + (wx / l) * 1.1, me.z + (wz / l) * 1.1, 0.6))) input.jump = !me.prev.jump; // vướng vách núi thì nhảy qua

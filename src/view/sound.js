@@ -37,7 +37,7 @@ export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 export const still = () => { for (const s of live) s.stop(); live.clear(); for (const k in late) delete late[k]; if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
-const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|snare|burst|volley|fling|bite|beam)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley|fling|bite|beam)/;
+const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|topple|dent|burst|volley|fling|bite|chomp|beam)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley|fling|bite|beam)/;
 const held = {}; // mẫu đang kêu gần nhất của từng tiếng, để cắt được giữa chừng
 // Tắt nhanh một tiếng còn đang kêu: thả nỏ sớm thì tiếng kéo dây phải dừng ngay
 export function drop(name) { const [s, g] = held[name] ?? []; if (s && live.has(s)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); s.stop(ctx.currentTime + 0.06); } }

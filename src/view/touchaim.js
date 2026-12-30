@@ -26,7 +26,7 @@ export const SHAPES = {
   'giong+': { z: { kind: 'cone', len: B.z.range, cos: B.z.cos }, x: { kind: 'cone', len: B.x.range, cos: B.x.cos }, c: { kind: 'spot', len: B.c.dist, r: B.c.r }, v: spot(B.v), f: line(B.f, B.f.r) },
   loi: { z: line(Y.z, Y.z.r), x: spot(Y.x), c: { kind: 'line', len: Y.c.dist, half: 1.7 }, v: spot(Y.v), f: spot(Y.f) },
   ly: { z: line(L.z, L.z.r), x: { kind: 'line', len: L.x.range, half: 0.6 }, c: { kind: 'hop', len: L.c.dist, half: L.c.r }, v: { kind: 'self', r: L.v.r }, f: { kind: 'line', len: L.f.range, half: L.f.r } },
-  cao: { z: { kind: 'line', len: 24, half: 0.5, hold: true }, x: spot(A.x), c: { kind: 'line', len: 14, half: 0.5 }, v: spot(A.v), f: { kind: 'cone', len: A.f.range, cos: A.f.cos } },
+  cao: { z: { kind: 'line', len: 22, half: 0.6, hold: true }, x: spot(A.x), c: { kind: 'line', len: 14, half: 0.5 }, v: spot(A.v), f: { kind: 'cone', len: A.f.range, cos: A.f.cos } },
   son: { z: { kind: 'line', len: 20, half: N.z.r }, x: { kind: 'bar', len: N.x.range, half: N.x.half, wide: N.x.thick / 2 }, c: { kind: 'line', len: (N.c.speed * N.c.time) / TICK, half: 1.7 }, v: { kind: 'spot', len: N.v.range, r: 3 }, f: spot(N.f) },
 };
 export const PLACED = { spot: true, bar: true }; // hai kiểu này chọn một chỗ dưới đất, còn lại là chọn hướng

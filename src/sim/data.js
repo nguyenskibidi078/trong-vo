@@ -75,12 +75,12 @@ export const KITS = {
     v: { name: 'Thiên Phạt', cd: s(14), wind: s(0.3), range: 18, r: 2.5, delay: s(1.35), lock: s(0.24), chase: 14, dmg: 55, more: 15, stun: s(0.6) }, // mây bám theo địch, đứng lại lock nhịp cuối rồi giáng: 55, mỗi ấn thêm 15
     f: { name: 'Trời Giáng', range: 17, r: 3.6, delay: s(0.85), lock: s(0.24), chase: 20, high: 5 }, // chase phải nhanh hơn hẳn người chạy và đuổi kịp một cú lướt sớm, nên chỉ lướt đúng nửa giây cuối mới thoát
   },
-  cao: { // nỏ thần: đánh thường cũng là bắn tên. Tên bay đủ xa mới đủ lực, bị áp sát thì yếu hẳn; bắn trúng bẫy của mình thì bẫy nổ
+  cao: { // nỏ thần: đánh thường cũng là bắn tên. Tên bay đủ xa mới đủ lực, bị áp sát thì yếu hẳn; tháp nỏ đứng bắn hộ
     name: 'Cao Lỗ', world: 0, home: [0, 1], hp: 1080, speed: 1, atk: 20,
     basic: { bow: true, wind: s(0.14), gap: s(0.34), dmg: [21, 21, 21, 36], stun: s(0.3), lunge: [0, 0, 0, -5], speed: 46, r: 0.55 }, // bow: nhả tên thay vì chém, phát thứ tư giật lùi người
     far: { from: 3.5, to: 9, low: 0.55 }, // tên bay chưa tới from mét chỉ còn low lực, quá to mét thì đủ lực
-    z: { name: 'Tên Đồng', cd: s(4), hold: s(0.75), move: 0.55, speed: [30, 58], range: [15, 32], r: 0.6, dmg: [36, 84], stun: [s(0.26), s(0.55)], push: [3, 11] }, // số đầu là vừa kéo dây đã nhả, số sau là giương hết cỡ
-    x: { name: 'Bẫy Chông', cd: s(7), wind: s(0.14), range: 13, arm: s(0.55), life: s(12), max: 3, r: 1.5, dmg: 28, hold: s(1.05), burst: 3.3, boom: 52, stun: s(0.45) }, // giẫm phải thì 28 và bị trói, tên trúng bẫy thì nổ 52 quanh burst mét
+    z: { name: 'Liên Châu', cd: s(6), wind: s(0.12), n: 14, gap: [10, 3], quick: 9, move: 0.5, sway: 0.035, speed: 54, range: 30, r: 0.5, dmg: 12, rest: s(0.24), last: [14, 44], stun: s(0.42), push: 10 }, // giữ phím là nhả tên liên tiếp, hai phát cách nhau gap[0] nhịp rồi dồn dần còn gap[1]. Thả phím hoặc hết n phát thì khựng rest nhịp rồi bắn phát chót, bắn càng nhiều phát chót càng nặng. Tên nhỏ không làm khựng địch, nên bị áp sát là hở
+    x: { name: 'Tháp Nỏ', cd: s(14), wind: s(0.16), range: 6.5, delay: s(0.5), life: s(9), hp: 90, body: 0.75, high: 1.9, every: s(1), lock: s(0.2), turn: 5, speed: 46, reach: 22, r: 0.5, dmg: 16, stun: s(0.18) }, // tháp tự bắn địch mỗi every nhịp, đứng yên lock nhịp trước khi bắn. Mỗi lúc một tháp; địch đánh trúng tháp thì tháp mất máu, hết hp thì sập
     c: { name: 'Đạp Nỏ', cd: s(7), wind: s(0.08), dist: 9, time: s(0.36), high: 1.7, speed: 40, range: 20, r: 0.6, dmg: 44, stun: s(0.4), push: 7 },
     v: { name: 'Mưa Tên', cd: s(12), wind: s(0.26), range: 20, r: 4.3, delay: s(0.75), n: 9, every: s(0.2), dmg: 14, end: 34, stun: s(0.4), slow: 0.62 }, // chín lượt 14 làm chậm chân, lượt chót 34
     f: { name: 'Nỏ Thần Kim Quy', range: 26, cos: 0.9, delay: s(0.5), lock: s(0.2), turn: 5 }, // thành xoay theo địch, đứng lại lock nhịp cuối rồi mới bắn: chạy ngang không thoát, phải lướt
