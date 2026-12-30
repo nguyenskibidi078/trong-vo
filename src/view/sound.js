@@ -69,7 +69,6 @@ export const CUTS = {
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
 for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
-for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
 // Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
 export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
 // Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối
