@@ -36,10 +36,13 @@ export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 export const still = () => { for (const s of live) s.stop(); live.clear(); if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
 const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|snare|burst|volley)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley)/;
+const held = {}; // mẫu đang kêu gần nhất của từng tiếng, để cắt được giữa chừng
+// Tắt nhanh một tiếng còn đang kêu: thả nỏ sớm thì tiếng kéo dây phải dừng ngay
+export function drop(name) { const [s, g] = held[name] ?? []; if (s && live.has(s)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); s.stop(ctx.currentTime + 0.06); } }
 function start(name, t, vol, pan, rate, bus, back) {
   const list = bank[name], n = list.length, i = (last[name] = n > 1 ? ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0), s = new AudioBufferSourceNode(ctx, { buffer: list[i], playbackRate: rate * (n > 1 ? 0.95 + Math.random() * 0.1 : 1) }); // tiếng hay lặp thì mỗi lần khác đi một chút
   const g = new GainNode(ctx, { gain: vol }), p = new StereoPannerNode(ctx, { pan }), e = new GainNode(ctx, { gain: back }); s.connect(g).connect(p); p.connect(bus); p.connect(e).connect(room);
-  s.start(t); live.add(s); s.onended = () => { live.delete(s); p.disconnect(); e.disconnect(); };
+  s.start(t); live.add(s); held[name] = [s, g]; s.onended = () => { live.delete(s); p.disconnect(); e.disconnect(); };
 }
 const DRY = /hoa|^(doll|pounce|stoop|crane|dot|ink|slit|seal)$/, VAST = /_ho$|^ho[zxcvf]|^(suck|turn|catch|gulp|implode|eclipse)$|^slice_(maw|eclipse|void)/, heard = {}; // Họa Sư đánh ngay trước mặt, Hố Đen vọng về từ rất xa
 // vol 0..1 theo khoảng cách: càng xa càng nhỏ và càng nhiều vang. wait: giây chờ trước khi kêu

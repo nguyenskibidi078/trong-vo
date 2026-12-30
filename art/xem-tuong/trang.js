@@ -48,7 +48,7 @@ function group(id, list, pick, first) { const box = $(id); box.replaceChildren()
 const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92] };
 function hear(m, e) {
   const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r);
-  if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'cast' && e.key === 'z' && id === 'cao') sfx('cock'); else if (e.t === 'fire') sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]);
+  if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'cast' && e.key === 'z' && id === 'cao') sfx('cock'); else if (e.t === 'fire') { if (id + e.key === 'caoz') sound.drop('cock'); sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); }
   else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') (sound.CUTS[e.id] ?? (() => {}))();
 }
 

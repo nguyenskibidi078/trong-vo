@@ -8,7 +8,7 @@ import { ARROW, DAN_F, dan, make, oc } from './ten.js';
 
 const STAND = 1.02, AIMED = 1.44, SHOT = 1.82, SPLIT = 2.08, LOOK = 2.52, RAIN = 2.90, HIT = 3.26, LAST = 3.62, LEN = 4.4, BIG = 14, TOWN = 16, CREST = 1.27 * BIG;
 // Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
-export const SCORE = { 'cao+': [[[0, 'caof', 1, 0, 0.9], [0.12, 'slice_whirl', 0.9, 0, 0.7], [0.3, 'trong', 0.7, 0, 0.7], [STAND, 'cock', 1], [STAND + 0.1, 'ready_cao', 0.7, 0, 1.3], [SHOT, 'volley', 0.8, 0, 1.1], [SHOT + 0.05, 'swing_cao', 1, 0, 0.6], [SPLIT, 'caov', 0.9, 0, 1.2], [SPLIT + 0.2, 'rain', 0.8, -0.3, 0.9], [LOOK, 'rain', 1, 0, 0.7], [RAIN, 'slice_rain+', 0.8, -0.4], [RAIN + 0.12, 'slice_rain+', 0.8, 0.4, 1.1], [RAIN + 0.22, 'slice_rain+', 0.8, 0, 0.9], [HIT, 'burst', 1], [HIT, 'heavy_cao', 0.9], [HIT + 0.02, 'trong', 0.9, 0, 0.7]], [SHOT - 0.10, SHOT], LEN] };
+export const SCORE = { 'cao+': [[[0, 'caof', 1, 0, 0.9], [0.12, 'slice_whirl', 0.9, 0, 0.7], [0.3, 'trong', 0.7, 0, 0.7], [STAND - 0.1, 'cock', 1], [STAND + 0.1, 'ready_cao', 0.7, 0, 1.3], [SHOT, 'volley', 0.8, 0, 1.1], [SHOT + 0.05, 'swing_cao', 1, 0, 0.6], [SPLIT, 'caov', 0.9, 0, 1.2], [SPLIT + 0.2, 'rain', 0.8, -0.3, 0.9], [LOOK, 'rain', 1, 0, 0.7], [RAIN, 'slice_rain+', 0.8, -0.4], [RAIN + 0.12, 'slice_rain+', 0.8, 0.4, 1.1], [RAIN + 0.22, 'slice_rain+', 0.8, 0, 0.9], [HIT, 'burst', 1], [HIT, 'heavy_cao', 0.9], [HIT + 0.02, 'trong', 0.9, 0, 0.7]], [SHOT - 0.10, SHOT], LEN] };
 
 const W = { uGlow: { value: 0 }, uUp: { value: 0 }, uRush: { value: 0 }, uDir: { value: V(0, 0, 1) }, uMid: { value: V() } };
 // Trời sơn mài: nền then son, mây khảm vàng, trăng trống đồng sau lưng thành. uRush: mọi thứ kéo thành vệt theo hướng tên bay
