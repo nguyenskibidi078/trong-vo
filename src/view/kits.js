@@ -7,6 +7,7 @@ import { createMuc } from './muc.js';
 import { createKhong } from './khong.js';
 import { createSet } from './set.js';
 import { createNo } from './no.js';
+import { createSuong } from './suong.js';
 
 // tex: [tên tệp, có phải màu không, có lặp không]
 const two = (k) => [[k, true], [k + '-huong', false]], pack = (k) => ({ bin, tex }) => ({ ...unpackKit(bin(k)), mau: tex(k), huong: tex(k + '-huong') });
@@ -18,5 +19,6 @@ export const KITS = {
   hoa: { bin: ['muc'], tex: [...two('muc'), ['muc-vay', false, true]], make: (G) => { const P = { ...pack('muc')(G), vay: G.tex('muc-vay') }; return { hoa: (T) => createMuc(P, T) }; } },
   loi: { bin: ['set'], tex: two('set'), make: (G) => { const P = pack('set')(G); return { loi: (T) => createSet(P, T) }; } },
   cao: { bin: ['no'], tex: two('no'), make: (G) => { const P = pack('no')(G); return { cao: (T) => createNo(P, T) }; } },
+  ly: { bin: ['suong'], tex: two('suong'), make: (G) => { const P = pack('suong')(G); return { ly: (T) => createSuong(P, T) }; } },
   son: { bin: ['dat'], tex: two('dat'), make: (G) => { const P = pack('dat')(G); return { son: (T) => createDat(P, T) }; } },
 };

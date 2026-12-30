@@ -47,7 +47,7 @@ export function rig(J, body, extra = body.extra) {
   const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), q1 = Q(), q2 = Q(), q3 = Q(), qh = Q(), qt = Q(), qH = Q(), H = new THREE.Vector3(), Ps = new THREE.Vector3(), G = new THREE.Vector3(), E = new THREE.Vector3(), F = new THREE.Vector3(), W = new THREE.Vector3(), pole = new THREE.Vector3(), hq = Q(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), IDQ = Q();
   const put = (n, parent, d) => { const b = B[n], p = B[parent]; b.p.copy(R[n].a).sub(R[parent].a).applyQuaternion(p.d).add(p.p); if (d) b.d.copy(d); else b.d.copy(p.d); return b; };
   const world = (o, m) => { m.identity(); for (let x = o; x !== root; x = x.parent) { M2.compose(x.position, x.quaternion, x.scale); m.premultiply(M2); } return m; };
-  const puff = new THREE.Vector3(), nil = new THREE.Vector3(), arms = ['hold', 'bam'].filter((n) => B[n]), hide = {}; let last = null; // hide: tên xương nào thì giấu mọi mảnh gắn vào đó
+  const puff = new THREE.Vector3(), nil = new THREE.Vector3(), arms = ['hold', 'bam'].filter((n) => B[n]), hide = {}; let last = null, clk = 0; // hide: tên xương nào thì giấu mọi mảnh gắn vào đó
 
   // ----- Dây mềm: tóc, vạt áo, dải lụa -----
   const chains = [], wm = new THREE.Matrix4(), wi = new THREE.Matrix4(), old = new THREE.Vector3(), now = new THREE.Vector3();
@@ -69,7 +69,7 @@ export function rig(J, body, extra = body.extra) {
     for (const c of chains) {
       const up = B[c.parent]; let pd = up.d; v.copy(c.pts[0]).sub(R[c.parent].a).applyQuaternion(up.d).add(up.p);
       c.names.forEach((n, i) => {
-        const b = B[n]; b.p.copy(v); u.copy(c.pts[i + 1]).sub(c.pts[i]).normalize(); w.copy(u).applyQuaternion(pd); if (c.hang) { w.set(0, -1, 0).transformDirection(wi); } // w: hướng nghỉ theo cha, hoặc buông thẳng xuống đất
+        const b = B[n]; b.p.copy(v); u.copy(c.pts[i + 1]).sub(c.pts[i]).normalize(); w.copy(u).applyQuaternion(pd); if (c.hang) { w.set(0, -1, 0).transformDirection(wi); } if (c.wag) { w.x += c.wag * Math.sin(clk * 1.9 + c.ph - i * 1.1); w.y += c.wag * 0.6 * Math.sin(clk * 1.3 + c.ph * 1.7 - i); w.normalize(); } // w: hướng nghỉ theo cha, hoặc buông thẳng xuống đất
         F.copy(v).addScaledVector(w, c.len[i]).applyMatrix4(wm); const X = c.x[i], S = c.v[i]; // F: chỗ muốn tới, tính trong thế giới để người chạy thì tóc tụt lại
         if (cut || dt <= 0) { if (cut) { X.copy(F); S.set(0, 0, 0); } } else { X.y += fall; const n2 = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n2; for (let k = 0; k < n2; k++) { S.addScaledVector(G.copy(F).sub(X), c.stiff[i] * h * 2.4); S.y -= c.grav * h; S.multiplyScalar(Math.exp(-c.drag * h * 1.8)); X.addScaledVector(S, h); } }
         E.copy(X).applyMatrix4(wi).sub(v).normalize(); const lim = c.lim ?? (c.out ? 0.80 : 0.15), k = E.dot(w); if (k < lim) { E.addScaledVector(w, -k); if (E.lengthSq() < 1e-6) E.set(0, 0, -1); E.normalize().multiplyScalar(Math.sqrt(1 - lim * lim)).addScaledVector(w, lim); } E.multiplyScalar(c.len[i]).add(v); // rơi hay xoay gấp cũng không lật ngược
@@ -91,7 +91,7 @@ export function rig(J, body, extra = body.extra) {
 
   // P: dáng của moves.js, để biết tay trái đang nắm cán hay buông, gót đang nhấc bao nhiêu
   function drive(P, t) {
-    const dt = last === null ? 0 : clamp(t - last, 0, 0.05);
+    const dt = last === null ? 0 : clamp(t - last, 0, 0.05); clk = t;
     H.copy(J.hips.position); qh.copy(J.hips.quaternion); qt.copy(qh).multiply(J.torso.quaternion); qH.copy(qt).multiply(J.head.quaternion);
     const at = (n, q) => v.copy(R[n].a).applyQuaternion(q).add(H); // điểm gắn cứng vào hông hoặc ngực, vì khung ngực cũ cũng xoay quanh hông
     B.hips.d.copy(qh); B.hips.p.copy(at('hips', qh)); q1.copy(qh).slerp(qt, 0.52); B.spine.d.copy(q1); B.spine.p.copy(at('spine', qh)).lerp(w.copy(R.spine.a).applyQuaternion(qt).add(H), 0.42); B.chest.d.copy(qt); B.chest.p.copy(at('chest', qt)); B.neck.d.copy(qt).slerp(qH, 0.42); B.neck.p.copy(at('neck', qt));

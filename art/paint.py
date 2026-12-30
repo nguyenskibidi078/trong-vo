@@ -275,7 +275,7 @@ def holy(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
     elif mat == 'linh': w = fold(30, 5); c = mix(C(.016, .010, .022), C(.085, .058, .105), .2 + .8 * w); ro = .34 + .2 * w; h += .0050 * w
     elif mat == 'hai': c = mix(C(.09, .018, .050), C(.34, .080, .160), .3 + .6 * fine); ro = .55 * one; q = ss(.004, .002, np.abs(((uv[:, 0] * 26) % 1) - .5) * .04); c = mix(c, C(.90, .60, .30), q * .35)
     else:  # lông cáo: tơ dài theo dọc đuôi, trắng ngà, ngọn nhúng mực
-        t = np.clip(uv[:, 1], 0, 1); s_ = vn(np.stack([uv[:, 0] * 330, t * 9, p[:, 2] * 5], 1)); g = vn(np.stack([uv[:, 0] * 95, t * 5, p[:, 2] * 5 + 4], 1)); g = .55 * s_ + .45 * g; c = mix(C(.56, .55, .60), C(1., .98, .95), ss(.15, .75, g)); c = mix(c, C(.86, .62, .58), ss(.30, .02, t) * .45); k_ = ss(.76, .90, t + .16 * (g - .5)); c = mix(c, C(.022, .020, .036), k_); c = mix(c, C(.20, .52, .58), ss(.05, .0, np.abs(t + .16 * (g - .5) - .79)) * .30); ro = .74 * one; h += .0032 * g; c = c * (1 - .30 * grime * (1 - k_))[:, None]
+        t = np.clip(uv[:, 1], 0, 1); s_ = vn(np.stack([uv[:, 0] * 330, t * 9, p[:, 2] * 5], 1)); g = vn(np.stack([uv[:, 0] * 95, t * 5, p[:, 2] * 5 + 4], 1)); g = .55 * s_ + .45 * g; c = mix(C(.36, .35, .42), C(.76, .74, .75), ss(.15, .75, g)); c = mix(c, C(.62, .40, .44), ss(.34, .02, t) * .55); k_ = ss(.68, .84, t + .16 * (g - .5)); c = mix(c, C(.022, .020, .036), k_); c = mix(c, C(.20, .52, .58), ss(.05, .0, np.abs(t + .16 * (g - .5) - .72)) * .30); ro = .74 * one; h += .0032 * g; c = c * (1 - .30 * grime * (1 - k_))[:, None]
     return c, ro, me, em, h
 
 def MOUTH(H):

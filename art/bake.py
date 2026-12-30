@@ -34,7 +34,7 @@ for i, p in enumerate(P):
 lap(f'{tris} tam giác')
 
 # ---------- Trải da ----------
-smart = lambda p: p.get('uv', 'smart' if p['mat'] == 'stone' or p['n'] in ('tunic', 'abs', 'leg', 'knee', 'peak', 'gem', 'elbow', 'kneeG', 'pauG', 'bracerG', 'buckleG', 'head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer', 'robeT', 'cloud0', 'cloud1') else 'pat') == 'smart'
+smart = lambda p: p.get('uv', 'smart' if p['mat'] == 'stone' or p['n'] in ('tunic', 'abs', 'leg', 'knee', 'peak', 'gem', 'elbow', 'kneeG', 'pauG', 'bracerG', 'buckleG', 'head', 'scalp', 'band', 'mail', 'cuirass', 'pec', 'pants', 'greave', 'arm', 'hand', 'toecap', 'boot', 'bracer', 'robeT', 'cloud0', 'cloud1', 'canh', 'yem', 'ao', 'mask') else 'pat') == 'smart'
 for p, o in zip(P, objs):
     a = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = a; uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers['pat'].data.foreach_get('uv', uv); a.data.foreach_set('uv', uv)
     if smart(p): only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(p.get('cut', 62)), island_margin=0.0); bpy.ops.object.mode_set(mode='OBJECT')

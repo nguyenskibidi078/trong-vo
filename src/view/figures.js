@@ -464,4 +464,16 @@ export function caoLo() {
   return { ...fuse(J), drape: hipPlates(J, plates), jade: shell, grip: [-0.56, 0.18], name: 'cao' };
 }
 
-export const FIGURES = { thuy: thuyTinh, hoa: hoaSu, ho: hoDen, giong: thanhGiong, son: sonTinh, loi: thienLoi, cao: caoLo };
+// Hồ Ly Tinh: áo tứ thân tía, yếm đào, mặt nạ cáo trên trán, chín đuôi trắng xòe quạt, vuốt đồng trên hai cẳng tay
+export function hoLy() {
+  const root = new THREE.Group(), skin = mat('skin'), gold = mat('gold'), dark = mat('black'), red = mat('red'), white = lightMat([0.62, 0.6, 0.62]), tia = lightMat([0.16, 0.035, 0.13]), leaf = lightMat([0.16, 0.3, 0.12]);
+  const J = limbs(root, { arm: tia, fore: red, hand: skin, leg: dark, shin: dark }, { hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.5, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }), { torso, head, hips } = J;
+  mesh(lathe([[0.001, 0], [0.135, 0], [0.125, 0.12], [0.165, 0.34], [0.175, 0.44], [0.14, 0.51], [0.07, 0.56], [0.06, 0.64], [0.001, 0.64]]).scale(1, 1, 0.74), tia, torso); mesh(lathe([[0.001, 0.02], [0.09, 0.02], [0.105, 0.3], [0.06, 0.44], [0.001, 0.46]]).scale(1, 1, 0.5), red, torso, 0, 0, 0.078); mesh(lathe([[0.145, -0.04], [0.155, 0.01], [0.14, 0.06]]).scale(1, 1, 0.78), leaf, torso);
+  const plates = Array.from({ length: 6 }, (_, i) => { const a = ((i + 0.5) / 6) * Math.PI * 2, g = joint(hips, Math.sin(a) * 0.14, 0, Math.cos(a) * 0.11); g.rotation.set(-0.16, a, 0, 'YXZ'); mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.6, 6, 1, false, -0.95, 1.9).scale(1, 1, 0.3).translate(0, -0.3, 0), tia, g); return g; });
+  for (let i = 0; i < 9; i++) { const g = joint(hips, 0, 0.02, -0.12); g.rotation.set(-0.5, 0, (i - 4) * 0.44, 'ZXY'); mesh(new THREE.SphereGeometry(0.1, 7, 8).scale(0.8, 4.4, 0.7).translate(0, 0.5, 0), white, g); mesh(new THREE.ConeGeometry(0.05, 0.18, 6).translate(0, 0.94, 0), dark, g); }
+  mesh(new THREE.SphereGeometry(0.11, 22, 16).scale(0.86, 1.1, 0.95), skin, head, 0, 0.14, 0); mesh(new THREE.SphereGeometry(0.12, 18, 10, 0, 7, 0, 1.4).scale(0.95, 1.05, 1), dark, head, 0, 0.155, -0.012); mesh(new THREE.TorusGeometry(0.112, 0.024, 8, 24).rotateX(Math.PI / 2 - 0.2), tia, head, 0, 0.2, -0.005); mesh(new THREE.SphereGeometry(0.07, 12, 8).scale(1.1, 0.8, 0.6), white, head, 0, 0.27, 0.06);
+  for (const s of [1, -1]) { mesh(new THREE.ConeGeometry(0.035, 0.12, 4).rotateZ(-s * 0.3), white, head, s * 0.06, 0.35, 0.03); mesh(new THREE.SphereGeometry(0.013, 8, 6).scale(1.5, 0.6, 0.7), dark, head, s * 0.04, 0.155, 0.096); const e = s > 0 ? J.eL : J.eR; for (let k = -1; k <= 1; k++) mesh(new THREE.ConeGeometry(0.012, 0.26, 5).rotateX(Math.PI), gold, e, k * 0.03, -0.42, 0.04); }
+  return { ...fuse(J), drape: hipPlates(J, plates), jade: white, grip: [-0.05, 0.05], claw: true, name: 'ly' };
+}
+
+export const FIGURES = { thuy: thuyTinh, hoa: hoaSu, ho: hoDen, giong: thanhGiong, son: sonTinh, loi: thienLoi, cao: caoLo, ly: hoLy };
