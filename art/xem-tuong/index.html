@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" class="touch">
+<head>
+<meta charset="utf-8">
+<title>Đủ chiêu của Thiên Lôi</title>
+<meta name="claude:search" content="Trang xem 3D đủ năm chiêu và phim chiêu cuối của tướng Thiên Lôi trong game Đông Sơn Đại Chiến, có tiếng, bấm chiêu nào diễn chiêu ấy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10201d">
+<script>document.documentElement.classList.add('touch')</script>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Phudu:wght@700&family=Sofia+Sans+Semi+Condensed:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10201d;--ink:#f6ecd8;--soft:#c9bfa9;--gold:#f0b94a;--dark:#1c1206;--glass:rgba(13,25,23,.84);--line:rgba(246,236,216,.24)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Sofia Sans Semi Condensed','Roboto Condensed',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;cursor:grab}
+.ready canvas{opacity:1}
+#top{position:fixed;inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));display:grid;gap:4px;justify-items:start;pointer-events:none;background:linear-gradient(rgba(10,18,16,.78),rgba(10,18,16,0))}
+h1{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:700 26px/1.1 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
+#ver{padding:3px 10px;border-radius:4px;background:var(--glass);font:700 16px/1.4 'Sofia Sans Semi Condensed','Roboto Condensed',system-ui,sans-serif;white-space:nowrap}
+#panel{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:2fr 2fr 3fr;gap:8px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--glass)}
+.pick{display:grid;gap:6px}
+#show{grid-template-columns:repeat(3,1fr)}#side{grid-template-columns:repeat(2,1fr)}#ground,#who{grid-template-columns:repeat(3,1fr)}#acts{grid-template-columns:repeat(3,1fr)}#more{grid-template-columns:repeat(2,1fr)}#acts button[data-now]{border-color:var(--gold);color:var(--gold)}#acts button[data-now][aria-pressed=true]{color:var(--dark)}#acts{grid-column:1/-1}#who button{color:var(--gold)}#who button[aria-pressed=true]{color:var(--dark)}
+button{min-height:44px;padding:4px 5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-weight:700;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#note{margin:0;max-width:44ch;font-size:16px;color:var(--ink);text-shadow:0 1px 3px #000}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center}
+#load p{margin:0;max-width:34ch}
+#load strong{font:700 34px/1.1 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
+progress{width:min(280px,70vw);height:8px;margin:auto;accent-color:var(--gold)}
+body:not(.ready) :is(#top,#panel),.ready #load,[hidden]{display:none!important}
+@media (max-width:600px){#panel{grid-template-columns:1fr 1fr}#ground{grid-column:1/-1}}
+@media (min-width:760px) and (min-height:521px){#panel{left:50%;right:auto;bottom:16px;translate:-50% 0;width:min(920px,calc(100vw - 32px));border-radius:10px}#acts,#who{grid-template-columns:repeat(6,1fr)}}
+@media (max-height:520px) and (orientation:landscape){#panel{inset:0 0 0 auto;grid-template-columns:1fr;width:calc(236px + env(safe-area-inset-right));align-content:center;gap:8px;padding-left:12px;padding-right:max(12px,env(safe-area-inset-right));overflow-y:auto}#acts,#who{grid-template-columns:repeat(2,1fr)}#top{right:calc(236px + env(safe-area-inset-right))}button{min-height:40px;font-size:15px}}
+</style>
+</head>
+<body>
+<div id="load"><strong>Đủ chiêu của Thiên Lôi</strong><p id="wait" role="status">Đang tải trang</p><progress id="bar" max="1" value="0" aria-label="Tiến độ tải"></progress></div>
+<header id="top"><h1><span id="name">Thiên Lôi</span></h1><p id="note">Đủ chiêu của Thiên Lôi</p></header>
+<main id="panel">
+<div class="pick" id="acts" role="group" aria-label="Chiêu"></div>
+<div class="pick" id="side" role="group" aria-label="Bên ra chiêu"></div>
+<div class="pick" id="more" role="group" aria-label="Khác"><button type="button" id="slow" aria-pressed="false">Chậm</button><button type="button" id="mute" aria-pressed="false">Tắt tiếng</button></div>
+<div class="pick" id="ground" role="group" aria-label="Nền sân"></div>
+</main>
+<script type="module" src="xem.js"></script>
+</body>
+</html>

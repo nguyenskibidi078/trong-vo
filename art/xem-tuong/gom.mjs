@@ -1,0 +1,5 @@
+// Gói trang xem chiêu của tướng mới: node art/xem-tuong/gom.mjs <thư mục ra>. Chỉ mang theo đồ của tướng đang xem và người đứng làm địch
+import { build } from 'esbuild'; import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+const to = process.argv[2], LIST = {}, NEED = { fx: /^(chung|set)/, tuong: /^(loi|son)/ }; let all = 0; for (const d in NEED) { mkdirSync(`${to}/${d}`, { recursive: true }); for (const f of readdirSync(`assets/${d}`)) { if (!NEED[d].test(f)) continue; const g = `${d}/${f.replace('.bin', '.json')}`; if (f.endsWith('.bin')) writeFileSync(`${to}/${g}`, JSON.stringify(readFileSync(`assets/${d}/${f}`).toString('base64'))); else copyFileSync(`assets/${d}/${f}`, `${to}/${g}`); LIST[`${d}/${f}`] = g; all += statSync(`${to}/${g}`).size; } }
+await build({ entryPoints: ['art/xem-tuong/trang.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', charset: 'utf8', outfile: `${to}/xem.js`, define: { __ASSETS__: JSON.stringify(LIST) } }); copyFileSync('art/xem-tuong/index.html', `${to}/index.html`);
+console.log(Object.keys(LIST).length, 'tệp', all, 'xem.js', statSync(`${to}/xem.js`).size);

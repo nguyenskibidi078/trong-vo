@@ -72,8 +72,8 @@ export const KITS = {
     z: { name: 'Bổ Sét', cd: s(4), wind: s(0.26), speed: 23, range: 20, r: 0.9, turn: 1.5, zig: 6, bend: 0.62, dmg: 60, stun: s(0.42), up: 4 }, // tia sét chạy sát đất, cứ zig nhịp lại gãy khúc bend rad, nhảy qua được
     x: { name: 'Cột Thu Lôi', cd: s(9), wind: s(0.16), range: 14, r: 1.7, delay: s(0.24), life: s(8), dmg: 32, stun: s(0.36), near: 4.5, wide: 4.6, zap: 28, shock: s(0.34), again: 24 }, // cắm trúng 32; sét đánh cách cột dưới near mét thì cột giật mọi thứ trong wide mét
     c: { name: 'Hóa Chớp', cd: s(7), wind: s(0.1), speed: 44, dist: 10, dmg: 48, stun: s(0.36), touch: 1.7 },
-    v: { name: 'Thiên Phạt', cd: s(13), wind: s(0.3), range: 18, r: 2.5, delay: s(1.35), lock: s(0.24), chase: 7.6, dmg: 60, more: 17, stun: s(0.6) }, // mây bám theo địch, đứng lại lock nhịp cuối rồi giáng: 60, mỗi ấn thêm 17
-    f: { name: 'Trời Giáng', range: 17, r: 3.6, delay: s(0.85), lock: s(0.2), chase: 7.2, high: 5 },
+    v: { name: 'Thiên Phạt', cd: s(14), wind: s(0.3), range: 18, r: 2.5, delay: s(1.35), lock: s(0.24), chase: 14, dmg: 55, more: 15, stun: s(0.6) }, // mây bám theo địch, đứng lại lock nhịp cuối rồi giáng: 55, mỗi ấn thêm 15
+    f: { name: 'Trời Giáng', range: 17, r: 3.6, delay: s(0.85), lock: s(0.24), chase: 20, high: 5 }, // chase phải nhanh hơn hẳn người chạy và đuổi kịp một cú lướt sớm, nên chỉ lướt đúng nửa giây cuối mới thoát
   },
 };
 
