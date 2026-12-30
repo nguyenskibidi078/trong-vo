@@ -91,7 +91,7 @@ export const KITS = {
     back: { more: 1.3, cos: -0.2 }, // cos: người đánh đứng lệch ra sau lưng địch quá mức này thì đòn được nhân more
     z: { name: 'Vuốt Hồ', cd: s(6), wind: s(0.06), dist: 5.6, time: s(0.15), r: 1.3, dmg: [34, 38, 52], stun: s(0.38), up: 3, again: s(0.9), move: 0.6 }, // cào trúng thì trong again nhịp được lướt tiếp, tối đa ba lần
     x: { name: 'Mê Hoặc', cd: s(9), wind: s(0.2), speed: 15, range: 17, r: 0.75, turn: 1.7, dmg: 34, charm: s(1.15), walk: 3.6 }, // trúng thì địch ngơ ngẩn bước lại gần, bị đánh thì tỉnh
-    c: { name: 'Hóa Cáo', cd: s(9), move: 1.75, life: s(2.6), hide: s(0.16), dist: 7.5, time: s(0.3), high: 1.5, r: 1.5, dmg: 62, stun: s(0.42), push: 5 }, // move: chạy nhanh gấp chừng này, bấm lần nữa thì vồ
+    c: { name: 'Giật Hồn', cd: s(8), wind: s(0.1), dist: 7, time: s(0.2), r: 1.35, dmg: 44, stun: s(0.36), out: 3.2, past: 1.9, life: s(3.4), arm: s(0.5), touch: 1.15, share: 0.55, slow: 0.85 }, // hồn đứng cách lưng địch out mét, mình dừng quá hồn past mét; đánh trúng hồn thì người chịu share phần đòn. Sau arm nhịp, địch chạy lại chạm vào hồn mình là nhập lại; chưa nhập thì chân nặng (slow)
     v: { name: 'Cửu Vĩ', cd: s(12), wind: s(0.2), move: 0.6, armor: 1, r: 3.5, n: 8, every: s(0.1), dmg: 13, end: 56, stun: s(0.5), throw: 6.5 }, // tám đuôi quật 10, đuôi thứ chín quấn địch quăng ra sau lưng mình
     f: { name: 'Đêm Hồ Tây', range: 15, r: 4.1, delay: s(0.95), lock: s(0.24), chase: 20, ring: 13 }, // chín bóng cáo từ vòng ring mét lao vào chỗ địch
   },

@@ -35,7 +35,7 @@ export const behind = (a, d, cos) => { const x = a.x - d.x, z = a.z - d.z, l = M
 export function damage(m, by, spec) {
   const a = m.f[by], d = m.f[1 - by], C = d.combo;
   if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: 1 - by, x: d.x, y: d.y, z: d.z }); return false; }
-  const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
+  const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && !spec.only && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
   d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; if (spec.blind) d.blind = spec.blind;
   const M = KITS[a.id].mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
@@ -59,7 +59,7 @@ export function damage(m, by, spec) {
     let dx = d.x - a.x, dz = d.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     d.act = null; d.force = null; d.vx = dx * 11; d.vz = dz * 11; d.vy = 7; d.ground = false; d.stun = 24; d.invuln = RULES.capInvuln;
   }
-  m.events.push({ t: 'hit', by, key: spec.key, dmg: dealt, n: C.n, capped, back, charm: !!d.charm, x: d.x, y: d.y + 1, z: d.z });
+  m.events.push({ t: 'hit', by, key: spec.key, dmg: dealt, n: C.n, capped, back, charm: !!d.charm, ...(spec.soul && { soul: spec.soul, only: !!spec.only }), x: d.x, y: d.y + 1, z: d.z });
   return true;
 }
 

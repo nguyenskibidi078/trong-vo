@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES } from '../src/sim/data.js';
-import { doll, hole, mountUp, prey, ringOf, risen, traps } from '../src/sim/skills.js';
+import { doll, hole, mountUp, prey, ringOf, risen, soul, traps } from '../src/sim/skills.js';
 import { LATE } from '../src/view/touchaim.js';
 import { at, fight, press, run, tap } from './helpers.js';
 
@@ -241,7 +241,7 @@ test('Trời Giáng: đang ở trên mây thì không ai đánh trúng', () => {
   const m = fight('loi', 'thuy', [0, 0, 9]); full(m, 0); run(m, RULES.ult.wind + 14, tap('f'), { side: 1, yaw: 0 }); assert.ok(m.f[0].y > 2, `${m.f[0].y}`); assert.equal(damage(m, 1, { dmg: 50, key: 'z' }), false);
 });
 test('hiệp đấu có đủ chiêu mới thì chép trạng thái ra chữ rồi đọc lại vẫn chạy y hệt, để chơi online tua lại được', () => {
-  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa'], ['loi', 'son'], ['hoa', 'loi'], ['cao', 'giong'], ['thuy', 'cao']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
+  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa'], ['loi', 'son'], ['hoa', 'loi'], ['cao', 'giong'], ['thuy', 'cao'], ['ly', 'hoa']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
 });
 
 // ---------- Cao Lỗ ----------
@@ -395,3 +395,25 @@ test('cùng chuỗi thao tác thì ra cùng kết quả', () => {
   };
   const a = play(); assert.equal(a, play()); assert.ok(!a.includes('null,"y"') && a.length > 500);
 });
+
+// ---------- Hồ Ly Tinh ----------
+test('Vuốt Hồ: cào trúng thì lướt tiếp được, ba lần là hết; Mê Hoặc: địch tự bước lại gần', () => {
+  const k = KITS.ly.z, m = fight('ly', 'thuy', [0, 0, 3]), ev = run(m, 120, (t) => ({ z: t % 28 === 0 })); assert.equal(ev.filter((e) => e.t === 'fire' && e.key === 'z').length, 3); assert.ok(m.f[0].cd.z > k.cd - 90);
+  const n = fight('ly', 'thuy', [0, 0, 8]); run(n, 50, tap('x')); assert.ok(n.f[1].charm > 0); const z = n.f[1].z; run(n, 20); assert.ok(n.f[1].z > z + 0.5, `${n.f[1].z}`);
+});
+const pull = (foe = 'thuy') => { const m = fight('ly', foe, [0, 0, 3]); run(m, 30, tap('c')); assert.ok(soul(m, 0)); m.f[1].stun = 0; m.f[1].combo.dmg = 0; return m; };
+test('Giật Hồn: lướt ra sau lưng địch, hồn đứng sau lưng họ và cách một quãng', () => {
+  const k = KITS.ly.c, m = fight('ly', 'thuy', [0, 0, 3]); run(m, 30, tap('c')); assert.equal(lost(m, 1), k.dmg); const q = soul(m, 0); assert.ok(m.f[0].z < m.f[1].z - 1.5, `${m.f[0].z}`); assert.ok(Math.abs(m.f[1].z - q.z - k.out) < 0.4, `${q.z}`);
+  const n = fight('ly', 'thuy', [0, 0, 9]); run(n, 30, tap('c')); assert.equal(soul(n, 0), undefined, 'lướt hụt thì không có hồn');
+  const o = fight('ly', 'thuy', [0, 0, 3]); run(o, 30, tap('c'), (t) => ({ dash: t === 5, yaw: Math.PI / 2, fwd: 1 })); assert.equal(soul(o, 0), undefined, 'lướt né đúng lúc thì giữ được hồn');
+});
+test('Giật Hồn: cào trúng hồn thì người đau một phần mà không khựng; trúng cả hai thì cộng lại', () => {
+  const k = KITS.ly, m = pull(), q = soul(m, 0), base = k.basic.dmg[0]; Object.assign(m.f[1], { x: 0, z: 20 }); Object.assign(m.f[0], { x: q.x, y: 0, z: q.z + 1.6, chain: 0, atkCd: 0, act: null, force: null }); let hp = m.f[1].hp; const ev = run(m, 12, tap('atk', { aim: { x: q.x, y: 1, z: q.z } }), { yaw: 0 }).filter((e) => e.t === 'hit'); assert.deepEqual(ev.map((e) => [e.dmg, e.only]), [[Math.round(base * k.c.share), true]]); assert.equal(hp - m.f[1].hp, Math.round(base * k.c.share)); assert.equal(m.f[1].stun, 0);
+  const n = pull(), p = soul(n, 0); Object.assign(n.f[1], { x: p.x, z: p.z - 0.6, stun: 5 }); Object.assign(n.f[0], { x: p.x, y: 0, z: p.z + 1.6, chain: 0, atkCd: 0, act: null, force: null }); hp = n.f[1].hp; run(n, 8, tap('atk', { aim: { x: p.x, y: 1, z: p.z } })); const got = hp - n.f[1].hp; assert.ok(got >= base + Math.round(base * k.c.share), `${got}`);
+});
+test('Giật Hồn: chạy lại chạm vào hồn thì nhập lại, để lâu cũng tự nhập; mỗi lần chỉ một hồn; không chiêu nào vượt trần combo', () => {
+  const k = KITS.ly.c, m = pull(), q = { ...soul(m, 0) }; run(m, k.arm); Object.assign(m.f[1], { x: q.x, z: q.z + 0.5 }); const ev = run(m, 3); assert.equal(soul(m, 0), undefined); assert.ok(ev.some((e) => e.t === 'land' && e.kind === 'soul' && e.back));
+  const n = pull(); run(n, k.life, {}, { yaw: 0 }); assert.equal(soul(n, 0), undefined); const o = pull(); o.f[0].cd.c = 0; o.f[0].z = o.f[1].z - 3; o.f[0].act = o.f[0].force = null; run(o, 30, tap('c')); assert.equal(o.zones.filter((w) => w.kind === 'soul').length, 1);
+  const w = pull('hoa'), s = soul(w, 0); Object.assign(w.f[1], { x: s.x + 1, z: s.z }); Object.assign(w.f[0], { x: s.x, z: s.z + 1, act: null, force: null }); w.f[1].combo.dmg = 0; const hp = w.f[1].hp; w.f[0].cd.v = 0; run(w, 90, tap('v')); assert.ok(hp - w.f[1].hp <= w.f[1].max * RULES.comboCap + 1, `${hp - w.f[1].hp}`); assert.ok(w.f[1].hp > 0);
+});
+test('Cửu Vĩ: tám đuôi quật rồi quăng địch ra sau lưng mình', () => { const m = fight('ly', 'thuy', [0, 0, 2]); run(m, 100, tap('v')); assert.ok(m.f[1].z > m.f[0].z + 1.5, `${m.f[1].z} ${m.f[0].z}`); });

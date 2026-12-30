@@ -1,6 +1,6 @@
 import { KITS, RULES, TICK, canUlt, kitOf } from './sim/data.js';
 import { idle } from './sim/match.js';
-import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, traps, within } from './sim/skills.js';
+import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, soul, traps, within } from './sim/skills.js';
 
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu; near: mét đứng xa thêm (âm là gần lại) trước từng đối thủ.
@@ -136,10 +136,10 @@ export function createBot(level, seed) {
       if (up('f') && d < 17) S.f = rash ? (st > 0.3 ? 5 : d < 10 ? 1.1 : 0) : st > 0.12 ? 5 : d > 11 ? 0.9 : 0;
     } else if (me.id === 'ly') { // thả lửa hồ trước, địch ngẩn ra thì vòng sau lưng mà cào; đã cào trúng thì lướt tiếp cho đủ ba lần
       if (up('z') && d < 6) S.z = me.pawT > 0 ? 3.4 : st > 0 ? 2.5 : d < 5 ? 1.5 : 0;
-      if (up('x') && d < 14.5) S.x = st > 0.1 ? 0.5 : 1.55;
-      if (up('c') && d > 5.5 && d < 18) S.c = st > 0.4 ? 1.9 : 1.35;
+      if (up('x') && !foe.lone && d < 14.5) S.x = st > 0.1 ? 0.5 : 1.55;
+      if (up('c') && !foe.lone && d < 6.4) S.c = st > 0.1 ? 2.3 : d < 5.2 ? 1.75 : 1;
       if (up('v') && d < 3.3) S.v = st > 0.2 ? 2.7 : 1.3;
-      if (up('f') && d < 14) S.f = rash ? (st > 0.3 ? 5 : d < 9 ? 1 : 0) : st > 0.45 ? 5 : d > 9 ? 0.7 : 0;
+      if (up('f') && !foe.lone && d < 14) S.f = rash ? (st > 0.3 ? 5 : d < 9 ? 1 : 0) : st > 0.45 ? 5 : d > 9 ? 0.7 : 0;
     } else if (me.id === 'cao') { // giữ xa mà bắn; địch áp sát thì đạp nỏ lùi ra, bẫy đặt chặn đường, địch dính bẫy thì bắn cho nổ
       const T = traps(m, i), held = T.some((q) => q.held);
       if (up('z') && d < 28) S.z = held ? 4.2 : st > 0.1 ? 2.2 : d > 7 ? 1.5 : 0.95;
@@ -162,7 +162,7 @@ export function createBot(level, seed) {
   function lead(me, key, d) {
     const k = kitOf(me)[key], id = me.id; if (key === 'atk') return id === 'cao' ? 0.14 + d / KITS.cao.basic.speed : 0.08;
     if (id === 'cao') return { z: 0.35 + d / 46, x: 0.6, c: 0.08 + d / k.speed, v: 0.9, f: 0.82 }[key];
-    if (id === 'ly') return { z: 0.1, x: 0.2 + d / k.speed, c: 0, v: 0.2, f: 0.7 }[key];
+    if (id === 'ly') return { z: 0.1, x: 0.2 + d / k.speed, c: 0.15, v: 0.2, f: 0.7 }[key];
     if (id === 'hoa') return { z: 0.2, x: 0, c: k.dive * DT, v: 0.12, f: 0.62 }[key];
     if (id === 'ho') return { z: 0.14 + (Math.asin(Math.min(1, Math.max(0, (d - k.near) / (k.far - k.near)))) / Math.PI) * k.life * DT, x: 0.1, c: 0.1, v: 0.3, f: 0.5 }[key];
     if (id === 'loi' && 'vf'.includes(key)) return key === 'v' ? 0.4 : 0.6; // mây và lưỡi tầm sét còn bám theo địch
@@ -182,6 +182,7 @@ export function createBot(level, seed) {
     if (seen.length > L.delay + 1) seen.shift();
     const o = seen[0], late = L.delay * DT, st = (seen[seen.length - 1 - L.read].stun - L.read) * DT, d0 = st > 0 ? 0.3 : 0.85;
     const foe = { x: o.x + o.vx * late * d0, y: o.y, z: o.z + o.vz * late * d0, ground: o.ground };
+    const ghost = me.id === 'ly' && soul(m, i); if (ghost && st <= 0 && Math.hypot(ghost.x - me.x, ghost.z - me.z) < Math.hypot(foe.x - me.x, foe.z - me.z) - 0.8) Object.assign(foe, { x: ghost.x, y: 0, z: ghost.z, lone: true }); // hồn ở gần hơn người thì cào hồn
     let dx = foe.x - me.x, dz = foe.z - me.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     if (roll.size > 60) roll.clear();
     if (wait > 0) wait--;
@@ -196,7 +197,7 @@ export function createBot(level, seed) {
     const pull = Math.max(-1, Math.min(1, (d - pref) * 0.3)), strafe = st > 0.15 ? 0.1 : 0.85;
     let wx = dx * pull - dz * turn * strafe, wz = dz * pull + dx * turn * strafe;
     if (me.id === 'ly' && st > 0.2 && d < 7) { const bx = foe.x + Math.sin(o.yaw) * 1.7 - me.x, bz = foe.z + Math.cos(o.yaw) * 1.7 - me.z, q = Math.hypot(bx, bz) || 1; wx = bx / q - dz * 0.4 * turn; wz = bz / q + dx * 0.4 * turn; } // địch đang đơ thì vòng ra sau lưng
-    if (me.id === 'ly' && me.act?.key === 'c') { wx = dx; wz = dz; }
+    const own = foeId === 'ly' && !me.act && soul(m, 1 - i); if (own && own.t > KITS.ly.c.arm - 10 && Math.sin(own.id * 91.7) * 0.5 + 0.5 < 0.3 + L.dodge) { const sx = own.x - me.x, sz = own.z - me.z, q = Math.hypot(sx, sz) || 1; wx = sx / q; wz = sz / q; } // hồn mình bị giật thì chạy lại nhập vào, bot giỏi thì nhớ hơn
     const rr = Math.hypot(me.x, me.z); if (rr > 24) { wx -= (me.x / rr) * (rr - 24) * 0.4; wz -= (me.z / rr) * (rr - 24) * 0.4; }
 
     if (rnd() < 0.006) input.jump = !me.prev.jump;
@@ -229,13 +230,12 @@ export function createBot(level, seed) {
     if (!me.act && w?.parry && w.t < 0.3 && me.id === 'giong' && !me.ride && me.stun <= 0 && ready('c')) { input.dash = me.prev.dash; input.c = !me.prev.c; lastKey = 'c'; err = [0, 0]; } // múa giáo gạt đạn thay vì né
     if (me.act?.key === 'x' && me.id === 'thuy') input.x = me.act.t < holdX;
     if (me.act?.key === 'z' && me.id === 'cao') input.z = me.act.t < (st > 0 ? Math.min(KITS.cao.z.hold, (st - 0.15 - d / 50) * TICK) : d < 6 ? 14 : KITS.cao.z.hold); // địch đang khựng thì canh nhả kịp, bị áp sát thì nhả sớm
-    if (me.act?.key === 'c' && me.id === 'ly' && !me.act.leap && me.act.t > 12 && d < 6.6 && (st > 0 || d < 5)) input.c = !me.prev.c; // tới gần thì vồ
     if (me.act?.key === 'x' && me.id === 'ho') input.x = d < KITS.ho.x.range; // còn hút được thì còn giữ
     if (me.act?.key === 'v' && me.id === 'hoa') { const s = m.shots.find((q) => q.id === me.act.ride); if (s && s.t > 24) { let near = 9; for (let j = 0; j < s.p.length; j += 3) near = Math.min(near, Math.hypot(s.p[j] - foe.x, s.p[j + 2] - foe.z)); if (near < (s.bit ? 1.7 : 1.1)) input.v = !me.prev.v; } } // địch đang đứng sát thân rồng thì điểm mắt
     if (foeId === 'son' && me.ground && m.zones.some((q) => q.by !== i && risen(q) && within(q, me.x + (wx / l) * 1.1, me.z + (wz / l) * 1.1, 0.6))) input.jump = !me.prev.jump; // vướng vách núi thì nhảy qua
     lastKey = key ?? lastKey;
 
-    const t = st > 0 ? 0 : lead(me, lastKey ?? 'atk', d) * guess, ground = lastKey === 'x' || (lastKey === 'v' && (me.id !== 'giong' || me.ride)); // ngọn giáo phóng thì nhắm thân, không nhắm chân
+    const t = st > 0 || foe.lone ? 0 : lead(me, lastKey ?? 'atk', d) * guess, ground = lastKey === 'x' || (lastKey === 'v' && (me.id !== 'giong' || me.ride)); // ngọn giáo phóng thì nhắm thân, không nhắm chân
     input.aim = { x: foe.x + o.vx * t + err[0], y: ground ? foe.y : foe.y + 0.9, z: foe.z + o.vz * t + err[1] };
     return input;
   };
