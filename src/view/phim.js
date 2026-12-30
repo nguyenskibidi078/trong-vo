@@ -14,11 +14,12 @@ export function close(m, ...swaps) {
   for (const [a, b, extra] of swaps) { if (f.includes(a)) f = f.replace(a, b); else if (v.includes(a)) v = v.replace(a, b); else throw new Error('không thấy đoạn shader: ' + a.slice(0, 40)); Object.assign(u, extra); }
   m.material = new THREE.ShaderMaterial({ defines: o.defines, transparent: o.transparent, depthWrite: o.depthWrite, side: o.side, blending: o.blending, blendSrc: o.blendSrc, blendDst: o.blendDst, uniforms: { ...o.uniforms, ...u }, vertexShader: v, fragmentShader: f }); m.frustumCulled = false; return m;
 }
+const HUONG = { value: V(0, 0, 1) }; // hướng từ người đánh sang người trúng. goc(d): góc quanh trục đứng tính theo hướng ấy, để mép nối của phông luôn nằm ngoài khung hình
 // Phông kín màn hình, tô theo hướng nhìn nên máy quay xoay thì phông trôi theo. frag viết hàm vec4 paint(vec3 d, vec2 s): d hướng nhìn, s toạ độ màn hình
 export function backdrop(frag, extra = {}, order = -10) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthFunc: THREE.AlwaysDepth, uniforms: shared({ uAsp: { value: 2 }, uInv: { value: new THREE.Matrix4() }, uFeet: U.uFeet, ...extra }),
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthFunc: THREE.AlwaysDepth, uniforms: shared({ uAsp: { value: 2 }, uInv: { value: new THREE.Matrix4() }, uFeet: U.uFeet, uHuong: HUONG, ...extra }),
     vertexShader: 'uniform mat4 uInv; varying vec3 vD; varying vec2 vS; void main(){ vS=position.xy; vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w-cameraPosition; gl_Position=vec4(position.xy,.99999,1.); }',
-    fragmentShader: `precision highp float; uniform float uTime,uAsp; varying vec3 vD; varying vec2 vS; ${NOISE}\n${frag}\nvoid main(){ vec4 c=paint(normalize(vD),vS); gl_FragColor=vec4(c.rgb,1.); }` }));
+    fragmentShader: `precision highp float; uniform float uTime,uAsp; varying vec3 vD; varying vec2 vS; uniform vec3 uHuong; float goc(vec3 d){ return atan(dot(d,uHuong),dot(d,cross(vec3(0.,1.,0.),uHuong))); } ${NOISE}\n${frag}\nvoid main(){ vec4 c=paint(normalize(vD),vS); gl_FragColor=vec4(c.rgb,1.); }` }));
   m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.fit = (cam) => { m.material.uniforms.uAsp.value = cam.aspect; m.material.uniforms.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); }; return m;
 }
 
@@ -53,7 +54,7 @@ export function reel({ scene, base, fx, len }, make) {
   return {
     props, lenses, deep: X.deep, tune: X.tune, setPx(px) { X.px?.(px); },
     start(h, e, mine = true) {
-      C.hero = h; C.foe = e; C.mine = mine; C.jolt = OPT.calm ? 0 : 1; E.copy(e.root.position).setY(0); A.copy(h.root.position).setY(0); bias0.copy(U.uBias.value); moon0.copy(U.uMoon.value); f.copy(E).sub(A); C.dist = f.length(); if (C.dist < 0.1) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); C.face = Math.atan2(f.x, f.z); last = -1e-6; order0 = base.map((o) => o.renderOrder); base.forEach((o) => { o.renderOrder = -20; }); X.start?.();
+      C.hero = h; C.foe = e; C.mine = mine; C.jolt = OPT.calm ? 0 : 1; E.copy(e.root.position).setY(0); A.copy(h.root.position).setY(0); bias0.copy(U.uBias.value); moon0.copy(U.uMoon.value); f.copy(E).sub(A); C.dist = f.length(); if (C.dist < 0.1) f.set(0, 0, -1); f.normalize(); r.set(-f.z, 0, f.x); C.face = Math.atan2(f.x, f.z); HUONG.value.copy(f); last = -1e-6; order0 = base.map((o) => o.renderOrder); base.forEach((o) => { o.renderOrder = -20; }); X.start?.();
     },
     update(t, cam, post) {
       const from = last; C.now = now = t; C.dt = clamp(t - from, 0, 0.1); last = t; for (const k of ['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear']) post[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); U.uInk.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); U.uDark.value = 0; C.bare(false); C.up = lenses.length = 0; C.hero.root.scale.setScalar(1); C.foe.root.scale.setScalar(1); props.forEach((o) => { o.visible = false; });
