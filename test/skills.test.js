@@ -224,12 +224,15 @@ test('Thiên Phạt: mây bám theo địch, càng nhiều ấn càng đau, giá
   const o = fight('loi', 'thuy', [0, 0, 9]); let q; run(o, k.wind + k.delay - k.lock, tap('v'), { side: 1, yaw: 0 }); q = o.zones.find((w) => w.kind === 'cloud'); assert.ok(q.x > 2, `${q.x}`); const at = q.x; run(o, k.lock + 2, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(q.x - at) < 0.3, 'nhịp cuối mây đứng lại');
 });
 // Người chơi thật chê chiêu này khó trúng: trước đây vòng sét chạy chậm hơn người nên cứ chạy thẳng là thoát
-const chased = (key, foe, d, ang, late, dash = -1) => { const m = fight('loi', foe, [0, 0, d / 2], [0, 0, -d / 2]), past = [], w = ang * Math.PI / 180, yaw = Math.atan2(-Math.sin(w), -Math.cos(w)), hp = m.f[1].hp; full(m, 0); for (let t = 0; t < 130; t++) { past.push(at(m.f[1])); if (past.length > late + 1) past.shift(); step(m, [press(m, 0, { [key]: t === 0, aim: past[0] }), press(m, 1, { fwd: 1, yaw, dash: t === dash })]); if (m.f[1].hp < hp || m.phase !== 'fight') return true; } return false; };
+const chased = (key, foe, d, ang, late, dash = -1, id = 'loi') => { const m = fight(id, foe, [0, 0, d / 2], [0, 0, -d / 2]), past = [], w = ang * Math.PI / 180, yaw = Math.atan2(-Math.sin(w), -Math.cos(w)), hp = m.f[1].hp; full(m, 0); for (let t = 0; t < 130; t++) { past.push(at(m.f[1])); if (past.length > late + 1) past.shift(); step(m, [press(m, 0, { [key]: t === 0, aim: past[0] }), press(m, 1, { fwd: 1, yaw, dash: t === dash })]); if (m.f[1].hp < hp || m.phase !== 'fight') return true; } return false; };
 test('Trời Giáng và Thiên Phạt: chỉ chạy thẳng thì không thoát, ngắm chuột hay chạm đều trúng; lướt sớm vẫn trúng, lướt đúng lúc mới thoát', () => {
   for (const key of 'fv') for (const late of [0, LATE]) {
     for (const foe of Object.keys(KITS)) for (const d of [5, 10, 15]) for (const ang of [0, 45, 90, 135, 180, 270]) if (foe !== 'loi') assert.ok(chased(key, foe, d, ang, late), `${key} ${foe} ${d} m, hướng ${ang}, trễ ${late}`);
     const land = key === 'f' ? RULES.ult.wind + KITS.loi.f.delay : KITS.loi.v.wind + KITS.loi.v.delay; assert.ok(chased(key, 'thuy', 10, 90, late, 20), 'lướt sớm mà thoát'); assert.ok(!chased(key, 'thuy', 10, 90, late, land - 12), 'lướt đúng lúc mà vẫn trúng');
   }
+});
+test('Nỏ Thần Kim Quy: thành xoay theo, chạy vòng quanh không thoát; lướt đúng lúc mới thoát', () => {
+  for (const late of [0, LATE]) { for (const foe of Object.keys(KITS)) for (const d of [5, 10, 15]) for (const ang of [0, 45, 90, 135, 180, 270]) if (foe !== 'cao') assert.ok(chased('f', foe, d, ang, late, -1, 'cao'), `${foe} ${d} m, hướng ${ang}, trễ ${late}`); assert.ok(!chased('f', 'thuy', 10, 90, late, RULES.ult.wind + KITS.cao.f.delay - 8, 'cao'), 'lướt đúng lúc mà vẫn trúng'); }
 });
 test('Trời Giáng: đang ở trên mây thì không ai đánh trúng', () => {
   const m = fight('loi', 'thuy', [0, 0, 9]); full(m, 0); run(m, RULES.ult.wind + 14, tap('f'), { side: 1, yaw: 0 }); assert.ok(m.f[0].y > 2, `${m.f[0].y}`); assert.equal(damage(m, 1, { dmg: 50, key: 'z' }), false);

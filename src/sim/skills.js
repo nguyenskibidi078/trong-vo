@@ -560,7 +560,9 @@ export function runZones(m) {
       const n = (q.t - q.delay) / k.v.every; if (q.t === q.delay) land(); if (q.t >= q.delay && n < k.v.n) {
         if (inside(q.r, 5)(d) && free(d)) d.slow = Math.min(d.slow, k.v.slow); const last = n === k.v.n - 1; if (Number.isInteger(n)) { strike(m, q.by, inside(q.r, 5), last ? { dmg: k.v.end, stun: k.v.stun, key: 'v' } : { dmg: k.v.dmg, stun: 0, key: 'v' }); for (const w of traps(m, q.by)) if (w.held && Math.hypot(w.x - q.x, w.z - q.z) < q.r) blow(m, w); m.events.push({ t: 'slice', by: q.by, kind: last ? 'rain+' : 'rain', x: q.x, y: 0, z: q.z, r: q.r }); }
       }
-    } else if (q.kind === 'volley') { if (q.t === q.delay) { strike(m, q.by, (e) => { const x = e.x - q.x, z = e.z - q.z, l = Math.hypot(x, z); return l < q.r + RULES.body && e.y < 6 && (l < 1.2 || (x * q.sx + z * q.sz) / l >= k.f.cos); }, { ult: true, key: 'f' }); land(); } }
+    } else if (q.kind === 'volley') {
+      if (q.t < q.delay - k.f.lock) { const e = prey(m, 1 - q.by), x = e.x - q.x, z = e.z - q.z, d = Math.atan2(q.sz * x - q.sx * z, q.sx * x + q.sz * z), g = Math.max(-k.f.turn * DT, Math.min(k.f.turn * DT, d)), c = Math.cos(g), s = Math.sin(g); [q.sx, q.sz] = [q.sx * c + q.sz * s, q.sz * c - q.sx * s]; }
+      if (q.t === q.delay) { strike(m, q.by, (e) => { const x = e.x - q.x, z = e.z - q.z, l = Math.hypot(x, z); return l < q.r + RULES.body && e.y < 6 && (l < 1.2 || (x * q.sx + z * q.sz) / l >= k.f.cos); }, { ult: true, key: 'f' }); land(); } }
     else if (q.kind === 'cage') { if (q.t === 1) q.in = Math.hypot(dx, dz) < q.r; if (q.t < q.delay && q.t % 17 === 1) slice(); if (q.t === q.delay) { strike(m, q.by, (e) => q.in && e === d, { ult: true, key: 'f' }); land(); } }
     else { // các chiêu V: bắt lấy, kéo đi, rồi mới tới cú kết
       const { dmg, slam, stun, air, over = 0 } = k.v; if (q.kind === 'bamboo' && q.t < q.delay && m.f[q.by].act?.key !== 'v') return false;

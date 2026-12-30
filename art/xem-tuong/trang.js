@@ -26,6 +26,18 @@ const HERO = {
     ne: ['Né Trời Giáng', 'Lướt đúng lúc vòng sét sắp giáng thì mới thoát.'],
     phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
   } },
+  cao: { name: 'Cao Lỗ', acts: {
+    all: ['Xem hết', ''],
+    atk: ['Đánh thường', 'Đánh thường cũng là bắn tên. Tên bay đủ xa mới đủ lực, bị áp sát thì yếu.'],
+    z: ['Tên Đồng', 'Giữ nút để giương nỏ. Giương đủ thì tên to, đau và xuyên qua đạn của địch.'],
+    x: ['Bẫy Chông', 'Địch giẫm phải thì bị trói tại chỗ.'],
+    xz: ['Bắn nổ bẫy', 'Bắn trúng bẫy của mình thì bẫy nổ.'],
+    c: ['Đạp Nỏ', 'Bị áp sát thì bắn một phát rồi bật lùi ra xa.'],
+    v: ['Mưa Tên', 'Tên trút xuống một vùng, làm chậm chân, phát cuối dội mạnh.'],
+    f: ['Nỏ Thần Kim Quy', 'Thành Cổ Loa xoay theo địch rồi bắn. Địch chạy vòng quanh không thoát.'],
+    ne: ['Né Nỏ Thần', 'Lướt đúng lúc thành đứng lại thì mới thoát.'],
+    phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
+  } },
 };
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
@@ -33,15 +45,15 @@ let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalT
 function group(id, list, pick, first) { const box = $(id); box.replaceChildren(); for (const [k, text] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.id = `${id}-${k}`; b.setAttribute('aria-pressed', k === first); b.onclick = () => { for (const o of box.children) o.setAttribute('aria-pressed', o === b); pick(k); }; box.append(b); } }
 
 // Tiếng: cùng cách gọi với main.js
-const TUNE = { loic: [1, 1.24] };
+const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92] };
 function hear(m, e) {
   const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r);
-  if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'fire') sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]);
+  if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'cast' && e.key === 'z' && id === 'cao') sfx('cock'); else if (e.t === 'fire') sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]);
   else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') (sound.CUTS[e.id] ?? (() => {}))();
 }
 
 async function start() {
-  const hero = 'loi', H = HERO[hero], stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
+  const hero = __TUONG__, H = HERO[hero], stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
   want = 13; closet.want(hero, FOE()); store.want(hero); const from = performance.now(); while (!store.ready || ![hero, FOE()].every(closet.has)) { say(0.7 * Math.min(1, done / want), 'Đang tải'); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle();
   say(0.72, 'Đang dựng sân'); const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool();
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };

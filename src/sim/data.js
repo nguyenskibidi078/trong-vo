@@ -83,7 +83,7 @@ export const KITS = {
     x: { name: 'Bẫy Chông', cd: s(7), wind: s(0.14), range: 13, arm: s(0.55), life: s(12), max: 3, r: 1.5, dmg: 28, hold: s(1.05), burst: 3.3, boom: 52, stun: s(0.45) }, // giẫm phải thì 28 và bị trói, tên trúng bẫy thì nổ 52 quanh burst mét
     c: { name: 'Đạp Nỏ', cd: s(7), wind: s(0.08), dist: 9, time: s(0.36), high: 1.7, speed: 40, range: 20, r: 0.6, dmg: 44, stun: s(0.4), push: 7 },
     v: { name: 'Mưa Tên', cd: s(12), wind: s(0.26), range: 20, r: 4.3, delay: s(0.75), n: 9, every: s(0.2), dmg: 14, end: 34, stun: s(0.4), slow: 0.62 }, // chín lượt 14 làm chậm chân, lượt chót 34
-    f: { name: 'Nỏ Thần Kim Quy', range: 26, cos: 0.9, delay: s(0.32) },
+    f: { name: 'Nỏ Thần Kim Quy', range: 26, cos: 0.9, delay: s(0.5), lock: s(0.2), turn: 5 }, // thành xoay theo địch, đứng lại lock nhịp cuối rồi mới bắn: chạy ngang không thoát, phải lướt
   },
 };
 
