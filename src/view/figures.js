@@ -355,6 +355,8 @@ export function cape(torso, y, top, low, len, tone) {
         else { c=mix(vec3(.60,.38,.12),vec3(.16,.20,.10),smoothstep(0.,.36,v))*.55*lit; float s=length(vec2(x*1.25,v-.20)); c=mix(c,vec3(1.35,.66,.18)*(.55+.6*lit),smoothstep(.095,.088,s)); // mặt trời lặn sau năm lớp núi, lớp gần thì sẫm
           for(int i=0;i<5;i++){ float k=float(i),h=.27+.125*k-.17*pow(vn(vec2(x*(7.5-k*.7)+k*5.3,k*3.1)),1.4)-.030*vn(vec2(x*34.+k*9.,k)),m=smoothstep(h-.004,h+.004,v); c=mix(c,mix(vec3(.17,.34,.22),vec3(.008,.050,.028),k*.25)*mix(1.35,.75,smoothstep(h,h+.16,v))*lit,m); c+=vec3(1.45,.90,.28)*smoothstep(.011,.004,abs(v-h))*(.30+.7*lit)*(1.-.12*k); }
           c+=vec3(1.2,.75,.22)*smoothstep(.022,.008,e)*lit; }
+        if(uTone>2.5){ vec2 q=vec2(x*5.,v*3.2); float n=fbm3(q+vec2(0.,uTime*.22)+1.3*vn(q*1.4-uTime*.15)),k=1.02-v*.78-pow(abs(x)*2.,3.)*.55+1.5*(n-.52); if(k<.20) discard; // tone 3: mây giông cuộn, rìa bạc, trong lòng thỉnh thoảng loé sét
+          float hi=smoothstep(.40,.72,n)*(.4+.6*max(N.y*.5+.5,0.)); c=mix(vec3(.010,.014,.045),vec3(.13,.17,.32),hi)*(.45+.75*lit)+vec3(.42,.55,.95)*smoothstep(.34,.20,k)*.55; float bl=step(.86,h21(vec2(floor(uTime*7.),3.)))*smoothstep(.45,.1,length(vec2(x-.5*(h21(vec2(floor(uTime*7.),9.))-.5),v-.3-.4*h21(vec2(floor(uTime*7.),5.))))); c+=vec3(.55,.85,1.9)*bl*(.35+n); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); return; }
         if(uTone>1.5){ float n=fbm3(vec2(x*7.,v*3.6-uTime*4.2)),k=.92-v*.85-abs(x)*.9+1.9*(n-.5); if(k<.16) discard; gl_FragColor=vec4(mix(mix(vec3(.55,.03,.01),vec3(1.7,.34,.03),smoothstep(.18,.62,k)),vec3(2.3,.95,.14),smoothstep(.8,1.3,k))*(1.-uInk)+.02,1.); return; } // tone 2: không phải vải mà là lửa
         c+=(uTone<.5?vec3(.7,.14,.05):vec3(.16,.30,.12))*fr*.6; gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); }` }), torso, 0, y, 0).frustumCulled = false;
   return cloakU;
@@ -433,4 +435,19 @@ export function sonTinh() {
   return { ...fuse(J), drape: hipPlates(J, plates), cloakU: cape(torso, 0.6, 0.58, 1.42, 1.36, 1), jade: stone, grip: [-0.62, 0.42], name: 'son' };
 }
 
-export const FIGURES = { thuy: thuyTinh, hoa: hoaSu, ho: hoDen, giong: thanhGiong, son: sonTinh };
+// Thiên Lôi: da xanh mây giông, tóc dựng, hai vai là hai chiếc trống đồng, búa một bên lưỡi gãy khúc một bên mặt trống
+export function thienLoi() {
+  const root = new THREE.Group(), skin = mat('plate'), gold = mat('gold'), dark = mat('black'), red = mat('red'), spark = lightMat([0.7, 1.35, 2.6]);
+  const J = limbs(root, { arm: skin, fore: gold, hand: skin, leg: dark, shin: gold }, { hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }), { torso, head, hips } = J;
+  mesh(lathe([[0.001, 0], [0.18, 0], [0.165, 0.12], [0.21, 0.32], [0.275, 0.48], [0.24, 0.57], [0.11, 0.63], [0.085, 0.7], [0.001, 0.7]]).scale(1, 1, 0.74), skin, torso); const disc = joint(torso, 0, 0.38, 0.2); mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.03, 24).rotateX(Math.PI / 2), gold, disc); mesh(new THREE.OctahedronGeometry(0.03), spark, disc, 0, 0, 0.02);
+  for (const s of [1, -1]) { const p = joint(torso, s * 0.36, 0.62, 0); p.rotation.z = -s * 0.93; mesh(lathe([[0.001, 0.09], [0.15, 0.09], [0.16, 0.06], [0.15, 0], [0.11, -0.05], [0.14, -0.12]], 20), gold, p); mesh(new THREE.OctahedronGeometry(0.03), spark, p, 0, 0.1, 0); }
+  mesh(lathe([[0.185, -0.05], [0.2, 0.02], [0.18, 0.1]]).scale(1, 1, 0.78), red, torso); mesh(new THREE.TorusGeometry(0.19, 0.016, 8, 32).rotateX(Math.PI / 2).scale(1, 1, 0.78), gold, torso, 0, 0.02, 0);
+  const plates = Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * Math.PI * 2, g = joint(hips, Math.sin(a) * 0.165, 0, Math.cos(a) * 0.125); g.rotation.set(-0.24, a, 0, 'YXZ'); mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.46, 6, 1, false, -0.95, 1.9).scale(1, 1, 0.3).translate(0, -0.23, 0), dark, g); mesh(new THREE.BoxGeometry(0.2, 0.022, 0.02), gold, g, 0, -0.45, 0.034); return g; });
+  mesh(new THREE.SphereGeometry(0.125, 22, 16).scale(0.92, 1.1, 0.95), skin, head, 0, 0.15, 0); mesh(lathe([[0.128, -0.02], [0.14, 0.02], [0.13, 0.05]]).scale(0.95, 1, 1.02), gold, head, 0, 0.21, 0); for (const s of [1, -1]) { mesh(new THREE.SphereGeometry(0.018, 10, 8).scale(1.7, 0.6, 0.7), spark, head, s * 0.045, 0.17, 0.104); mesh(new THREE.ConeGeometry(0.03, 0.34, 5).translate(0, 0.17, 0), gold, head, s * 0.1, 0.24, 0).rotation.z = -s * 0.5; }
+  mesh(fin(fan(9, 0.5, 2.64, (t) => 0.36 + 0.1 * Math.sin(t * 9)), 0.45), dark, head, 0, 0.2, -0.02); mesh(lathe([[0.001, -0.2], [0.05, -0.1], [0.085, 0.0], [0.07, 0.05]], 8).scale(1, 1, 0.6), dark, head, 0, 0.09, 0.07);
+  mesh(new THREE.CylinderGeometry(0.026, 0.029, 1.6, 10), dark, J.hold, 0, -0.24, 0); for (const y of [0.54, 0.2, -0.17, -0.62]) mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.045, 10), gold, J.hold, 0, y, 0); mesh(lathe([[0.001, 0.13], [0.15, 0.13], [0.16, 0.1], [0.15, 0.02], [0.11, -0.05], [0.12, -0.13]], 18).rotateZ(Math.PI / 2), gold, J.hold, -0.12, -1.01, 0);
+  forge(J.hold, [[0.04, 0.8], [0.25, 0.62], [0.3, 0.8], [0.47, 0.8], [0.4, 0.97], [0.56, 1.09], [0.38, 1.16], [0.38, 1.4], [0.04, 1.22]], [[0.04, 1.22], [0.0, 1.0], [0.04, 0.8]], skin, gold, [0.8, 1.5, 2.8], 0.07);
+  return { ...fuse(J), drape: hipPlates(J, plates), cloakU: cape(torso, 0.6, 0.62, 1.30, 1.18, 3), jade: skin, grip: [-0.55, 0.5], name: 'loi' };
+}
+
+export const FIGURES = { thuy: thuyTinh, hoa: hoaSu, ho: hoDen, giong: thanhGiong, son: sonTinh, loi: thienLoi };

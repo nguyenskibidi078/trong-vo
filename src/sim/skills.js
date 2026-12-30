@@ -34,7 +34,7 @@ const zone = (m, by, s) => m.zones.push({ id: m.nextId++, by, t: 0, ...s });
 const chest = (f, d) => ({ x: f.x + d[0] * 0.6, y: f.y + 1.2 + d[1] * 0.6, z: f.z + d[2] * 0.6 });
 const flight = (k) => Math.round((k.range / k.speed) * TICK);
 const free = (d) => d.iframes <= 0 && d.invuln <= 0;
-const surfing = (d) => d.id === 'thuy' && d.act?.key === 'c'; // Cưỡi Cá Mập xuyên qua đạn
+const surfing = (d) => (d.id === 'thuy' || d.id === 'loi') && d.act?.key === 'c'; // Cưỡi Cá Mập và Hóa Chớp xuyên qua đạn
 const spinning = (d) => d.id === 'giong' && !d.ride && d.act?.key === 'c'; // Múa Giáo gạt được đạn
 const ease = (u) => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
 // Xoay dần hướng a về hướng b, mỗi nhịp nhiều nhất chừng `top` rad
@@ -267,7 +267,40 @@ const ACTS = {
       zone(m, i, { kind: 'cage', ...a.spot, r: k.r, delay: k.delay, life: k.delay + 45 }); fire(m, i); return true;
     },
   },
+  loi: {
+    z(m, i, a, f, k) { // bổ lưỡi tầm sét xuống sân, tia sét bò đi tìm địch, xem bolt trong runShots
+      if (a.t < k.wind) return false;
+      const [x, z] = flatDir(f); shot(m, i, { kind: 'bolt', x: f.x + x * 1.6, y: 0.4, z: f.z + z * 1.6, vx: x * k.speed, vy: 0, vz: z * k.speed, dx: x, dz: z, r: k.r, life: flight(k) }); shock(m, i, f.x + x * 1.6, f.z + z * 1.6); fire(m, i); return true;
+    },
+    x(m, i, a, f, k) { // cột cũ thu về, cắm cột mới xuống chỗ ngắm
+      if (a.t < k.wind) return false;
+      for (const q of m.zones) if (q.kind === 'rod' && q.by === i) q.life = Math.min(q.life, q.t + 1);
+      zone(m, i, { kind: 'rod', ...aimGround(f, k.range), r: k.r, delay: k.delay, life: k.delay + k.life, hot: -99 }); fire(m, i); return true;
+    },
+    c(m, i, a, f, k) { // xuyên qua địch; chạm cột đồng của mình thì bật khỏi cột về phía địch, đánh thêm lượt nữa
+      if (a.t < k.wind) return false; if (!a.flat) { a.flat = flatDir(f); a.end = k.wind + Math.round((k.dist / k.speed) * TICK); fire(m, i, { n: 0 }); }
+      const [x, z] = a.flat, q = rod(m, i); f.force = { vx: x * k.speed, vy: 0, vz: z * k.speed, t: 2 };
+      if (!a.hit) strike(m, i, (d) => { if (a.hit || bodyDist(d, f.x, f.y + 0.9, f.z) > 1.7) return false; a.hit = d.iframes <= 0; return a.hit; }, () => { shock(m, i, f.x, f.z); return { dmg: k.dmg, stun: k.stun, push: [x * 2, 3, z * 2], key: 'c' }; });
+      if (!a.leg && q && Math.hypot(q.x - f.x, q.z - f.z) < k.touch) { const e = prey(m, 1 - i), dx = e.x - q.x, dz = e.z - q.z, l = Math.hypot(dx, dz) || 1; a.leg = 1; a.hit = false; f.x = q.x; f.z = q.z; a.flat = [dx / l, dz / l]; a.end = a.t + Math.round((Math.min(k.dist, l + 3) / k.speed) * TICK); shock(m, i, q.x, q.z); fire(m, i, { n: 1 }); }
+      if (a.t < a.end) return false; f.force = null; f.vx = a.flat[0] * 6; f.vz = a.flat[1] * 6; return true;
+    },
+    v(m, i, a, f, k) { if (a.t < k.wind) return false; zone(m, i, { kind: 'cloud', ...aimGround(f, k.range), r: k.r, delay: k.delay, life: k.delay + 40 }); fire(m, i); return true; },
+    f(m, i, a, f, k) { // bay vút lên mây không ai chạm tới, ném lưỡi tầm sét khổng lồ xuống rồi theo nó đáp đất
+      if (!a.spot || a.t <= RULES.ult.wind - RULES.ult.lock) a.spot = aimGround(f, k.range); if (!ultWind(f, a)) return false;
+      if (!a.ride) { a.ride = m.nextId; a.from = [f.x, f.z]; zone(m, i, { kind: 'heaven', ...a.spot, r: k.r, delay: k.delay, life: k.delay + 45 }); fire(m, i); }
+      const u = (a.t - RULES.ult.wind + 1) / k.delay, q = m.zones.find((w) => w.id === a.ride); if (!q || u > 1) { f.force = null; f.y = 0; f.vx = f.vy = f.vz = 0; return true; }
+      const s = ease(u), y = k.high * (u < 0.82 ? ease(u / 0.4) : 1 - ((u - 0.82) / 0.18) ** 2), [sx, sz] = a.flat; f.force = { vx: (a.from[0] + (q.x - sx * 2 - a.from[0]) * s - f.x) / DT, vy: (y - f.y) / DT, vz: (a.from[1] + (q.z - sz * 2 - a.from[1]) * s - f.z) / DT, t: 2 }; f.iframes = 2; return false;
+    },
+  },
 };
+
+// ---------- Cột Thu Lôi của Thiên Lôi ----------
+export const rod = (m, i) => m.zones.find((q) => q.kind === 'rod' && q.by === i && q.t >= q.delay);
+// Sét đánh xuống x z: cột đồng ở gần thì giật lan ra quanh nó. Mỗi cột cần một nhịp nghỉ mới giật tiếp
+function shock(m, by, x, z) {
+  const k = KITS.loi.x, q = rod(m, by); if (!q || q.t - q.hot < k.again || Math.hypot(q.x - x, q.z - z) > k.near) return; q.hot = q.t;
+  strike(m, by, (d) => Math.hypot(d.x - q.x, d.z - q.z) < k.wide && d.y < 3.5, (d) => ({ dmg: k.zap, stun: k.shock, push: away(d, q.x, q.z, 1, 2), key: 'x' })); m.events.push({ t: 'land', by, kind: 'zap', x: q.x, y: 0, z: q.z, r: k.wide, fx: x, fz: z });
+}
 
 // Đường chém của Nhất Bút: tâm và hướng. Hai chỗ ngắm sát nhau quá thì chém ngang tầm nhìn của người vẽ
 export function across(f, a, b) {
@@ -310,9 +343,9 @@ function lane(f, d, range, wide) {
 export function runAct(m, i, input) {
   const f = m.f[i], a = f.act; a.t++;
   if (a.key === 'atk') {
-    const A = RULES.atk; if (a.t < A.wind) return;
+    const K = kitOf(f), A = K.basic ? { ...RULES.atk, ...K.basic } : RULES.atk; if (a.t < A.wind) return;
     const n = f.chain, last = n === 3, [x, z] = fwd(f);
-    strike(m, i, (d) => arc(f, d, kitOf(f).atk ?? A.range, A.cos), { dmg: A.dmg[n], stun: A.stun, push: last ? [x * A.push, 2, z * A.push] : undefined, key: 'atk' });
+    strike(m, i, (d) => arc(f, d, K.atk ?? A.range, A.cos), { dmg: A.dmg[n], stun: A.stun, push: last ? [x * A.push, 2, z * A.push] : undefined, key: 'atk' });
     f.vx += x * A.lunge[n]; f.vz += z * A.lunge[n]; m.events.push({ t: 'slash', by: i, n, x: f.x, y: f.y, z: f.z });
     f.chain = (n + 1) % 4; f.chainT = last ? 0 : A.reset; f.atkCd = last ? A.gap * 2 : A.gap; f.act = null; return;
   }
@@ -355,6 +388,11 @@ function guide(m, s, o) {
   } else s.loose = (s.loose ?? 0) + 1;
   if (s.y < 0.9 && s.vy < 0) s.vy = 0; if (s.t % 4 === 0) s.p.push(s.x, s.y, s.z); clampArena(s);
 }
+// Tia sét bò dưới đất: hướng chính lượn dần về phía địch, đường chạy thì gãy khúc sang hai bên
+function crawl(m, s) {
+  const k = KITS.loi.z, e = prey(m, 1 - s.by); [s.dx, s.dz] = turn([s.dx, s.dz], [e.x - s.x, e.z - s.z], k.turn * DT);
+  const w = (Math.floor((s.t + k.zig / 2) / k.zig) % 2 ? 1 : -1) * k.bend, S = Math.sin(w), C = Math.cos(w), v = k.speed / C; s.vx = (s.dx * C - s.dz * S) * v; s.vz = (s.dx * S + s.dz * C) * v; shock(m, s.by, s.x, s.z);
+}
 // Trăng: quay quanh Hố Đen, đi đâu theo đó. Vòng nở ra tới xa nhất ở giữa đường rồi thu về
 const wide = (k, t) => k.near + (k.far - k.near) * Math.sin((Math.PI * t) / k.life);
 function orbit(m, s, o) {
@@ -365,7 +403,7 @@ function orbit(m, s, o) {
 export function runShots(m) {
   m.shots = m.shots.filter((s) => {
     const d = m.f[1 - s.by], o = m.f[s.by]; if (s.lag || lagged(m, s.by, s.x, s.z)) { s.lag = lagged(m, s.by, s.x, s.z) ? (s.lag === 1 ? 2 : 1) : 0; if (s.lag === 2) return true; } s.t++;
-    if (s.kind === 'tiger') hunt(m, s); else if (s.kind === 'dragon') guide(m, s, o); else if (s.kind === 'moon') orbit(m, s, o);
+    if (s.kind === 'tiger') hunt(m, s); else if (s.kind === 'dragon') guide(m, s, o); else if (s.kind === 'moon') orbit(m, s, o); else if (s.kind === 'bolt') crawl(m, s);
     s.x += s.vx * DT; s.y += s.vy * DT; s.z += s.vz * DT;
     const gone = (why) => { m.events.push({ t: 'gone', by: s.by, kind: s.kind, why, x: s.x, y: s.y, z: s.z }); return false; };
 
@@ -393,6 +431,10 @@ export function runShots(m) {
       const v = Math.hypot(s.vx, s.vz), ux = s.vx / v, uz = s.vz / v, dx = d.x - s.x, dz = d.z - s.z, on = free(d);
       if (on && Math.abs(dx * ux + dz * uz) < 0.75 && Math.abs(dx * -uz + dz * ux) < s.r && d.y < KITS.thuy.f.high) { strike(m, s.by, () => true, { ult: true, key: 'f' }); return gone('hit'); }
       return s.t < s.life || gone('end');
+    }
+    if (s.kind === 'bolt') { // chạy sát đất nên nhảy lên là qua
+      const k = KITS.loi.z; if (free(d) && !surfing(d) && d.y < 0.9 && Math.hypot(d.x - s.x, d.z - s.z) < s.r + RULES.body) { strike(m, s.by, () => true, { dmg: k.dmg, stun: k.stun, push: [s.dx * 3, k.up, s.dz * 3], key: 'z' }); return gone('hit'); }
+      return (s.t < s.life && Math.hypot(s.x, s.z) < RULES.radius) || gone('end');
     }
     if (s.kind === 'cock') { // gà bật vách nhà hay vành trống thì quay đầu về phía địch, mỗi lần một nhanh và đau hơn
       const k = KITS.son.z, hard = s.skip > 0 ? s.skip-- && false : m.zones.some((q) => risen(q) && q.by === s.by && s.y < 2.4 && within(q, s.x, s.z, 0.35)), rim = Math.hypot(s.x, s.z) > RULES.radius - 0.6 && s.x * s.vx + s.z * s.vz > 0; if (s.y < 0.6) { s.y = 0.6; s.vy = Math.max(0, s.vy); }
@@ -468,6 +510,14 @@ export function runZones(m) {
       const o = m.f[q.by], X = k.x; if (o.act?.key !== 'x') return false; q.x = o.x; q.y = o.y; q.z = o.z; [q.sx, q.sz] = turn([q.sx, q.sz], flatDir(o), X.turn * DT);
       const burnt = (e) => { const ex = e.x - q.x, ez = e.z - q.z, w = Math.hypot(ex, ez); return w < q.r + RULES.body && Math.abs(e.y - q.y) < 2.6 && (w < 1 || (ex * q.sx + ez * q.sz) / w >= X.cos); };
       if (burnt(d)) d.slow = X.slow; if (q.t === q.life) { strike(m, q.by, burnt, { dmg: X.dmg, stun: X.stun, push: [q.sx * 7, 4, q.sz * 7], key: 'x' }); land(); } else if (q.t % X.every === 0) strike(m, q.by, burnt, { dmg: X.tick, stun: 0, key: 'x' });
+    } else if (q.kind === 'rod') { if (q.t === q.delay) { strike(m, q.by, inside(q.r, 3), (e) => ({ dmg: k.x.dmg, stun: k.x.stun, push: away(e, q.x, q.z, 4, 3), key: 'x' })); land(); } }
+    else if (q.kind === 'cloud' || q.kind === 'heaven') { // bám theo địch, tới mấy nhịp cuối thì đứng lại cho người ta kịp né rồi mới giáng
+      const X = q.kind === 'cloud' ? k.v : k.f, e = prey(m, 1 - q.by); if (q.t < q.delay - X.lock) { const x = e.x - q.x, z = e.z - q.z, l = Math.hypot(x, z), p = Math.min(l, X.chase * DT); if (l > 0.05) { q.x += (x / l) * p; q.z += (z / l) * p; clampArena(q); } }
+      if (q.t === q.delay) {
+        if (q.kind === 'heaven') strike(m, q.by, inside(q.r, 6), { ult: true, key: 'f' });
+        else { const n = q.n = d.mark; strike(m, q.by, inside(q.r, 6), (o) => { o.mark = o.markT = 0; return { dmg: X.dmg + X.more * n, stun: X.stun, push: away(o, q.x, q.z, 1, 7), key: 'v', mute: true }; }); }
+        shock(m, q.by, q.x, q.z); land();
+      }
     } else if (q.kind === 'cage') { if (q.t === 1) q.in = Math.hypot(dx, dz) < q.r; if (q.t < q.delay && q.t % 17 === 1) slice(); if (q.t === q.delay) { strike(m, q.by, (e) => q.in && e === d, { ult: true, key: 'f' }); land(); } }
     else { // các chiêu V: bắt lấy, kéo đi, rồi mới tới cú kết
       const { dmg, slam, stun, air, over = 0 } = k.v; if (q.kind === 'bamboo' && q.t < q.delay && m.f[q.by].act?.key !== 'v') return false;

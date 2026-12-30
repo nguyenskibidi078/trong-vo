@@ -11,7 +11,7 @@ const cuts = (ev) => ev.filter((e) => e.t === 'cut').length;
 
 for (const [id, key, dist, hits] of [
   ['thuy', 'z', 12, 3], ['thuy', 'c', 8, 1],
-  ['hoa', 'z', 7, 2], ['son', 'z', 12, 1],
+  ['hoa', 'z', 7, 2], ['son', 'z', 12, 1], ['loi', 'z', 9, 1], ['loi', 'c', 7, 1],
 ]) test(`${KITS[id][key].name} trúng ${hits} lần, mỗi lần đúng sát thương trong bảng`, () => {
   const dmg = KITS[id][key].dmg * hits, foe = id === 'thuy' ? 'ho' : 'thuy', m = fight(id, foe, [0, 0, dist]);
   run(m, 200, tap(key));
@@ -199,14 +199,40 @@ test('Núi Cao Bấy Nhiêu: vòng núi khép dần giữ người bên trong, l
   const k = KITS.son.f, go = (b) => { const m = fight('son', 'thuy', [0, 0, 14]); full(m, 0); let out = 0, ev = []; for (let t = 0; t < RULES.ult.wind + k.delay + 3 && m.phase === 'fight'; t++) { ev.push(...run(m, 1, t ? {} : { f: true }, b(t))); const q = m.zones.find((z) => z.kind === 'cage'); if (q?.in && q.t < k.delay) out = Math.max(out, Math.hypot(m.f[1].x - q.x, m.f[1].z - q.z) - ringOf(q)); } return [cuts(ev), out]; };
   const [hit, out] = go(() => ({ side: 1, yaw: 0 })); assert.equal(hit, 1); assert.ok(out <= 0, `${out}`); assert.equal(go((t) => ({ side: 1, yaw: 0, dash: t % 24 === 12 }))[0], 0);
 });
+// ---------- Thiên Lôi ----------
+const plant = (m, x, z) => { m.f[0].cd.x = 0; run(m, 34, tap('x', { aim: { x, y: 0, z } })); m.f[0].cd.x = 0; return m.zones.find((q) => q.kind === 'rod'); }; // cắm sẵn một cột ở x z
+test('ấn sét: đòn nào trúng cũng để lại một ấn, nhiều nhất năm, để lâu thì tan, sang hiệp mới thì hết', () => {
+  const k = KITS.loi.mark, m = fight('loi', 'thuy', [0, 0, 9]); run(m, 60, tap('z')); assert.equal(m.f[1].mark, 1); for (let i = 0; i < 9; i++) { m.f[1].combo.dmg = m.f[1].invuln = 0; damage(m, 0, { dmg: 1, key: 'z' }); } assert.equal(m.f[1].mark, k.max); run(m, k.life + 2); assert.equal(m.f[1].mark, 0);
+  const n = fight('thuy', 'loi', [0, 0, 9]); damage(n, 0, { dmg: 10, key: 'z' }); assert.equal(n.f[1].mark, 0);
+});
+test('Bổ Sét: tia sét chạy ngoằn ngoèo mà vẫn tìm tới địch, nhảy lên thì qua', () => {
+  const m = fight('loi', 'thuy', [0, 0, 12]), xs = []; for (let t = 0; t < 40; t++) { run(m, 1, t ? {} : { z: true }); if (m.shots[0]) xs.push(m.shots[0].x); } assert.ok(Math.max(...xs) > 0.2 && Math.min(...xs) < -0.2, `${xs}`); run(m, 40); assert.equal(lost(m, 1), KITS.loi.z.dmg);
+  const n = fight('loi', 'thuy', [0, 0, 9]); run(n, 90, tap('z'), () => ({ jump: n.shots.some((s) => s.z < 4.5) })); assert.equal(lost(n, 1), 0);
+});
+test('Cột Thu Lôi: cắm trúng thì choáng; sét đánh gần cột thì cột giật lan; cắm cột mới thì cột cũ thu về', () => {
+  const k = KITS.loi.x, m = fight('loi', 'thuy', [0, 0, 9]); run(m, 60, tap('x')); assert.equal(lost(m, 1), k.dmg);
+  const n = fight('loi', 'thuy', [0, 0, 10], [4, 0, 0]); plant(n, 0, 0); assert.equal(lost(n, 1), 0); const ev = run(n, 70, tap('z', { aim: { x: 0, y: 1, z: 0 } })); assert.ok(landed(ev, 'zap') >= 1); assert.ok(hitsOf(ev).includes(k.zap), `${hitsOf(ev)}`);
+  plant(n, 0, 6); run(n, 3); assert.equal(n.zones.filter((q) => q.kind === 'rod').length, 1);
+});
+test('Hóa Chớp: xuyên qua người địch; chạm cột của mình thì bật thêm lần nữa về phía địch', () => {
+  const k = KITS.loi.c, m = fight('loi', 'thuy', [0, 0, 4]); run(m, 40, tap('c')); assert.equal(lost(m, 1), k.dmg); assert.ok(m.f[0].z < -4, `${m.f[0].z}`);
+  const n = fight('loi', 'thuy', [0, 0, 6], [7, 0, 0]); plant(n, 0, 0); const ev = run(n, 60, tap('c', { aim: { x: 0, y: 1, z: 0 } })); assert.equal(ev.filter((e) => e.t === 'fire' && e.key === 'c').length, 2); assert.ok(hitsOf(ev).includes(k.dmg), `${hitsOf(ev)}`); assert.ok(n.f[0].x > 6, `${n.f[0].x}`);
+});
+test('Thiên Phạt: mây bám theo địch, càng nhiều ấn càng đau, giáng xong thì hết ấn', () => {
+  const k = KITS.loi.v; for (const n of [0, 3]) { const m = fight('loi', 'thuy', [0, 0, 9]); m.f[1].mark = n; m.f[1].markT = 999; const ev = run(m, k.wind + k.delay + 4, tap('v')); assert.deepEqual(hitsOf(ev), [k.dmg + k.more * n]); assert.equal(m.f[1].mark, 0); }
+  const o = fight('loi', 'thuy', [0, 0, 9]); let q; run(o, k.wind + k.delay - k.lock, tap('v'), { side: 1, yaw: 0 }); q = o.zones.find((w) => w.kind === 'cloud'); assert.ok(q.x > 2, `${q.x}`); const at = q.x; run(o, k.lock + 2, {}, { side: 1, yaw: 0 }); assert.ok(Math.abs(q.x - at) < 0.3, 'nhịp cuối mây đứng lại');
+});
+test('Trời Giáng: đang ở trên mây thì không ai đánh trúng', () => {
+  const m = fight('loi', 'thuy', [0, 0, 9]); full(m, 0); run(m, RULES.ult.wind + 14, tap('f'), { side: 1, yaw: 0 }); assert.ok(m.f[0].y > 2, `${m.f[0].y}`); assert.equal(damage(m, 1, { dmg: 50, key: 'z' }), false);
+});
 test('hiệp đấu có đủ chiêu mới thì chép trạng thái ra chữ rồi đọc lại vẫn chạy y hệt, để chơi online tua lại được', () => {
-  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
+  for (const [a, b] of [['hoa', 'ho'], ['ho', 'son'], ['son', 'hoa'], ['loi', 'son'], ['hoa', 'loi']]) { let m = createMatch(a, b), n = createMatch(a, b); const keys = ['z', 'x', 'c', 'v', 'atk', 'dash', 'jump', 'f']; for (let k = 0; k < 2400; k++) { const q = (w, i) => press(w, i, { [keys[(k >> (3 + i)) % 8]]: k % (8 << i) < 3 + i, fwd: i || (k >> 5) % 2, side: ((k >> 6) % 3) - 1 }); if (k % 500 === 0) for (const w of [m, n]) w.f.forEach((f) => { f.rage = 100; f.hp = f.max; }); step(m, [q(m, 0), q(m, 1)]); step(n, [q(n, 0), q(n, 1)]); if (k % 7 === 0) n = JSON.parse(JSON.stringify(n)); } assert.equal(JSON.stringify(n), JSON.stringify(m), `${a} ${b}`); }
 });
 test('hai nhà ở gần nhau thì đứng sang hai phía đối diện, cặp nào cũng cách xa', () => {
   for (const a in KITS) for (const b in KITS) { const m = createMatch(a, b); assert.ok(Math.hypot(m.f[0].x - m.f[1].x, m.f[0].z - m.f[1].z) >= 9.9, `${a} ${b}`); }
 });
 
-for (const [id, dist] of [['thuy', 14], ['hoa', 20], ['ho', 14], ['son', 12]]) {
+for (const [id, dist] of [['thuy', 14], ['hoa', 20], ['ho', 14], ['son', 12], ['loi', 12]]) {
   test(`F của ${id}: trúng thì mất hết nộ, vào cutscene, xong mới trừ 300`, () => {
     const m = fight(id, id === 'ho' ? 'thuy' : 'ho', [0, 0, dist]); full(m, 0);
     let ev = []; for (let k = 0; k < 200 && m.phase === 'fight'; k++) ev = ev.concat(run(m, 1, k === 0 ? { f: true } : {}));

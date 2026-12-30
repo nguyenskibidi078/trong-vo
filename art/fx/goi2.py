@@ -1,7 +1,7 @@
-"""Gói phần dùng chung và bộ của bốn tướng: python goi2.py <thư mục dựng> <thư mục ra> [chung dat lua muc khong]
+"""Gói phần dùng chung và bộ của bốn tướng: python goi2.py <thư mục dựng> <thư mục ra> [chung dat lua muc khong set]
 <bộ>.bin: các lưới; <bộ>.webp + <bộ>-huong.webp: màu và hướng mặt; chung-*.webp: khói lửa, đá, mặt sân nứt, dải chém"""
 import sys, io, json, gzip, struct, numpy as np; from PIL import Image; from scipy import ndimage as nd
-SRC, OUT = sys.argv[1:3]; WANT = sys.argv[3:] or ['chung', 'dat', 'lua', 'muc', 'khong']; KB = {}
+SRC, OUT = sys.argv[1:3]; WANT = sys.argv[3:] or ['chung', 'dat', 'lua', 'muc', 'khong', 'set']; KB = {}
 def fill(a, m): return a[tuple(nd.distance_transform_edt(~m, return_distances=False, return_indices=True))]
 srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-6) ** (1 / 2.4) - .055)
 def webp(a, name, q, aq=60, exact=True):
@@ -49,6 +49,7 @@ if 'chung' in WANT:
 if 'dat' in WANT: b = Bin(); atlas(b, dict(steed=(0, 0, 448), tusker=(448, 0, 512), cock=(0, 512, 400)), 960, 912, 'dat'); [da(b, n) for n in ('vach', 'nui0', 'nui1')]; b.save('dat')
 if 'lua' in WANT: b = Bin(); atlas(b, dict(iron=(0, 0, 576), giao=(576, 0, 224)), 800, 576, 'lua'); b.save('lua')
 if 'muc' in WANT: b = Bin(); atlas(b, dict(tiger=(0, 0, 544), head=(544, 0, 512), crane=(0, 544, 400)), 1056, 944, 'muc', q=(52, 62)); b.save('muc'); webp(np.load(f'{SRC}/tam-vay.npy'), 'muc-vay', 60)
+if 'set' in WANT: b = Bin(); atlas(b, dict(riu=(0, 0, 352), cot=(352, 0, 288)), 640, 352, 'set'); da(b, 'may'); b.save('set')
 if 'khong' in WANT:
     b = Bin(); nu, nv = 14, 48; v, u = np.meshgrid(np.linspace(0, 1, nv + 1), np.linspace(0, 1, nu + 1), indexing='ij')
     def at(u, v): a = (v - .5) * 4.5; w = .6 * np.sin(np.pi * np.clip(v, .0001, .9999)) ** .75; s = np.sin(u * 2 * np.pi); r = 1.5 + np.cos(u * 2 * np.pi) * w; return np.stack([np.sin(a) * r, np.cos(a) * r, np.sign(s) * np.abs(s) ** 1.5 * w * .55], -1)

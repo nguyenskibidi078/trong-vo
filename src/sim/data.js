@@ -11,7 +11,7 @@ export const RULES = {
   dash: { dist: 6, time: s(0.2), charges: 2, regen: s(4) },
   rageDealt: 40 / 500, rageTaken: 60 / 500, rageMax: 100,
   ult: { wind: s(0.5), lock: s(0.2), dmg: 300, stun: s(0.9), guard: s(0.8) },
-  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
+  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
 };
@@ -64,6 +64,16 @@ export const KITS = {
     c: { name: 'Ngựa Chín Hồng Mao', cd: s(8), speed: 17, time: s(0.65), turn: 3.2, more: s(0.5), dmg: 30, stun: s(0.35), slam: 62, long: s(0.8) }, // húc 30 rồi ủi đi, đập vào vách hay vành trống thì thêm 62
     v: { name: 'Voi Chín Ngà', cd: s(13), wind: s(0.2), range: 12, n: 3, delay: s(0.5), every: s(0.5), wave: 15, reach: 15, dmg: 23, end: 39, burst: 29, stun: s(0.34), long: s(0.6), up: 3 }, // hai cú giậm 23, cú thứ ba 39, vách núi nổ theo 29. Nhảy đúng lúc là qua
     f: { name: 'Núi Cao Bấy Nhiêu', range: 16, r: 10, end: 2.3, delay: s(1.25) },
+  },
+  loi: { // thần sét: chậm mà đau. Đòn nào trúng cũng để lại một ấn sét trên người địch, Thiên Phạt đếm ấn mà đánh; cột đồng trên sân giật lan mọi tia sét đánh gần
+    name: 'Thiên Lôi', world: 2, home: [0.866, -0.5], hp: 1150, speed: 0.93, atk: 3.7,
+    basic: { wind: s(0.13), gap: s(0.36), dmg: [28, 28, 28, 46], stun: s(0.5), lunge: [7, 7, 7, 13] }, // búa nặng: vung lâu hơn người khác, trúng thì khựng lâu hơn
+    mark: { max: 5, life: s(7) },
+    z: { name: 'Bổ Sét', cd: s(4), wind: s(0.26), speed: 23, range: 20, r: 0.9, turn: 1.5, zig: 6, bend: 0.62, dmg: 60, stun: s(0.42), up: 4 }, // tia sét chạy sát đất, cứ zig nhịp lại gãy khúc bend rad, nhảy qua được
+    x: { name: 'Cột Thu Lôi', cd: s(9), wind: s(0.16), range: 14, r: 1.7, delay: s(0.24), life: s(8), dmg: 32, stun: s(0.36), near: 4.5, wide: 4.6, zap: 28, shock: s(0.34), again: 24 }, // cắm trúng 32; sét đánh cách cột dưới near mét thì cột giật mọi thứ trong wide mét
+    c: { name: 'Hóa Chớp', cd: s(7), wind: s(0.1), speed: 44, dist: 10, dmg: 48, stun: s(0.36), touch: 1.7 },
+    v: { name: 'Thiên Phạt', cd: s(13), wind: s(0.3), range: 18, r: 2.5, delay: s(1.35), lock: s(0.24), chase: 7.6, dmg: 60, more: 17, stun: s(0.6) }, // mây bám theo địch, đứng lại lock nhịp cuối rồi giáng: 60, mỗi ấn thêm 17
+    f: { name: 'Trời Giáng', range: 17, r: 3.6, delay: s(0.85), lock: s(0.2), chase: 7.2, high: 5 },
   },
 };
 

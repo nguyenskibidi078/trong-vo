@@ -16,7 +16,7 @@ function spawn(id, [hx, hz], old) {
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
     cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
-    hide: 0, blind: 0, lag: 0, tap: null, // hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
+    hide: 0, blind: 0, lag: 0, tap: null, mark: 0, markT: 0, // mark: ấn sét đang mang trên người, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
@@ -35,6 +35,7 @@ export function damage(m, by, spec) {
   if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: 1 - by, x: d.x, y: d.y, z: d.z }); return false; }
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
   d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; if (spec.blind) d.blind = spec.blind;
+  const M = KITS[a.id].mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
   if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
   if (!d.ride) d.rage = Math.min(RULES.rageMax, d.rage + dealt * RULES.rageTaken);
@@ -109,7 +110,7 @@ function move(f) {
   if (f.y <= 0) { f.y = 0; if (f.vy < 0) f.vy = 0; f.jumps = 0; } else if (!f.ground && f.jumps === 0) f.jumps = 1; // bị hất lên vẫn còn một lần nhảy
 }
 
-const RIDES = { thuy: 'c', 'giong+': 'c', son: 'c' };
+const RIDES = { thuy: 'c', 'giong+': 'c', son: 'c', loi: 'c' };
 function separate(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = RULES.body * 2;
   const through = (f) => f.iframes > 0 || (RIDES[tone(f)] ?? '').includes(f.act?.key ?? '-'); // đang né hoặc đang cưỡi con vật thì đi xuyên qua nhau
@@ -124,6 +125,7 @@ function timers(f) {
   if (f.hide > 0) f.hide--; if (f.blind > 0) f.blind--;
   if (f.invuln > 0) f.invuln--;
   if (f.atkCd > 0) f.atkCd--;
+  if (f.markT > 0 && --f.markT === 0) f.mark = 0;
   if (f.ride > 1 || (f.ride && !f.act && !f.force && f.stun <= 0)) if (--f.ride === 0) dismount(f); // đang dở chiêu thì ngựa đợi xong mới tắt
   if (f.chainT > 0 && --f.chainT === 0) f.chain = 0;
   if (f.dashes < RULES.dash.charges && --f.dashCd <= 0) { f.dashes++; f.dashCd = RULES.dash.regen; }

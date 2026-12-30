@@ -1,4 +1,4 @@
-// Năm tướng bản mới: thân, giáp, vũ khí là một lưới liền có xương; áo choàng, lửa, hố đen vẫn vẽ bằng shader của bản cũ
+// Các tướng bản mới: thân, giáp, vũ khí là một lưới liền có xương; áo choàng, lửa, hố đen vẫn vẽ bằng shader của bản cũ
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 import { LIT, lit, tint } from './light.js';
@@ -115,5 +115,9 @@ export function hoaSuMoi(body, map) {
   const line = new THREE.SkinnedMesh(body.geo, stroke(0.0075)); line.frustumCulled = false; line.userData.noShade = true; F.mesh.parent.add(line); line.bind(F.mesh.skeleton, new THREE.Matrix4());
   return Object.assign(F, { breeze: 0, brush: F.hold, ghost: (v) => { F.jade.uniforms.uGhost.value = v; line.visible = v < 0.01; }, grip: [-1.1, 0.6], name: 'hoa' });
 }
-export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi };
+// Thiên Lôi: vai là hai mặt trống sấm, lưng khoác một dải mây giông thỉnh thoảng loé sét
+export function thienLoiMoi(body, map) {
+  const F = figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map), cloakU = cape(F.torso, 0.6, 0.62, 1.30, 1.18, 3); F.torso.children.at(-1).userData.noShade = true; return Object.assign(F, { cloakU, grip: [-0.55, 0.5], name: 'loi' });
+}
+export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2 }; // tướng nặng thì đà trễ hơn
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi };
