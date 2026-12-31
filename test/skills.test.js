@@ -248,7 +248,7 @@ test('Bầy Hồ Ly: chưa trúng đòn, bấm muộn, hay chưa đầy nộ th�
 });
 test('Bầy Hồ Ly: bấm sớm một chút trước khi đòn tới vẫn được nhận', () => { const m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); run(m, 4, tap('f')); damage(m, 1, { dmg: 60, key: 'z' }); assert.equal(cuts(run(m, 2)), 1); });
 test('Bầy Hồ Ly: đòn nhiều nhát thì trả lại các nhát vừa trúng, có mức trần; đòn chết người, chiêu cuối, đòn đã đỡ và đòn trúng hồn thì không phản được', () => {
-  const m = struck(25); for (let i = 0; i < 3; i++) { run(m, 6); damage(m, 1, { dmg: 25, key: 'z' }); } const gone = lost(m, 0); run(m, 1, { f: true }); assert.equal(gone, 100); assert.equal(lost(m, 0), 0);
+  const m = struck(20); for (let i = 0; i < 3; i++) { run(m, 6); damage(m, 1, { dmg: 20, key: 'z' }); } const gone = lost(m, 0); run(m, 1, { f: true }); assert.equal(gone, 80); assert.equal(lost(m, 0), 0);
   const n = struck(F.most + 50); run(n, 1, { f: true }); assert.equal(lost(n, 0), 50); const e = fight('ly', 'thuy', [0, 0, 3]); full(e, 0); e.f[0].hp = 40; damage(e, 1, { dmg: 60, key: 'z' }); assert.equal(e.f[0].veil, 0);
   assert.equal(struck(60, { key: 'f' }).f[0].veil, 0); assert.equal(struck(60, { only: true }).f[0].veil, 0); const b = fight('ly', 'thuy', [0, 0, 3]); full(b, 0); run(b, RULES.block.perfect + 3, { block: true }); damage(b, 1, { dmg: 60, key: 'z' }); assert.ok(lost(b, 0) > 0); assert.equal(b.f[0].veil, 0);
 });
@@ -451,4 +451,13 @@ test('đạn và vùng nào cũng có hình bản nhẹ, để kho hình chưa v
 });
 test('phim của Hố Đen có màu cho mọi tướng bị hút, thiếu một tướng là phim sập', () => {
   for (const f of ['phim-ho', 'cut-horizon']) { const t = readFileSync(new URL(`../src/view/${f}.js`, import.meta.url), 'utf8').match(/TINT = \{(.*?)\};/)[1]; for (const id of Object.keys(KITS)) assert.ok(t.includes(`${id}: [`), `${f} thiếu ${id}`); }
+});
+
+test('đòn thường của Hồ Ly Tinh: đánh sát trước mặt không đau hơn bộ đòn chung, trúng hai nhát từ sau lưng là lướt ra được', () => {
+  const bout = (id, flee) => { const m = fight(id, 'son', [0, 0, 2]), [a, d] = m.f, H = []; d.hp = d.max = flee ? d.hp : 1e6;
+    for (let t = 0; t < 360; t++) { const x = d.x - a.x, z = d.z - a.z, yaw = Math.atan2(-x, -z), look = { x: a.x, y: 1, z: a.z }; if (!H.length && flee) look.x = d.x + x * 9, look.z = d.z + z * 9;
+      step(m, [{ ...idle(), yaw, atk: true, fwd: Math.hypot(x, z) > 1.6 ? 1 : 0, aim: { x: d.x, y: 1, z: d.z } }, { ...idle(), yaw, aim: look, side: 1, dash: !!flee && H.length > 0 && t % 2 > 0 }]);
+      for (const e of m.events) { if (e.t === 'hit') H.push([t, e.dmg, e.back]); if (flee && e.t === 'dash') return H; } } return H; };
+  const dps = (id) => { const h = bout(id), n = h.length - 1 - (h.length - 1) % 4; return h.slice(0, n).reduce((s, e) => s + e[1], 0) / (h[n][0] - h[0][0]) * 60; };
+  assert.ok(dps('ly') <= dps('thuy') * 1.02, `${dps('ly')} so với ${dps('thuy')}`); const h = bout('ly', true); assert.ok(h[0][2]); assert.equal(h.length, 2);
 });
