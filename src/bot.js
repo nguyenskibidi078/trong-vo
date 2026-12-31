@@ -37,8 +37,9 @@ export function createBot(level, seed) {
   };
   const willing = (id) => { if (!roll.has(id)) roll.set(id, rnd() < L.dodge); return roll.get(id); };
 
+  const early = (n) => (n > 9 ? n + RULES.block.perfect - 9 : n); // tay nghề máy đo theo nhịp perfect 9 nhịp. Người chơi được nới nhịp thì máy vẫn trật như cũ
   // Có đỡ đòn này không: null là không, off là giơ lên trước lúc trúng mấy nhịp. Canh perfect thì giơ sát giờ, còn lại giơ sớm cho chắc
-  const plan = (id) => { if (!arms.has(id)) { const yes = rnd() < (L.guard ?? 0), fine = rnd() < (L.sharp ?? 0), slip = (rnd() + rnd() + rnd() - 1.5) * 2 * (L.slip ?? 0); arms.set(id, yes ? { off: fine ? 5 + slip : 12 + rnd() * 12 } : null); } return arms.get(id); };
+  const plan = (id) => { if (!arms.has(id)) { const yes = rnd() < (L.guard ?? 0), fine = rnd() < (L.sharp ?? 0), slip = (rnd() + rnd() + rnd() - 1.5) * 2 * (L.slip ?? 0); arms.set(id, yes ? { off: early(fine ? 5 + slip : 12 + rnd() * 12) } : null); } return arms.get(id); };
 
   // Tìm mối nguy gần nhất: { dx, dz: hướng thoát, t: giây còn lại, jump, walk }
   function danger(me, o, foeId) {
