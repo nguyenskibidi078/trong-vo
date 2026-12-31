@@ -1,5 +1,5 @@
 // Hố Đen ngoài trận. Ra sân: người xưa kể nhật thực là gấu ăn mặt trời. Mặt trời bị cắn ba miếng thì hết, còn trơ vành lửa; máy quay lùi lại mới biết cái vành ấy chính là đầu của gã.
-// Ăn mừng: gã chỉ cúi đầu xuống, kẻ thua bị kéo dài như sợi mì, quấn quanh cái đầu rồi mất hút; vành lửa phình lên một nhịp rồi lặng
+// Ăn mừng: gã chỉ cúi đầu xuống, kẻ thua bị vặn từ chân lên như vắt khăn, dài ra, quấn quanh cái đầu rồi mất hút; vành lửa phình lên một nhịp rồi lặng
 import { PI, S, K, V, backdrop, bump, clamp, lin, mix, out, reel, ss } from './phim.js';
 import { NEBULA } from './chung.js';
 import { U } from './glsl.js';
@@ -41,30 +41,31 @@ export const buildVao = (o) => reel({ ...o, len: VAO }, (C) => {
 });
 
 // ---------- Ăn mừng ----------
-const HIT = 0.62, NUOT = 2.18, LEN = 4.8, GOT = 2.7, DAU = 1.16;
+const HIT = 0.5, NUOT = 2.62, CAT = 1.72, LEN = 5.1, GOT = 1.4, DAU = 1.16;
 export const buildMung = (o) => reel({ ...o, len: 99 }, (C) => {
-  const { fx, art } = C, a = V(), b = V(), c = V(), H = V(), truc = V(), star = fx.KIND.STAR; let cau = null, giau = null;
-  C.every(HIT, NUOT - 0.2, () => fx.emit(1.5, star, { at: H.toArray(), inward: 1.6, life: [0.3, 0.55], size: [0.02, 0.07] }));
+  const { fx, art } = C, a = V(), b = V(), c = V(), H = V(), truc = V(), doc = V(), star = fx.KIND.STAR; let cau = null, giau = null;
+  C.every(HIT, NUOT - 0.2, () => fx.emit(1.2, star, { at: H.toArray(), inward: 1.6, life: [0.3, 0.55], size: [0.02, 0.07] }));
   C.cue(NUOT, () => art.loe(H.x, H.y, H.z, 1.5, [2.4, 1.25, 0.42], 0.22));
   return {
     tune: 'ho:mung', start() { C.E.copy(C.A); cau = C.hero.head.children.find((g) => g.children[0]?.geometry?.parameters?.radius === 0.155); giau = null; },
     update(t, cam, post) {
-      const F = C.hero, L = C.foe, T = U.uTime.value, k = lin(HIT, NUOT, t), an = k * k * (1.6 - 0.6 * k), no = bump(NUOT - 0.10, NUOT + 0.55, t), lang = ss(NUOT + 0.1, NUOT + 0.9, t); C.land(2, t, 0.6); C.dark(0.25 + 0.25 * ss(HIT, 1.4, t) * (1 - lang)); post.uBars.value = ss(0, 0.2, t) * (1 - ss(LEN - 0.4, LEN, t)); F.cloakU.uSpeed.value = 1; F.cloakU.uLift.value = 0.15 + 0.05 * S(T) + 0.25 * no;
+      const F = C.hero, L = C.foe, T = U.uTime.value, k = lin(HIT + 0.45, NUOT, t), an = k ** 1.7, nhac = ss(HIT - 0.15, 1.25, t), no = bump(NUOT - 0.10, NUOT + 0.55, t), lang = ss(NUOT + 0.1, NUOT + 0.9, t); C.land(2, t, 0.6); C.dark(0.25 + 0.15 * ss(HIT, 1.4, t) * (1 - lang)); post.uBars.value = ss(0, 0.2, t) * (1 - ss(LEN - 0.4, LEN, t)); F.cloakU.uSpeed.value = 1; F.cloakU.uLift.value = 0.15 + 0.05 * S(T) + 0.25 * no;
       // Gã không động tay, chỉ cúi đầu xuống; nuốt xong thì ngửa lên rồi đứng im
-      C.put(F, C.A, 0); C.play(F, {}, [[0, { ...NEN, np: 10 }], [HIT, { ...NEN, np: 26, tp: 10 }], [NUOT - 0.15, { ...NEN, np: 20, tp: 12, hy: -0.04 }], [NUOT + 0.12, { ...NEN, np: -16, tp: -8 }], [NUOT + 1.0, { ...NEN, np: 2, tp: -3 }]], t); F.head.localToWorld(H.set(0, 0.24, 0)); if (cau) cau.scale.setScalar(DAU * (1 + 0.10 * k * (t < NUOT) + 0.62 * no)); C.lenses.push([H.clone(), 0.7 + 0.5 * k * (1 - lang) + 0.8 * no]);
-      // Kẻ thua: đầu bị hút trước, cả người dài ra thành một dải, quấn quanh cái đầu gã rồi rơi vào trong
-      C.put(L, C.at(a, GOT, 0, 0.18 + 0.22 * ss(HIT - 0.25, HIT + 0.35, t)), 0, -1.52); C.act(L, { limp: 1 }); truc.copy(C.f).multiplyScalar(0.34).addScaledVector(C.r, 0.12).setY(1).normalize();
-      if (!hut(L, H, an, truc, 7.6)) { L.root.position.lerp(H, an); L.root.scale.setScalar(Math.max(0.001, 1 - an)); } giau ??= lot(L, (q) => q.material.uniforms === L.cloakU); giau(t > HIT); L.root.visible = t < NUOT;
-      if (t < 1.42) { const q = ss(0, 1, lin(0, 1.42, t)); C.lens(cam, C.at(b, mix(2.8, 2.3, q), mix(3.9, 3.3, q), mix(0.95, 1.25, q)), C.at(c, mix(1.35, 0.95, q), 0, mix(0.85, 1.12, q)), mix(46, 44, q), 0.02, 0.04 * k); }
-      else { const q = ss(0, 1, lin(1.42, NUOT, t)), w = out(lin(NUOT, 3.6, t), 2.4), r = mix(mix(2.35, 1.95, q), 3.1, w), v = mix(0.72, 0.12, w) + 0.04 * S(T * 0.4) * w; C.lens(cam, C.at(b, K(v) * r, S(v) * r, mix(2.0, 1.25, w)), C.at(c, 0.12 * (1 - w), 0, mix(1.60, 1.28, w)), mix(50, 42, w), 0.05 * (1 - w), 0.05 * q * (1 - w) + 0.25 * Math.exp(-Math.max(0, t - NUOT) * 9) * (t > NUOT)); C.smear(cam, post, H, 0.05 * q * (t < NUOT)); }
+      C.put(F, C.A, 0); C.play(F, {}, [[0, { ...NEN, np: 10 }], [HIT, { ...NEN, np: 24, tp: 8 }], [NUOT - 0.15, { ...NEN, np: 14, tp: 8, hy: -0.04 }], [NUOT + 0.12, { ...NEN, np: -16, tp: -8 }], [NUOT + 1.0, { ...NEN, np: 2, tp: -3 }]], t); F.head.localToWorld(H.set(0, 0.24, 0)); if (cau) cau.scale.setScalar(DAU * (1 + 0.10 * k * (t < NUOT) + 0.62 * no)); C.lenses.push([H.clone(), 0.7 + 0.4 * k * (1 - lang) + 0.8 * no]);
+      // Kẻ thua: bị nhấc khỏi sân, chân chĩa về phía gã; giáp vặn từ chân lên như vắt khăn, rồi cả người dài ra, quấn quanh cái đầu và mảnh dần
+      const ng = -1.52 + 0.12 * nhac; C.put(L, C.at(a, GOT, 0, mix(0.18, 1.12, nhac)), PI, ng); if (L.rig) L.rig.hide.hold = false;
+      C.play(L, { limp: 1 - 0.85 * nhac }, [[0, {}], [1.05, { fly: 1, ox: 0.34, oy: 0.92, oz: 0.10, gx: -0.34, gy: 0.90, gz: 0.10, az: 0, el: 80, lx: 0.14, rx: -0.14, lz: 0.02, rz: 0.1, lp: 40, rp: 40, np: -26, tp: -8 }]], t); doc.copy(C.f).multiplyScalar(-S(ng)).setY(K(ng)).normalize(); truc.copy(C.f).multiplyScalar(0.34).addScaledVector(C.r, 0.12).setY(1).normalize();
+      if (!hut(L, H, an, { truc, vong: 7.2, goc: L.root.position, doc, xoan: 1.45 * ss(HIT + 0.2, 1.95, t) })) { L.root.position.lerp(H, an); L.root.scale.setScalar(Math.max(0.001, 1 - an)); } giau ??= lot(L, (q) => q.material.uniforms === L.cloakU); giau(t > HIT); L.root.visible = t < NUOT;
+      if (t < CAT) { const q = ss(0, 1, lin(0, CAT, t)); C.lens(cam, C.at(b, mix(2.4, 2.1, q), mix(4.1, 3.7, q), mix(0.95, 1.5, q)), C.at(c, mix(1.55, 1.62, q), 0, mix(0.90, 1.28, q)), mix(47, 50, q), 0.02, 0.04 * k); }
+      else { const q = ss(0, 1, lin(CAT, NUOT, t)), w = out(lin(NUOT, 4.0, t), 2.4), r = mix(mix(2.75, 2.05, q), 3.1, w), v = mix(0.80, 0.12, w) + 0.04 * S(T * 0.4) * w; C.lens(cam, C.at(b, K(v) * r, S(v) * r, mix(2.0, 1.25, w)), C.at(c, 0.25 * (1 - q) * (1 - w), 0, mix(1.60, 1.28, w)), mix(50, 42, w), 0.05 * (1 - w), 0.05 * q * (1 - w) + 0.25 * Math.exp(-Math.max(0, t - NUOT) * 9) * (t > NUOT)); C.smear(cam, post, H, 0.04 * q * (t < NUOT)); }
     },
-    end() { hut(C.foe, null, 0); giau?.(false); cau?.scale.setScalar(DAU); },
+    end() { hut(C.foe); giau?.(false); cau?.scale.setScalar(DAU); },
   };
 });
 
 export const SCORE = {
   'ho:vao': [[[0, 'dread', 0.5, 0, 1.3], ...CAN.map((q, i) => [q, 'chomp', 0.8 + 0.1 * i, 0.3 - 0.3 * i, 1 - 0.12 * i]), [KIN, 'eclipse', 0.6], [LO, 'warp', 0.8, 0, 1.2], [2.1, 'suck', 0.7], [NAM, 'hox', 0.9], [NAM + 0.02, 'trong', 0.8, 0, 0.8]], [KIN + 0.32, LO - 0.04], VAO],
-  'ho:mung': [[[0, 'muffle', 0.5], [HIT, 'suck', 0.8, 0, 0.8], [1.35, 'warp', 0.5, 0, 0.9], [NUOT - 0.25, 'gulp', 0.8, 0, 0.8], [NUOT, 'implode', 0.7], [3.1, 'trong', 0.7, 0, 0.7]], [NUOT + 0.35, 3.05], LEN],
+  'ho:mung': [[[0, 'muffle', 0.5], [HIT, 'suck', 0.8, 0, 0.8], [1.6, 'warp', 0.5, 0, 0.9], [NUOT - 0.25, 'gulp', 0.8, 0, 0.8], [NUOT, 'implode', 0.7], [3.55, 'trong', 0.7, 0, 0.7]], [NUOT + 0.35, 3.5], LEN],
 };
 export default { vao: VAO, mung: LEN, cau: 'Thêm một ngôi sao tắt', phim: { 'ho:vao': buildVao, 'ho:mung': buildMung }, ha(fx, v, d) {
   const A = fx.art(), h = [v.x, v.y + 1.1, v.z]; A.loe(...h, 1.4, [2.3, 1.2, 0.42], 0.2); fx.emit(70, fx.KIND.STAR, { at: h, box: 0.4, v: [d.x * 2, 0.6, d.z * 2], speed: [0.5, 4], life: [0.8, 1.6], size: [0.05, 0.2], g: 0 }); A.puff(9, NEBULA, { at: h, box: 0.4, v: [d.x * 3, 0.3, d.z * 3], speed: [0.5, 2.5], life: [0.9, 1.6], size: [0.6, 1.3], hot: 0.9 });
