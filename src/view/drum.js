@@ -5,6 +5,7 @@ import { TOUCH } from './device.js';
 import { SHADE, L, HAT } from './light.js';
 import { LITE } from './prefs.js';
 import { RULES } from '../sim/data.js';
+import { SAN, VET } from './vet.js';
 
 export const R = RULES.radius;
 let seed = 7;
@@ -105,7 +106,7 @@ const VERT = /* glsl */`
 varying vec3 vW,vN; varying vec2 vP;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vP=position.xz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
-const FLOOR = (refl) => /* glsl */`
+const FLOOR = (refl) => SAN.dau + /* glsl */`
         void main(){
           vec2 uv=vW.xz/${R}.*.5+.5,t=terr(vW.xz); vec2 e=vec2(1./2048.,0.);
           if(t.x==1.) uv+=(vec2(fbm3(vW.xz*2.6),fbm3(vW.xz*2.6+5.))-.45)*.0026;  // nét tay run
@@ -113,8 +114,11 @@ const FLOOR = (refl) => /* glsl */`
           float hx=texture2D(uPat,uv+e.xy).r-texture2D(uPat,uv-e.xy).r, hz=texture2D(uPat,uv+e.yx).r-texture2D(uPat,uv-e.yx).r;
           vec3 V=normalize(cameraPosition-vW);
           vec3 N=normalize(vec3(-hx*.55+(vn(vW.xz*1.3)-.5)*.02,1.,-hz*.55+(vn(vW.xz*1.3+9.)-.5)*.02));
+          ${SAN.truoc}
           ${refl}
-          float sh=uShadeOn>.5?shadeOf(vW,2.6)*mix(1.,feetShadow(vW.xz),.35):feetShadow(vW.xz); vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,sh); for(int i=0;i<2;i++) if(uVan[i].w>0.){ float d=length(vW.xz-uVan[i].xy)-uVan[i].z; float g=d<0.?exp(d*.8):exp(-d*d*9.),ve=smoothstep(.15,.6,pat.r); col=mix(col,uVanC[i]*(ve*1.1+.07),min(1.,uVan[i].w*1.5)*g*(.35+.65*ve)); col+=uVanC[i]*uVan[i].w*exp(-d*d*9.)*.22; } if(uLit[0].w>0.) { vec3 l=hat(vW,t.x==1.?col*.16:col*.8+vec3(.018)+pat.r*.08,.5,.2,N,V,.2); col+=l/(1.+.45*max(l.r,max(l.g,l.b))); }
+          float sh=uShadeOn>.5?shadeOf(vW,2.6)*mix(1.,feetShadow(vW.xz),.35):feetShadow(vW.xz); vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl*(1.-.8*max(nat,ranh)),sh);
+          ${SAN.sau}
+           for(int i=0;i<2;i++) if(uVan[i].w>0.){ float d=length(vW.xz-uVan[i].xy)-uVan[i].z; float g=d<0.?exp(d*.8):exp(-d*d*9.),ve=smoothstep(.15,.6,pat.r); col=mix(col,uVanC[i]*(ve*1.1+.07),min(1.,uVan[i].w*1.5)*g*(.35+.65*ve)); col+=uVanC[i]*uVan[i].w*exp(-d*d*9.)*.22; } if(uLit[0].w>0.) { vec3 l=hat(vW,t.x==1.?col*.16:col*.8+vec3(.018)+pat.r*.08,.5,.2,N,V,.2); col+=l/(1.+.45*max(l.r,max(l.g,l.b))); }
           gl_FragColor=vec4(airOf(col,t.x,length(cameraPosition-vW))*(1.-.0),1.);
         }`;
 
@@ -137,7 +141,7 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
       fragmentShader: WORLD + SHADE + HAT + 'uniform vec4 uVan[2]; uniform vec3 uVanC[2]; uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
     },
   });
-  Object.assign(floor.material.uniforms, shared({ uPat, uShade: L.uShade, uShadeM: L.uShadeM, uShadeOn: L.uShadeOn }));
+  Object.assign(floor.material.uniforms, shared({ uPat, uVetSan: VET, uShade: L.uShade, uShadeM: L.uShadeM, uShadeOn: L.uShadeOn }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 

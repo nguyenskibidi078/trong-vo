@@ -106,8 +106,9 @@ const HERO = {
     c: ['Giật Hồn', 'Lướt xuyên qua địch, giật hồn họ ra đứng sau lưng.'],
     cz: ['Giật Hồn rồi Vuốt Hồ', 'Một nhát cào trúng cả người lẫn hồn: đau hai lần.'], cn: ['Địch lấy lại hồn', 'Địch chạy lại chạm vào hồn mình thì hồn nhập về.'],
     v: ['Cửu Vĩ', 'Chín đuôi quật liên hồi, đuôi cuối quăng địch ra sau lưng.'],
-    f: ['Bầy Hồ Ly', 'Hóa cáo đuổi theo rồi vồ. Trúng thì chín đuôi tách thành chín cô, vây kín mà cào. Chạy thẳng không thoát.'],
-    ne: ['Né Bầy Hồ Ly', 'Lướt sang bên đúng lúc cáo khựng lại lấy đà thì mới thoát.'],
+    f: ['Bầy Hồ Ly', 'Đòn phản: vừa bị đánh trúng thì bấm. Địch chỉ chém trúng ảo ảnh, quay lại thì cả bầy đã đứng đó.'],
+    fv: ['Phản lúc đang choáng', 'Đang choáng hay đang bị cuốn đi vẫn bấm được, miễn là trong nửa giây.'],
+    ne: ['Bấm khi chưa bị đánh', 'Chưa bị đánh trúng thì bấm không ra gì, nộ vẫn còn nguyên.'],
     phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
   } },
 };
@@ -117,10 +118,10 @@ let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalT
 function group(id, list, pick, first) { const box = $(id); box.replaceChildren(); for (const [k, text] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.id = `${id}-${k}`; b.setAttribute('aria-pressed', k === first); b.onclick = () => { for (const o of box.children) o.setAttribute('aria-pressed', o === b); pick(k); }; box.append(b); } }
 
 // Tiếng: cùng cách gọi với main.js
-const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92], lyz: [1, 1.1, 0.88], lyf: [1, 1.5] };
+const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92], lyz: [1, 1.1, 0.88] };
 function hear(m, e) {
   const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r);
-  if (e.t === 'crouch') sfx('snarl', vol); else if (e.t === 'bolt') sfx('bolt', vol * 0.9, 1 + e.n * 0.018); else if (e.t === 'dent') sfx('dent', vol, e.hp < 30 ? 0.85 : 1); else if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'fire') { sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); }
+  if (e.t === 'bolt') sfx('bolt', vol * 0.9, 1 + e.n * 0.018); else if (e.t === 'dent') sfx('dent', vol, e.hp < 30 ? 0.85 : 1); else if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'fire') { sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); }
   else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') sound.cut(e.id + '+', e.id);
 }
 

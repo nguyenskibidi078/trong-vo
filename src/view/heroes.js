@@ -52,7 +52,7 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
 // Áo choàng nước của bản đầu: người dùng thích tấm này hơn nên giữ nguyên dòng chảy, vân vàng, gấu bọt rách và cách bay; chỉ lùi ra sau cho vừa lưng giáp
 function cloak(torso) {
   const cg = new THREE.PlaneGeometry(1, 1, 22, 30).translate(0, -0.5, 0);
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 } });
   const m = new THREE.Mesh(cg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
       uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW,vN;
@@ -62,11 +62,11 @@ function cloak(torso) {
         return vec3(x*wd+uSway*v*v,-v*(1.40-uSpeed*.035-uLift*.35),-.168-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
       void main(){ vT=uv; vec3 p=f(uv),a=f(uv+vec2(.012,0.))-p,b=p-f(uv-vec2(0.,.012)); vN=normalize(mat3(modelMatrix)*cross(a,b)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: NOISE + /* glsl */`
-      uniform float uTime,uDark,uInk; uniform vec3 uL; varying vec2 vT; varying vec3 vW,vN;
+      uniform float uTime,uDark,uInk,uRach; uniform vec3 uL; varying vec2 vT; varying vec3 vW,vN;
       void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<0.)N=-N; float v=1.-vT.y;
         float flow=fbm(vec2(vT.x*7.+fbm3(vec2(vT.x*4.,v*3.-uTime*.7))*1.6,v*2.6-uTime*.95));
         float ln=abs(fract(flow*7.)-.5); float gold=smoothstep(.10,.0,.5-ln)*smoothstep(.1,.55,v);
-        float edge=.90+.10*vn(vec2(vT.x*13.,uTime*1.4))-.14*vn(vec2(vT.x*31.,uTime*2.1)); float a=smoothstep(edge,edge-.05,v);
+        float edge=.90-uRach*(.12+.62*pow(vn(vec2(vT.x*7.+3.,2.)),1.6)+.16*vn(vec2(vT.x*37.,5.)))+.10*vn(vec2(vT.x*13.,uTime*1.4))-.14*vn(vec2(vT.x*31.,uTime*2.1)); float a=smoothstep(edge,edge-.05,v);
         float foam=smoothstep(edge-.13,edge-.01,v)*step(.42,vn(vec2(vT.x*46.,v*40.-uTime*5.)));
         float fr=pow(clamp(1.-dot(N,V),0.,1.),2.5), sp=pow(max(dot(reflect(-V,N),uL),0.),34.);
         float lit=.35+.9*max(dot(N,uL),0.); vec3 c=mix(vec3(.001,.022,.028),vec3(.02,.30,.28),smoothstep(.25,.8,flow)*lit+fr*.55);

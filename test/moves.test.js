@@ -28,6 +28,11 @@ test('đứng, chạy mọi hướng, tiếp đất: chân không lún, tay khô
     if (slip > 0.06 || sink < -0.05 || off > 0.06 || tip < -0.12) bad.push(`${id} ${name}: tay hụt ${slip.toFixed(2)}, lệch cán ${off.toFixed(2)}, chân ${sink.toFixed(2)}, mũi ${tip.toFixed(2)}`); }
   assert.deepEqual(bad, []);
 });
+test('dáng Block: tay với tới vũ khí, hai tay nắm đúng cán, chân đứng trên đất, kể cả lúc bị nện và lúc perfect', () => {
+  const bad = []; for (const id in cast) for (const g of [{ k: 1 }, { k: 1, hit: 1 }, { k: 1, ok: 1 }]) for (const p of [{}, { run: 0.45, walk: 1 }, { run: 0.45, walk: 3, dir: [1, 0] }]) { const P = compose(cast[id], { seat: seat(id), ...p, guard: g }, 0), r = look(cast[id], P), sink = Math.min(...r.soles);
+    if (r.slip > 0.1 || (P.ok > 0.99 && r.off > 0.08) || sink < -0.05 || r.hand.z < (g.hit ? 0.08 : 0.15)) bad.push(`${id} ${JSON.stringify(g)} ${p.run ?? 0}: tay hụt ${r.slip.toFixed(2)}, lệch cán ${r.off.toFixed(2)}, chân ${sink.toFixed(2)}, tay trước ${r.hand.z.toFixed(2)}`); }
+  assert.deepEqual(bad, []);
+});
 test('chạy không trượt chân: bàn chân đang bám đất đứng yên so với sân', () => {
   for (const run of [0.4, 0.7, 1]) { const v = run * 8, dt = 1 / 60, step = (dt * v * Math.PI * 2) / stride(run); let walk = 0, z = 0, was = null, slide = 0, n = 0;
     for (let i = 0; i < 120; i++) { const r = look(cast.thuy, compose(cast.thuy, { run, walk }, 0)); r.feet.forEach((f, s) => { if (was && f.y < 0.07 && was[s].y < 0.07) { slide += Math.abs(f.z - was[s].z + v * dt); n++; } }); was = r.feet; walk += step; }

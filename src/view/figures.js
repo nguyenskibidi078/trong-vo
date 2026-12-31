@@ -268,7 +268,7 @@ export function eclipse({ head, hips, torso }, { dusk = mat('dusk'), gold = mat(
   mesh(mergeGeometries(Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2 + 0.2 * Math.sin(i * 7), r = 0.52 + 0.1 * Math.sin(i * 12.9), k = 0.016 + 0.02 * Math.abs(Math.sin(i * 5.3)); return new THREE.IcosahedronGeometry(k, 0).scale(1.5, 0.75, 1).rotateY(i * 2.1).rotateX(i).translate(Math.cos(a) * r, 0.02 * Math.sin(i * 3.7), Math.sin(a) * r); })), dusk, rocks).frustumCulled = false;
   const ring = mesh(new THREE.RingGeometry(0.4, 0.68, 64, 1).rotateX(-Math.PI / 2), beltMat(), belt); ring.renderOrder = 4;
   // Áo choàng: một mảnh trời đêm cháy mép, giữa lưng là nhật thực
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 } });
   const cloak = mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
       uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW;
@@ -276,9 +276,9 @@ export function eclipse({ head, hips, torso }, { dusk = mat('dusk'), gold = mat(
         vec3 p=vec3(x*w+uSway*v*v,-v*(1.52-uSpeed*.03-uLift*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uSpeed*.12)+(sin(v*6.-uTime*(2.4+uSpeed*.4)+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: NOISE + STARS + /* glsl */`
-      uniform float uTime,uInk; varying vec2 vT; varying vec3 vW;
+      uniform float uTime,uInk,uRach; varying vec2 vT; varying vec3 vW;
       void main(){ float v=max(1.-vT.y,0.),x=(vT.x-.5)*mix(.60,1.62,pow(v,.75)),n=fbm3(vec2(vT.x*9.,v*7.-uTime*.5)),up=smoothstep(.0,.45,v);
-        float tail=.80+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
+        float tail=.80-uRach*(.06+.62*pow(vn(vec2(vT.x*8.+3.,2.)),1.6)+.15*vn(vec2(vT.x*41.,5.)))+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
         vec3 c=deep(vW)*1.25; vec2 q=vec2(x,(v-.36)*1.5); float r=length(q),a=atan(q.y,q.x);
         c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r); // nhật thực, tán lửa toả mười bốn tia
         c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e); gl_FragColor=vec4(mix(c,vec3(.03),uInk),1.); }` }), torso, 0, 0.64, 0);
@@ -341,16 +341,16 @@ function fuse(J) {
 
 // Áo choàng. tone 0: vải son cháy sém, lửa liếm từ gấu lên; 1: vải xanh thêu núi chồng lên núi, nét vàng; 2: cả tấm là lửa
 export function cape(torso, y, top, low, len, tone) {
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uGust: { value: new THREE.Vector2() }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 }, uGust: { value: new THREE.Vector2() }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
   mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
       uniform float uTime,uSpeed,uLift,uSway; uniform vec2 uGust; uniform vec3 uW; varying vec2 vT; varying vec3 vW;
       void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vec3(x*mix(uW.x,uW.y,pow(v,.8))+uSway*v*v,-v*(uW.z-uSpeed*.03-uLift*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uSpeed*.13)+(sin(v*6.-uTime*(2.6+uSpeed*.5)+x*4.)*.05+sin(x*17.+uTime)*.032)*v); p.x+=uGust.x*v*v*.95; p.z-=uGust.y*v*(.45+.35*sin(v*5.-uTime*19.+x*6.)); p.y+=uGust.y*v*v*.42; // thân vặn mạnh thì vải quất theo
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: NOISE + HAT + /* glsl */`
-      uniform float uTime,uInk,uDark,uTone; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
+      uniform float uTime,uInk,uDark,uTone,uRach; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
       void main(){ vec3 N=normalize(cross(dFdx(vW),dFdy(vW))),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float v=1.-vT.y,x=vT.x-.5,lit=.30+.95*max(dot(N,uL),0.),fr=pow(1.-max(dot(N,V),0.),3.),side=min(vT.x,1.-vT.x); vec3 c;
-        float tail=.93+.07*vn(vec2(vT.x*11.,2.))-(uTone<.5?.26:.10)*vn(vec2(vT.x*27.,7.)),e=min(tail-v,side*1.4+.01-.02*vn(vec2(v*22.,3.))*v); if(e<0.) discard;
+        float tail=.93-uRach*(.08+.60*pow(vn(vec2(vT.x*8.+3.,2.)),1.6)+.15*vn(vec2(vT.x*41.,5.)))+.07*vn(vec2(vT.x*11.,2.))-(uTone<.5?.26:.10)*vn(vec2(vT.x*27.,7.)),e=min(tail-v,side*1.4+.01-.02*vn(vec2(v*22.,3.))*v); if(e<0.) discard;
         if(uTone<.5){ float n=fbm3(vec2(x*9.,v*4.+uTime*.35)),f=v+.34*(n-.45)+.05*sin(x*40.); c=mix(vec3(.46,.026,.012),vec3(.13,.008,.008),fbm3(vec2(x*26.,v*3.)))*lit; for(int i=0;i<3;i++){ float h=.52+.14*float(i),d=abs(f-h-.10*pow(abs(sin(x*(17.-4.*float(i))+float(i)*2.)),.6)); c+=vec3(1.45,.80,.22)*smoothstep(.014,.004,d)*(.25+.7*lit); } // ngọn lửa thêu chỉ vàng
           c+=vec3(3.2,.95,.14)*smoothstep(.07,.0,e)*(.5+.6*n)+vec3(.8,.10,.02)*smoothstep(.26,.0,e)*.7; }
         else { c=mix(vec3(.60,.38,.12),vec3(.16,.20,.10),smoothstep(0.,.36,v))*.55*lit; float s=length(vec2(x*1.25,v-.20)); c=mix(c,vec3(1.35,.66,.18)*(.55+.6*lit),smoothstep(.095,.088,s)); // mặt trời lặn sau năm lớp núi, lớp gần thì sẫm

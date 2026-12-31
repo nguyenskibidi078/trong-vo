@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { braced } from './do.js';
 
 // Một dáng là một bộ số trong khung thân (+z trước mặt, +x bên trái, góc tính bằng độ). Chỉ đặt hông, vũ khí và bàn chân; vai, khuỷu, gối do solve() tự tính.
 // h*: hông (x y z dời chỗ; p w r cúi, xoay, nghiêng) · t*: thân trên · n*: đầu · g*: tay phải so với hông · az el: hướng lưỡi (-90 là bên phải, 180 là sau lưng; el quá 90 là vắt ra sau đầu)
@@ -272,6 +273,7 @@ export function compose(F, p, t) {
   if (p.land && !up) { P.hy -= 0.3 * p.land; P.tp += 20 * p.land; P.lx += 0.08 * p.land; P.rx -= 0.08 * p.land; P.ox += 0.14 * p.land; if (P.el < 0) P.el *= 1 - 0.6 * p.land; } // nhún xuống thì nhấc mũi vũ khí khỏi mặt đất
   if (p.raise) P = blend(P, { ...P, ...RAISE }, p.raise);
   if (act) { const a = act.a ?? 1, w = a * (act.sw > 0 ? 1 : ss(0, 1, act.wu)), S = strike(id, act); P = { ...blend(P, S, w, w * (1 - 0.85 * ss(0.35, 0.9, run)) * (1 - 0.8 * air)), turn: S.turn }; }
+  if (p.guard?.k > 0.01) P = braced(P, up ? id + '+' : id, p.guard, run, blend); // dáng Block, xem do.js
   if (p.hurt) P = blend(P, { ...P, ...HURT }, p.hurt, p.hurt * (1 - air));
   if (p.limp) { const s = Math.sin(t * 2.1) * 0.05; P = blend(P, { ...P, ...LIMP, gy: LIMP.gy + s, oy: LIMP.oy - s, lz: LIMP.lz + s }, p.limp); }
   if (p.lean) { P.hr -= p.lean * 0.4; P.tr -= p.lean; }
