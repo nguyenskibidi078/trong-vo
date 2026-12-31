@@ -4,12 +4,28 @@ import { NOISE, OPT, shared } from './glsl.js';
 
 const N = 40, SUB = 6, LAST = 0.15; // số lát, số lát chen giữa hai khung hình, vệt sống mấy giây
 // in, out: đầu trong và đầu ngoài của lưỡi tính dọc cán; upto: nét nào sau phần này của đòn thì thôi vẽ. Tướng nào chưa khai thì chưa có vệt
-const STYLE = { loi: { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [0.42, 1.0, 2.9], body: [0.05, 0.11, 0.34] } };
+// k: chất của vệt. 0 sét, 1 bụi đá, 2 nước, 3 lửa, 4 mực khô, 5 khoảng không, 6 vuốt
+const STYLE = {
+  loi: { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [0.42, 1.0, 2.9], body: [0.05, 0.11, 0.34] },
+  son: { in: -0.62, out: -1.52, upto: 0.56, k: 1, hot: [1.7, 1.3, 0.42], body: [0.30, 0.25, 0.16] },
+  thuy: { in: -0.45, out: -1.66, upto: 0.5, k: 2, hot: [0.55, 1.7, 1.9], body: [0.03, 0.26, 0.34] },
+  giong: { in: -1.45, out: -2.45, upto: 0.5, k: 3, hot: [2.2, 0.95, 0.24], body: [0.34, 0.12, 0.04] },
+  'giong+': { in: -0.7, out: -2.2, upto: 0.5, k: 3, hot: [3.0, 1.1, 0.2], body: [0.7, 0.16, 0.03] },
+  hoa: { in: -0.95, out: -1.62, upto: 0.56, k: 4, hot: [0.95, 0.88, 0.74], body: [0.012, 0.013, 0.02] },
+  ho: { in: -0.35, out: -1.86, upto: 0.5, k: 5, hot: [2.4, 0.95, 0.3], body: [0.05, 0.015, 0.13] },
+  ly: { in: 0.02, out: -0.42, upto: 0.5, k: 6, hot: [0.45, 1.8, 1.7], body: [0.04, 0.2, 0.2] },
+};
 const VERT = `attribute vec2 aT; varying vec2 vT; varying float vF; void main(){ vT=aT; vec4 w=modelMatrix*vec4(position,1.); vF=smoothstep(.9,3.4,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG = NOISE + /* glsl */`uniform float uTime,uFoe,uFade; uniform int uK; uniform vec3 uHot,uBody; varying vec2 vT; varying float vF;
 void main(){ float a=vT.x,v=vT.y; if(a>=1.) discard; vec3 hot=uFoe>.5?vec3(2.2,.55,1.35):uHot; float left=1.-a,n=fbm3(vec2(v*6.,a*3.5-uTime*3.)),body=smoothstep(a*1.05,a*1.05+.35,n*.6+v*.62)*smoothstep(0.,.45,v); vec3 c=mix(uBody,hot*.34,v*v)*body*left; float al=body*left*.62;
   if(uK==0){ float tk=floor(uTime*24.); for(int i=0;i<3;i++){ float fi=float(i),y=.95-.27*fi+(vn(vec2(a*(9.+5.*fi)+tk*3.7,fi*9.+tk))-.5)*(.16+.10*fi),d=abs(v-y),k=(smoothstep(.040,.008,d)+.28*exp(-d*16.))*left*left; c+=mix(hot,vec3(2.4,2.9,3.4),smoothstep(.03,.0,d))*k*(1.-.25*fi); al=max(al,k*.8); } }
-  float ed=smoothstep(.86,1.,v)*pow(left,1.6); c+=mix(hot,vec3(3.),.35)*ed*.9; al=max(al,ed); float w=vF*uFade; gl_FragColor=vec4(c*w,min(al,1.)*w); }`;
+  else if(uK==1){ float g=vn(vec2(v*13.,a*9.))*.6+vn(vec2(v*31.,a*22.+5.))*.4,h=smoothstep(a*.95-.12,a*.95+.12,g*.8+v*.4); c=uBody*(.5+1.2*g)*h; al=h*(.5+.5*left)*smoothstep(0.,.2,v)*.95; }
+  else if(uK==2){ float f=smoothstep(.52,.78,vn(vec2(v*15.,a*4.-uTime*5.))*.7+vn(vec2(v*34.,a*9.-uTime*7.))*.35+.25*v-.45*a); c+=mix(hot,vec3(1.1,1.35,1.4),.6)*f*left*.75; al=max(al*1.2,f*left*.8); }
+  else if(uK==3){ float h=v*.95+(n-.5)*1.1-a*1.15; c=mix(uBody*body*left,hot*(.4+.9*h),smoothstep(.05,.55,h)); al=smoothstep(.0,.35,h)*.8; c*=smoothstep(-.1,.2,h); if(uFoe>.5) c*=vec3(1.,.55,.95)*.7; }
+  else if(uK==4){ float h=smoothstep(a*1.15-.04,a*1.15+.07,vn(vec2(v*26.,a*1.6))*.62+vn(vec2(v*61.,a*3.))*.3+.12); c=uBody*h; al=h*smoothstep(.0,.12,v)*.97; c+=(uFoe>.5?vec3(1.3,.25,.6):hot*.22)*h*smoothstep(.8,1.,v)*left; }
+  else if(uK==5){ vec2 q=vec2(v*9.,a*16.); c=uBody*(.5+n)*left; al=smoothstep(a*1.05,a*1.05+.25,n*.5+v*.7)*left*.92; c+=vec3(1.4,1.3,1.9)*step(.94,h21(floor(q*2.)))*smoothstep(.4,.1,length(fract(q*2.)-.5))*al; }
+  else if(uK==6){ c*=.5; al*=.4; for(int i=0;i<4;i++){ float d=abs(v-(.97-.25*float(i)))+.02*sin(a*9.+float(i)),k=smoothstep(.055*left+.004,.0,d)*left; c+=mix(hot,vec3(2.2,2.8,2.7),smoothstep(.02,.0,d))*k; al=max(al,k); } }
+  float ed=smoothstep(uK==1?.95:.86,1.,v)*pow(left,1.6)*(uK==4?0.:uK==1?.7:uK==6?.35:1.); c+=mix(hot,vec3(3.),.35)*ed*.9; al=max(al,ed); float w=vF*uFade; gl_FragColor=vec4(c*w,min(al,1.)*w); }`;
 const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), pp = new THREE.Vector3(), qq = new THREE.Quaternion();
 function make(scene, st) {
   const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(N * 6), 3), at = new THREE.BufferAttribute(new Float32Array(N * 4), 2), idx = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
