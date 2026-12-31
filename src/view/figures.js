@@ -340,16 +340,16 @@ function fuse(J) {
 
 // Áo choàng. tone 0: vải son cháy sém, lửa liếm từ gấu lên; 1: vải xanh thêu núi chồng lên núi, nét vàng; 2: cả tấm là lửa
 export function cape(torso, y, top, low, len, tone) {
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
   mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
       uniform float uTime,uSpeed,uLift,uSway; uniform vec3 uW; varying vec2 vT; varying vec3 vW;
       void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vec3(x*mix(uW.x,uW.y,pow(v,.8))+uSway*v*v,-v*(uW.z-uSpeed*.03-uLift*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uSpeed*.13)+(sin(v*6.-uTime*(2.6+uSpeed*.5)+x*4.)*.05+sin(x*17.+uTime)*.032)*v);
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: NOISE + /* glsl */`
-      uniform float uTime,uInk,uDark,uTone; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
+      uniform float uTime,uInk,uDark,uTone,uRach; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
       void main(){ vec3 N=normalize(cross(dFdx(vW),dFdy(vW))),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float v=1.-vT.y,x=vT.x-.5,lit=.30+.95*max(dot(N,uL),0.),fr=pow(1.-max(dot(N,V),0.),3.),side=min(vT.x,1.-vT.x); vec3 c;
-        float tail=.93+.07*vn(vec2(vT.x*11.,2.))-(uTone<.5?.26:.10)*vn(vec2(vT.x*27.,7.)),e=min(tail-v,side*1.4+.01-.02*vn(vec2(v*22.,3.))*v); if(e<0.) discard;
+        float tail=.93-uRach*(.08+.60*pow(vn(vec2(vT.x*8.+3.,2.)),1.6)+.15*vn(vec2(vT.x*41.,5.)))+.07*vn(vec2(vT.x*11.,2.))-(uTone<.5?.26:.10)*vn(vec2(vT.x*27.,7.)),e=min(tail-v,side*1.4+.01-.02*vn(vec2(v*22.,3.))*v); if(e<0.) discard;
         if(uTone<.5){ float n=fbm3(vec2(x*9.,v*4.+uTime*.35)),f=v+.34*(n-.45)+.05*sin(x*40.); c=mix(vec3(.46,.026,.012),vec3(.13,.008,.008),fbm3(vec2(x*26.,v*3.)))*lit; for(int i=0;i<3;i++){ float h=.52+.14*float(i),d=abs(f-h-.10*pow(abs(sin(x*(17.-4.*float(i))+float(i)*2.)),.6)); c+=vec3(1.45,.80,.22)*smoothstep(.014,.004,d)*(.25+.7*lit); } // ngọn lửa thêu chỉ vàng
           c+=vec3(3.2,.95,.14)*smoothstep(.07,.0,e)*(.5+.6*n)+vec3(.8,.10,.02)*smoothstep(.26,.0,e)*.7; }
         else { c=mix(vec3(.60,.38,.12),vec3(.16,.20,.10),smoothstep(0.,.36,v))*.55*lit; float s=length(vec2(x*1.25,v-.20)); c=mix(c,vec3(1.35,.66,.18)*(.55+.6*lit),smoothstep(.095,.088,s)); // mặt trời lặn sau năm lớp núi, lớp gần thì sẫm
