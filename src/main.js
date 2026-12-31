@@ -412,7 +412,7 @@ setTimeout(async () => {
 }, 60);
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
-window.__game = {
+window.__game = { vet,
   get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, fx, keys, tapped, stage, pad, store,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level }); names(); choose(null); begin(); }, choose,
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },

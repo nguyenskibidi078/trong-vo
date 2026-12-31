@@ -267,7 +267,7 @@ export function eclipse({ head, hips, torso }, { dusk = mat('dusk'), gold = mat(
   mesh(mergeGeometries(Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2 + 0.2 * Math.sin(i * 7), r = 0.52 + 0.1 * Math.sin(i * 12.9), k = 0.016 + 0.02 * Math.abs(Math.sin(i * 5.3)); return new THREE.IcosahedronGeometry(k, 0).scale(1.5, 0.75, 1).rotateY(i * 2.1).rotateX(i).translate(Math.cos(a) * r, 0.02 * Math.sin(i * 3.7), Math.sin(a) * r); })), dusk, rocks).frustumCulled = false;
   const ring = mesh(new THREE.RingGeometry(0.4, 0.68, 64, 1).rotateX(-Math.PI / 2), beltMat(), belt); ring.renderOrder = 4;
   // Áo choàng: một mảnh trời đêm cháy mép, giữa lưng là nhật thực
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 } });
   const cloak = mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
       uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW;
@@ -275,9 +275,9 @@ export function eclipse({ head, hips, torso }, { dusk = mat('dusk'), gold = mat(
         vec3 p=vec3(x*w+uSway*v*v,-v*(1.52-uSpeed*.03-uLift*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uSpeed*.12)+(sin(v*6.-uTime*(2.4+uSpeed*.4)+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: NOISE + STARS + /* glsl */`
-      uniform float uTime,uInk; varying vec2 vT; varying vec3 vW;
+      uniform float uTime,uInk,uRach; varying vec2 vT; varying vec3 vW;
       void main(){ float v=max(1.-vT.y,0.),x=(vT.x-.5)*mix(.60,1.62,pow(v,.75)),n=fbm3(vec2(vT.x*9.,v*7.-uTime*.5)),up=smoothstep(.0,.45,v);
-        float tail=.80+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
+        float tail=.80-uRach*(.06+.62*pow(vn(vec2(vT.x*8.+3.,2.)),1.6)+.15*vn(vec2(vT.x*41.,5.)))+.20*vn(vec2(vT.x*9.,2.))-.24*vn(vec2(vT.x*23.,7.)); float e=min(tail-v,(min(vT.x,1.-vT.x)*1.3+.03)*mix(4.,1.,up))-.10*(n-.42); if(e<0.) discard; // vạt rách, mép cháy dần vào trong
         vec3 c=deep(vW)*1.25; vec2 q=vec2(x,(v-.36)*1.5); float r=length(q),a=atan(q.y,q.x);
         c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r); // nhật thực, tán lửa toả mười bốn tia
         c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e); gl_FragColor=vec4(mix(c,vec3(.03),uInk),1.); }` }), torso, 0, 0.64, 0);

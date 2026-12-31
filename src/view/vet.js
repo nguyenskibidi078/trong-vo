@@ -9,9 +9,9 @@ const N = 8, PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, 
 export const VET = { value: null }; // ảnh vết trên sân, drum.js đọc
 
 // ---------- Trên người ----------
-const DAU = /* glsl */`uniform vec4 uVet[${N}],uThuong; uniform vec3 uXe[${N}],uMau; varying vec3 vR0,vR1; varying vec4 vXe;
+const DAU = /* glsl */`uniform vec4 uVet[${N}],uThuong; uniform vec3 uXe[${N}],uMau; uniform vec4 uCat; varying vec3 vR0,vR1; varying vec4 vXe;
 `;
-const TO = /* glsl */`float nong=0.; if(uThuong.z>0.&&vXe.x>0.){ vec2 q=vec2(vR0.x+vR0.z,vR0.y); float z=vXe.x+.42*(vn(vec2(q.x*26.,q.y*5.))-.5)+.20*(vn(q*48.)-.5),het=1.42-uThuong.z*.95; if(z>het) discard; base*=mix(1.,.30,smoothstep(het-.14,het,z)); m.y=mix(m.y,.95,smoothstep(het-.14,het,z)); }
+const TO = /* glsl */`float nong=0.; if(uCat.w<90.){ float z=dot(vR0,uCat.xyz)+.10*(vn(vR0.xy*vec2(23.,9.))-.5)+.05*(vn(vR0.xy*61.)-.5)-uCat.w; if(z>0.) discard; base*=mix(.05,1.,smoothstep(0.,-.10,z)); } if(uThuong.z>0.&&vXe.x>0.){ vec2 q=vec2(vR0.x+vR0.z,vR0.y); float z=vXe.x+.42*(vn(vec2(q.x*26.,q.y*5.))-.5)+.20*(vn(q*48.)-.5),het=1.42-uThuong.z*.95; if(z>het) discard; base*=mix(1.,.30,smoothstep(het-.14,het,z)); m.y=mix(m.y,.95,smoothstep(het-.14,het,z)); }
         if(uThuong.x>0.){ vec3 n0=normalize(vR1); vec2 q=abs(n0.z)>abs(n0.x)?vR0.xy:vR0.zy; float w=0.,xe=0.,via=0.,gay=vn(q*70.)*.6+vn(q*170.)*.4;
           for(int i=0;i<${N};i++){ float r=uVet[i].w; if(r<=0.) continue; vec3 o=vR0-uVet[i].xyz; float d=length(o); if(d>r*1.7) continue; float s=dot(o,uXe[i])/(r*1.15),l=abs(dot(o,cross(uXe[i],n0)))+.010*(gay-.5),k=.0035+.012*max(0.,1.-s*s)*min(1.,r*7.); w=max(w,smoothstep(r*1.45,r*.25,d+.05*(gay-.5))); if(abs(s)<1.&&d<r*1.2){ xe=max(xe,smoothstep(k,k*.45,l)); via=max(via,smoothstep(k*2.6,k*1.1,l)); } }
           if(w>0.){ float cung=smoothstep(.10,.34,m.z)*(1.-.9*vXe.y),mem=1.-cung; w*=1.-.6*vXe.y; vec3 o=voro(q*15.); float be=.018+.095*w,nut=smoothstep(be,be*.35,o.y)*smoothstep(.10,.30,w)*cung,me=step(o.z,(w-.42)*.95)*cung*(1.-vXe.y);
@@ -32,10 +32,12 @@ function xeDuoc(F, geo) { // mỗi đỉnh: nằm ở đâu dọc vạt áo (0 g
 const MAU = { thuy: [0.35, 2.1, 1.9], hoa: [1.5, 0.12, 0.05], ho: [2.2, 0.8, 0.25], giong: [2.3, 0.75, 0.12], son: [1.0, 1.9, 0.4], loi: [0.5, 1.2, 2.6], cao: [2.2, 0.8, 0.2], ly: [0.6, 1.8, 1.9] };
 export function khoac(F, id) {
   if (F.vet || !F.live || !vaDuoc(F)) return F; const m = F.jade; for (const [a, b] of MOC) m.vertexShader = m.vertexShader.replace(a, () => b); for (const [a, b] of MOC_F) m.fragmentShader = m.fragmentShader.replace(a, () => b); xeDuoc(F, F.mesh.geometry); 
-  F.vet = { uVet: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uXe: { value: Array.from({ length: N }, () => V(0, 1, 0)) }, uThuong: { value: new THREE.Vector4() }, uMau: { value: V(...(MAU[id] ?? [1, 1, 1])) } }; Object.assign(m.uniforms, F.vet); F.vet.n = 0; if (F.cloakU?.uRach) F.vet.ao = F.cloakU.uRach; return F;
+  F.vet = { uVet: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uXe: { value: Array.from({ length: N }, () => V(0, 1, 0)) }, uThuong: { value: new THREE.Vector4() }, uCat: { value: new THREE.Vector4(0, 1, 0, 99) }, uMau: { value: V(...(MAU[id] ?? [1, 1, 1])) } }; Object.assign(m.uniforms, F.vet); F.vet.n = 0; if (F.cloakU?.uRach) F.vet.ao = F.cloakU.uRach; return F;
 }
 export const lanh = (F) => { if (!F.vet) return; F.vet.n = 0; F.vet.uVet.value.forEach((q) => q.set(0, 0, 0, 0)); F.vet.uThuong.value.set(0, 0, 0, 0); if (F.vet.ao) F.vet.ao.value = 0; };
 export const giong = (A, B) => { if (!A.vet || !B.vet) return; for (const k of ['uVet', 'uXe', 'uThuong']) A.jade.uniforms[k] = B.vet[k]; }; // hình nhân phải mang đúng vết của người thật, không thì địch nhìn ra
+// Chỉ vẽ phần thân nằm dưới mặt phẳng dot(p, xyz) < w, tính trên dáng đứng gốc, mép lem như mực. Dùng cho người được vẽ ra hay bị cuộn vào tranh; không truyền gì là hiện lại đủ
+export const cat = (F, x = 0, y = 1, z = 0, w = 99) => F.vet?.uCat.value.set(x, y, z, w);
 // goc: hướng đòn tới so với mặt người trúng (0 là trước mặt). Vết nằm ở phía ấy, nên bị chém sau lưng thì nứt sau lưng
 export function dinh(F, goc, dmg, nghieng = Math.random() * PI) {
   const D = F.vet; if (!D) return; const R = F.rig.R, hip = F.size.hip, sx = Math.sin(goc), cz = Math.cos(goc), cho = ['chest', 'chest', 'spine', sx > 0 ? 'armL' : 'armR', sx > 0 ? 'pauL' : 'pauR', sx > 0 ? 'thighL' : 'thighR', 'thighL', 'thighR'].filter((n) => R[n]), b = R[cho[Math.floor(Math.random() * cho.length)]], t = Math.random();
@@ -51,20 +53,22 @@ const NET_V = 'uniform vec4 uCho; uniform vec2 uXoay; varying vec2 vP; void main
 // Kênh đỏ: rãnh sâu. Kênh lục: chỗ bị giã nát, xây xát
 const NET_F = `precision highp float; ${NOISE} uniform vec4 uCho; uniform float uLoai,uSeed,uDam; varying vec2 vP;
 void main(){ vec2 p=vP*uCho.zw; float r=length(vP),R=0.,G=0.;
-  if(uLoai<.5){ float x=vP.x,w=uCho.w*(.30+.70*sqrt(max(0.,1.-x*x))),y=p.y+.22*uCho.w*sin(x*2.+uSeed)-uCho.w*.5*x*x*sign(sin(uSeed*7.)),d=abs(y)+.05*(vn(vec2(p.x*7.,uSeed))-.5); R=smoothstep(w,w*.12,d)*smoothstep(1.,.72,abs(x)); G=.35*smoothstep(uCho.w*.98,0.,abs(p.y))*smoothstep(1.,.5,abs(x)); }
-  else { float a=atan(vP.y,vP.x),bo=.62+.42*(vn(vec2(a*1.6+9.,uSeed))-.5)+.22*(vn(vec2(a*5.+3.,uSeed))-.5); vec3 o=voro(p*mix(1.75,.95,r)+uSeed); float be=(.17+.10*uCho.z/4.)*smoothstep(bo,bo*.15,r); R=smoothstep(be,be*.3,o.y)*step(r,bo); // vỡ thành mảng, càng sát tâm kẽ càng rộng
-    float n=5.+floor(3.*fract(uSeed)),i=a/6.2832*n,k=floor(i),h=h21(vec2(mod(k,n),uSeed)); float lech=(fract(i)-.5-.5*(h-.5)-.30*(vn(vec2(r*4.,h*30.))-.5)-.10*(vn(vec2(r*13.,h*50.))-.5))*6.2832/n*r*uCho.z,dai=.60+.40*h; R=max(R,smoothstep(.09*(1.-r/dai)+.015,.0,abs(lech))*step(r,dai)*smoothstep(.15,.3,r));
-    G=smoothstep(bo*.95,bo*.25,r+.22*(vn(vP*5.+uSeed)-.5))*(.55+.45*step(.35,o.z)); }
+  if(uLoai<.5){ float x=vP.x,s=x*.5+.5,h=vn(vec2(x*3.+uSeed,uSeed)),tho=min(1.,3.2*sqrt(s)*(1.-s)*(.55+.9*h)),cong=uCho.z*(.05*sin(x*2.+uSeed)-.05*x*x*sign(sin(uSeed*7.))); // vào ngọt, ra kéo đuôi dài: nét thuôn hai đầu, sâu nông theo từng quãng
+    float w=uCho.w*tho+.004,d=abs(p.y+cong+.012*(vn(vec2(p.x*9.,uSeed))-.5)); R=smoothstep(w,0.,d)*mix(.45,1.,tho)*smoothstep(1.,.93,abs(x));
+    float lech=uCho.w*(1.5+1.2*fract(uSeed*3.)),d2=abs(p.y+cong+lech+.05*x),s2=smoothstep(-.7,-.2,x)*smoothstep(.75,.1,x)*step(.38,vn(vec2(p.x*5.,uSeed+4.))); R=max(R,.42*s2*smoothstep(uCho.w*.42,0.,d2)); G=.16*smoothstep(uCho.w*3.5,0.,abs(p.y+cong))*tho; } // xước mảnh chạy kèm
+  else { float a=atan(vP.y,vP.x),bo=.62+.42*(vn(vec2(a*1.6+9.,uSeed))-.5)+.22*(vn(vec2(a*5.+3.,uSeed))-.5); vec2 g=p+.34*(vec2(vn(p*1.9+uSeed),vn(p*1.9+uSeed+31.))-.5)+.12*(vec2(vn(p*5.5+uSeed),vn(p*5.5+17.))-.5); vec3 o=voro(g*mix(1.75,.95,r)+uSeed); float be=(mix(.13,.05,smoothstep(0.,bo,r))*(.25+1.3*vn(p*1.7+uSeed)))*smoothstep(.12,.40,vn(p*1.1+uSeed*2.)+.40*(1.-r)); // kẽ chỗ toác chỗ khép, có đoạn đứt hẳn R=smoothstep(be,be*.2,o.y)*min(1.,be*26.)*smoothstep(bo,bo*.8,r); // vỡ thành mảng, càng sát tâm kẽ càng rộng
+    float n=5.+floor(3.*fract(uSeed)),i=a/6.2832*n,k=floor(i),h=h21(vec2(mod(k,n),uSeed)); float lech=(fract(i)-.5-.5*(h-.5)-.30*(vn(vec2(r*4.,h*30.))-.5)-.10*(vn(vec2(r*13.,h*50.))-.5))*6.2832/n*r*uCho.z,dai=.60+.40*h; R=max(R,smoothstep(.075*(1.-r/dai)*(.5+vn(vec2(r*6.,h*9.)))+.008,.0,abs(lech))*step(r,dai)*smoothstep(.15,.3,r));
+    G=smoothstep(bo*.95,bo*.25,r+.22*(vn(vP*5.+uSeed)-.5))*(.15+.85*step(.55,o.z)); }
   gl_FragColor=vec4(R*uDam,G*uDam,0.,1.); }`;
 // Đoạn mặt sân đọc ảnh vết, chép vào drum.js. trước surface(): đổi hướng mặt; sau: đổi màu theo từng miền
 export const SAN = {
   dau: 'uniform sampler2D uVetSan;\n',
-  truoc: /* glsl */`vec2 uw=vW.xz/60.+.5,ho=textureLod(uVetSan,uw,0.).rg; float ranh=0.,nat=0.,gai=0.; if(ho.r+ho.g>.01){ gai=vn(vW.xz*13.)*.55+vn(vW.xz*37.)*.45; ranh=smoothstep(.34,.62,ho.r+.34*(gai-.5)); nat=clamp(ho.g*1.15+.7*(gai-.5)*ho.g,0.,1.); vec2 o=vec2(1.6/${TOUCH ? 1024 : 2048}.,0.); vec2 g=vec2(textureLod(uVetSan,uw+o.xy,0.).r-textureLod(uVetSan,uw-o.xy,0.).r,textureLod(uVetSan,uw+o.yx,0.).r-textureLod(uVetSan,uw-o.yx,0.).r); N=normalize(N+vec3(g.x,0.,g.y)*1.5+vec3(vn(vW.xz*21.)-.5,0.,vn(vW.xz*21.+7.)-.5)*nat*.9); }
+  truoc: /* glsl */`vec2 uw=vW.xz/60.+.5,ho=textureLod(uVetSan,uw,0.).rg; float ranh=0.,nat=0.,gai=0.,mieng=0.; if(ho.r+ho.g>.01){ gai=vn(vW.xz*13.)*.55+vn(vW.xz*37.)*.45; mieng=smoothstep(.36,.62,vn(vW.xz*3.1+5.)); ranh=smoothstep(.30,.74,ho.r+.22*(gai-.5)); nat=clamp(ho.g*1.15+.7*(gai-.5)*ho.g,0.,1.); vec2 o=vec2(1.6/${TOUCH ? 1024 : 2048}.,0.); vec2 g=vec2(textureLod(uVetSan,uw+o.xy,0.).r-textureLod(uVetSan,uw-o.xy,0.).r,textureLod(uVetSan,uw+o.yx,0.).r-textureLod(uVetSan,uw-o.yx,0.).r); N=normalize(N+vec3(g.x,0.,g.y)*1.5+vec3(vn(vW.xz*21.)-.5,0.,vn(vW.xz*21.+7.)-.5)*nat*.9); }
 `,
-  sau: /* glsl */`if(ranh+nat>.01){ float mep=smoothstep(.14,.40,ho.r+.34*(gai-.5))*(1.-ranh),nl=.45+.75*max(dot(N,uL),0.);
-            if(t.x<.5){ col=mix(col,(vec3(.115,.060,.038)+vec3(.05,.03,.02)*gai)*nl,nat*.75); col=mix(col,vec3(.62,.30,.10)*nl,mep*.55); col=mix(col,vec3(.006,.003,.003),ranh*.92); } // sơn tróc lộ cốt gỗ, mép còn dính vàng
-            else if(t.x<1.5){ col=mix(col,vec3(.40,.37,.33)*nl,nat*.62); col=mix(col,vec3(.93,.90,.83),mep*.6); col=mix(col,vec3(.020,.022,.030),ranh*.94); } // giấy xước tưa xơ trắng, mực ngấm vào rãnh
-            else { col=mix(col,vec3(.020,.012,.045)*nl,nat*.7); col+=vec3(.62,.24,.08)*mep*.45; col=mix(col,vec3(1.55,.62,.16)*(.55+.45*vn(vW.xz*3.+uTime*.6)),ranh*.85); } } // đêm sao nứt ra, bên dưới còn than hồng
+  sau: /* glsl */`if(ranh+nat>.01){ float mep=smoothstep(.12,.30,ho.r+.24*(gai-.5))*(1.-ranh),nl=.45+.75*max(dot(N,uL),0.);
+            if(t.x<.5){ col=mix(col,(vec3(.115,.060,.038)+vec3(.05,.03,.02)*gai)*nl,nat*.55); col=mix(col,vec3(.86,.47,.17)*nl*(.55+.9*gai),mep*(.18+.68*mieng)); col=mix(col,vec3(.034,.015,.009)*(.4+nl),ranh*.86); } // sơn tróc lộ cốt gỗ, mép còn dính vàng
+            else if(t.x<1.5){ col=mix(col,vec3(.40,.37,.33)*nl,nat*.42); col=mix(col,vec3(.96,.93,.87),mep*(.2+.5*mieng)); col=mix(col,vec3(.085,.085,.095),ranh*.80); } // giấy xước tưa xơ trắng, mực ngấm vào rãnh
+            else { col=mix(col,vec3(.020,.012,.045)*nl,nat*.7); col+=vec3(.62,.24,.08)*mep*.45; col=mix(col,mix(vec3(.05,.02,.03),vec3(1.55,.62,.16),mieng*(.55+.45*vn(vW.xz*3.+uTime*.6))),ranh*.88); } } // đêm sao nứt ra, bên dưới còn than hồng
 `,
 };
 const NANG = { dagger: 0, soul: 0, fold: 0, doll: 0.5, zap: 0.55, crumble: 0.55, tower: 0.5, gulp: 0.6 };
@@ -72,10 +76,11 @@ export function createVet(renderer) {
   const S = TOUCH ? 1024 : 2048, rt = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, generateMipmaps: false }); rt.texture.colorSpace = THREE.NoColorSpace; VET.value = rt.texture;
   const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: shared({ uCho: { value: new THREE.Vector4() }, uXoay: { value: new THREE.Vector2(1, 0) }, uLoai: { value: 0 }, uSeed: { value: 0 }, uDam: { value: 1 } }), vertexShader: NET_V, fragmentShader: NET_F });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; const scene = new THREE.Scene(); scene.add(quad); const cam = new THREE.Camera(), cho = []; let ban = true;
-  const net = (loai, x, z, a, b, goc, dam = 1) => { if (cho.length < 40) cho.push([loai, x, z, a, b, goc, dam, Math.random() * 50]); };
+  const da = []; // chỗ nào đã có hai nhát thì thôi, không để vết chồng thành đống che mất hoa văn
+  const net = (loai, x, z, a, b, goc, dam = 1) => { if (loai === 0) { if (da.filter((q) => Math.hypot(q[0] - x, q[1] - z) < 1.4).length > 1) return; da.push([x, z]); dam *= 0.62 + 0.38 * Math.random(); } if (cho.length < 40) cho.push([loai, x, z, a, b, goc, dam, Math.random() * 50]); };
   return {
     rt, scene, cam, net,
-    xoa() { cho.length = 0; ban = true; },
+    xoa() { cho.length = da.length = 0; ban = true; },
     // Ghi các vết mới vào ảnh, gọi mỗi khung hình
     ghi() {
       if (!ban && !cho.length) return; const cu = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt); if (ban) { const c = new THREE.Color(), k = renderer.getClearAlpha(); renderer.getClearColor(c); renderer.setClearColor(0, 1); renderer.clear(true, false, false); renderer.setClearColor(c, k); ban = false; }
@@ -85,10 +90,10 @@ export function createVet(renderer) {
     // Việc trong trận để lại vết gì
     on(e, m) {
       const f = e.by != null && m.f[e.by];
-      if (e.t === 'slash' && e.y < 0.5 && f.id !== 'cao') { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw), q = e.n === 3 ? 2.1 : 1.9, a = Math.atan2(dz, dx); if (e.n === 3) net(0, e.x + dx * q, e.z + dz * q, 1.5, 0.095, a + (Math.random() - 0.5) * 0.3, 1); else if (Math.random() < 0.4) net(0, e.x + dx * q, e.z + dz * q, 1.0, 0.06, a + PI / 2 + (Math.random() - 0.5), 0.85); }
+      if (e.t === 'slash' && e.y < 0.5 && f.id !== 'cao') { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw), q = e.n === 3 ? 2.1 : 1.9, a = Math.atan2(dz, dx); if (e.n === 3) net(0, e.x + dx * q, e.z + dz * q, 1.35 + 0.4 * Math.random(), 0.062, a + (Math.random() - 0.5) * 0.3, 1); else if (Math.random() < 0.4) net(0, e.x + dx * q, e.z + dz * q, 0.8 + 0.5 * Math.random(), 0.045, a + PI / 2 + (Math.random() - 0.5), 0.85); }
       else if (e.t === 'land' && (e.y ?? 0) < 0.6) { const k = NANG[e.kind] ?? 0.85, r = Math.min(4.6, (e.r ?? 2) * 0.95); if (k) net(1, e.x, e.z, r, r, Math.random() * 6, k); }
-      else if (e.t === 'fire' && 'zxcvf'.includes(e.key) && e.y < 0.5 && f.id !== 'cao' && Math.random() < 0.6) { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw); net(0, e.x + dx * 2.2, e.z + dz * 2.2, 1.7, 0.08, Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.7, 0.9); }
-      else if (e.t === 'hit' && e.capped) { const d = m.f[1 - e.by], v = Math.hypot(d.vx, d.vz) || 1; net(0, e.x + (d.vx / v) * 2.6, e.z + (d.vz / v) * 2.6, 2.4, 0.34, Math.atan2(d.vz, d.vx), 0.75); } // văng xa thì cày một vệt dài
+      else if (e.t === 'fire' && 'zxcvf'.includes(e.key) && e.y < 0.5 && f.id !== 'cao' && Math.random() < 0.6) { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw); net(0, e.x + dx * 2.2, e.z + dz * 2.2, 1.5, 0.055, Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.7, 0.9); }
+      else if (e.t === 'hit' && e.capped) { const d = m.f[1 - e.by], v = Math.hypot(d.vx, d.vz) || 1; net(0, e.x + (d.vx / v) * 2.6, e.z + (d.vz / v) * 2.6, 2.4, 0.13, Math.atan2(d.vz, d.vx), 0.8); } // văng xa thì cày một vệt dài
       else if (e.t === 'cut' && e.id !== 'mount') { const d = m.f[1 - e.by]; net(1, d.x, d.z, 4.4, 4.4, 0, 1); }
     },
   };

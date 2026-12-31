@@ -4,9 +4,16 @@ import { KITS, TICK } from '../sim/data.js';
 import { OPT, U } from './glsl.js';
 import { LORE } from './lore.js';
 import { pose } from './moves.js';
+import cao from './canh-cao.js';
+import giong from './canh-giong.js';
+import ho from './canh-ho.js';
+import hoa from './canh-hoa.js';
+import loi from './canh-loi.js';
+import ly from './canh-ly.js';
+import son from './canh-son.js';
 import thuy from './canh-thuy.js';
 
-export const CANH = { thuy };
+export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly };
 export const REELS = Object.fromEntries(Object.entries(CANH).map(([id, c]) => [id, c.phim]));
 // Số nhịp dành cho màn ra sân của hai tướng. Hai máy cùng tính ra một số nên online vẫn khớp
 export const showOf = (...ids) => ids.reduce((n, id) => n + Math.round((CANH[id]?.vao ?? 0) * TICK), 0);
@@ -44,8 +51,8 @@ export function createCanh({ cuts, fx, sound, color }) {
     chay(m, men, dt, cam, post) {
       t += dt; const id = m.f[win].id, L = men[1 - win].fig, W = men[win].fig;
       if (mode === 'ha') {
-        const q = clamp(t / HA.cham), far = k.distanceTo(v), near = far < 7 ? 1 : 0; p.copy(L.root.position); v.lerp(p, 1 - Math.exp(-dt * 9)); const an = mix(0.35, 1.75, ss(0, 1, q)) + 0.25 * ss(HA.cham, HA.len, t), R = mix(4.6, 3.3, ss(0, 0.85, q)) + 0.9 * ss(HA.cham, HA.len, t);
-        a.copy(v).addScaledVector(d, near ? -Math.min(far, 3) * 0.32 : 0); b.copy(a).addScaledVector(d, -Math.cos(an) * R).addScaledVector(r, Math.sin(an) * R).setY(Math.max(0.35, mix(1.5, 0.55, ss(0, 0.6, q)) + 0.4 * v.y)); l.copy(a).setY(1.0 + 0.55 * v.y); const e = ss(0, 0.24, t);
+        const q = clamp(t / HA.cham), far = k.distanceTo(v), near = far < 7 ? 1 : 0; p.copy(L.root.position); v.lerp(p, 1 - Math.exp(-dt * 9)); const an = mix(0.35, 1.75, ss(0, 1, q)) + 0.25 * ss(HA.cham, HA.len, t), R = mix(3.7, 2.55, ss(0, 0.7, q)) + 1.3 * ss(HA.cham, HA.len, t);
+        a.copy(v).addScaledVector(d, near ? -Math.min(far, 3) * 0.26 : 0); b.copy(a).addScaledVector(d, -Math.cos(an) * R).addScaledVector(r, Math.sin(an) * R).setY(Math.max(0.35, mix(1.5, 0.55, ss(0, 0.6, q)) + 0.4 * v.y)); l.copy(a).setY(1.0 + 0.55 * v.y); const e = ss(0, 0.24, t);
         cam.position.lerpVectors(from, b, e); l.lerpVectors(see, l, e); cam.up.set(0, 1, 0); cam.lookAt(l); if (!OPT.calm) cam.rotateZ(0.09 * Math.sin(Math.PI * q) * (1 - ss(HA.cham, HA.len, t))); cam.fov = mix(62, 44, e); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         U.uDark.value = 0.55 * ss(0, 0.2, t) * (1 - ss(HA.cham, HA.cham + 0.3, t)); post.uBars.value = ss(0, 0.2, t);
         if (t < HA.len) return 'song'; mode = 'mung'; t = 0; U.uDark.value = dark;

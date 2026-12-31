@@ -59,7 +59,7 @@ export const buildVao = (o) => reel({ ...o, len: VAO }, (C) => {
 const LEN = 5.0, CAO = 1.75; // CAO: máy quay cất lên cao để thấy cá voi
 export const buildMung = (o) => reel({ ...o, len: 99 }, (C) => {
   const { fx } = C, k = fx.kit('thuy'), nuoc = matNuoc(C), a = V(), b = V(), c = V(), MUC = { value: 0 };
-  const whale = close(k.beast('whale'), ['h21(floor(gl_FragCoord.xy))>smoothstep(uK>2?1.6:1.,uK>2?4.6:3.4,far)', 'false', {}], ['gl_FragColor=vec4(c,1.); }', 'c=mix(c,vec3(.003,.036,.044),1.-exp(-max(uMuc-vW.y,0.)*.17)); gl_FragColor=vec4(c,1.); }', { uMuc: MUC }], ['void main(){', 'uniform float uMuc; void main(){', {}]); whale.rotation.order = 'YXZ';
+  const whale = close(k.beast('whale'), ['h21(floor(gl_FragCoord.xy))>smoothstep(uK>2?1.6:1.,uK>2?4.6:3.4,far)', 'false', {}], ['gl_FragColor=vec4(c,1.); }', 'c=mix(c,vec3(.003,.036,.044),1.-exp(-max(uMuc-vW.y,0.)*.07)); gl_FragColor=vec4(c,1.); }', { uMuc: MUC }], ['void main(){', 'uniform float uMuc; void main(){', {}]); whale.rotation.order = 'YXZ';
   C.cue(0.3, () => nuoc.gon(C.A.x, C.A.z, 2)); C.every(0.5, 99, (dt) => { if (Math.random() < dt * 1.1) { const w = Math.random() * 6.3, r = 1 + 5 * Math.random(); nuoc.gon(C.A.x + S(w) * r, C.A.z + K(w) * r, 0.5 + 0.4 * Math.random()); } if (Math.random() < dt * 1.6) nuoc.gon(C.foe.root.position.x, C.foe.root.position.z, 0.7); });
   return {
     props: [nuoc.lo, nuoc.mang, whale], tune: 'thuy:mung',
@@ -72,7 +72,7 @@ export const buildMung = (o) => reel({ ...o, len: 99 }, (C) => {
       // cá voi lượn vòng tròn dưới chân, vòng đầu chui ngang đúng lúc máy quay lên cao
       const w = PI / 2 + (t - 3.35) * 0.62, kx = -6.2 * S(w), kr = 2.8 * K(w); whale.visible = t > CAO - 0.4; whale.scale.setScalar(1.05); C.at(whale.position, 0.9 + 6.2 * K(w), -2.9 + 2.8 * S(w), -3.0 + 0.35 * S(w * 2)); whale.rotation.set(0.05 * S(w * 3), Math.atan2(C.f.x * kx + C.r.x * kr, C.f.z * kx + C.r.z * kr), -0.22); whale.material.uniforms.uT.value = t; whale.material.uniforms.uQ.value = 0.25 * S(t * 1.5);
       if (t < CAO) { const q = t / CAO; C.lens(cam, C.at(b, mix(5.7, 5.2, q), mix(0.7, 0.35, q), mix(0.62, 0.86, q) + y), C.at(c, 0.6, 0.22, mix(0.82, 1.0, q)), mix(38, 34, q)); }
-      else { const q = out((t - CAO) / 2.6, 3), g = 0.9 + 0.35 * q + 0.03 * Math.max(0, t - LEN); C.lens(cam, C.at(b, 0.3 + K(g) * mix(3.9, 4.4, q), S(g) * mix(3.9, 4.4, q), mix(1.7, 3.9, q)), C.at(c, mix(0.3, 1.0, q), 0, mix(1.0, 0.35, q)), mix(46, 52, q)); }
+      else { const q = out((t - CAO) / 2.6, 3), g = 0.9 + 0.35 * q + 0.03 * Math.max(0, t - LEN); C.lens(cam, C.at(b, 0.3 + K(g) * mix(3.9, 4.4, q), S(g) * mix(3.9, 4.4, q), mix(1.7, 5.0, q)), C.at(c, mix(0.3, 1.1, q), 0.25 * q, mix(1.0, -0.35, q)), mix(46, 56, q)); }
     },
   };
 });
@@ -84,6 +84,6 @@ export const SCORE = {
 };
 // ha: thêm gì vào khoảnh khắc thời gian đứng lại. v: chỗ kẻ thua, d: hướng đòn đánh tới
 export default { vao: VAO, mung: LEN, cau: 'Nước lại dâng', phim: { 'thuy:vao': buildVao, 'thuy:mung': buildMung }, ha(fx, v, d) {
-  const k = fx.kit('thuy'); if (!k) return; const p = { x: v.x, y: 0, z: v.z }; k.tung('vanh', p, 0.80, { rate: 1.7 }); k.tung('cot', { x: v.x + d.x * 1.7, y: 0, z: v.z + d.z * 1.7 }, 0.5, { rate: 1.5 }); k.wet(p, 4, 3);
+  const k = fx.kit('thuy'); if (!k) return; const p = { x: v.x, y: 0, z: v.z }; k.tung('vanh', p, 0.46, { rate: 1.7 }); k.tung('cot', { x: v.x + d.x * 2.6, y: 0, z: v.z + d.z * 2.6 }, 0.45, { rate: 1.5 }); k.wet(p, 4, 3);
   k.giot(150, [v.x, v.y + 1, v.z], [d.x * 5, 4.5, d.z * 5], 1.9, { box: 0.9, life: [0.7, 1.4], size: [0.04, 0.20], g: 9 });
 } };
