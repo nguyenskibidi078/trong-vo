@@ -206,7 +206,7 @@ const ACTS = {
     z(m, i, a, f, k) { // một nhát đâm thật dài: đứng xa vừa tầm mũi giáo thì đau hơn hẳn, áp sát thì chỉ ăn cán
       if (a.t < k.wind) return false;
       const [x, z] = fwd(f), tip = (d) => (d.x - f.x) * x + (d.z - f.z) * z > k.range - k.tip;
-      strike(m, i, (d) => lane(f, d, k.range, k.wide), (d) => { if (!tip(d)) return { dmg: k.dmg, stun: k.stun, push: [x * 6, 0, z * 6], key: 'z' }; if (free(d)) m.events.push({ t: 'tip', by: i, x: d.x, y: d.y + 1.1, z: d.z }); return { dmg: k.end, stun: k.long, push: [x * 9, 4, z * 9], key: 'z' }; });
+      strike(m, i, (d) => lane(f, d, k.range, k.wide), (d) => { if (!tip(d)) return { dmg: k.dmg, stun: k.stun, push: [x * 6, 0, z * 6], key: 'z' }; if (free(d) && !d.guard) m.events.push({ t: 'tip', by: i, x: d.x, y: d.y + 1.1, z: d.z }); return { dmg: k.end, stun: k.long, push: [x * 9, 4, z * 9], key: 'z' }; });
       f.vx += x * k.lunge; f.vz += z * k.lunge; fire(m, i); return true;
     },
     x(m, i, a, f, k) { // ngựa sắt từ sau lưng phi vượt tới chỗ ngắm rồi đứng lại đó, xem steed trong runShots
