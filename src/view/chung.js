@@ -138,7 +138,7 @@ void main(){ float D=distance(vW,cameraPosition); if(tan1(gl_FragCoord.xy)>smoot
   if(uK==7&&uAlt>.5){ float w=fbm3(vP.zy*3.-vec2(uTime*.6,0.)+uSeed); vec3 q=uFoe>.5?PINK:vec3(.16,1.15,1.10); c=c*.34+q*(pow(1.-nv,1.7)*.95+.16*w)+vec3(1.9,2.6,2.4)*(uFoe>.5?vec3(1.3,.6,.9):vec3(1.))*smoothstep(.5,1.,t.a)*.8; } // hồn cáo: thân sương, viền lửa hồ
   c=mix(uIron>.5&&uHot>.3?vec3(2.9,.86,.12):uFoe>.5?PINK:uIron>.5?vec3(.42,.62,.95):uK==7?vec3(.5,1.6,1.5):vec3(1.3,1.0,.42),c,smoothstep(0.,.09,left+step(1.,uFade)));
 #endif
-  c*=1.-.35*uDark; if(uLit[0].w>0.) c+=hat(vW,base,.5,uIron>.5?.6:.1,N,V,.12); gl_FragColor=vec4(c,1.); }`;
+  if(uLit[0].w>0.) c+=hat(vW,base,.5,uIron>.5?.6:.1,N,V,.12); c*=1.-.35*uDark; gl_FragColor=vec4(c,1.); }`;
 
 // ---------- Núi đá ----------
 const NUI_V = `attribute vec4 aO; varying vec3 vN,vW,vP,vG; varying float vA;
