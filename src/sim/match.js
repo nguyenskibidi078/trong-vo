@@ -1,4 +1,4 @@
-import { KITS, RULES, TICK, kitOf, tone } from './data.js';
+import { KITS, RULES, TICK, canUlt, kitOf, tone } from './data.js';
 import { clampArena } from './arena.js';
 import { bump, carry, dismount, foil, lagged, mountUp, runAct, runShots, runZones, startSkill } from './skills.js';
 
@@ -16,7 +16,7 @@ function spawn(id, [hx, hz], old) {
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
     cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
-    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, whiff: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, // guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, whiff: vừa bấm hụt nhiều tới đâu, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
+    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, whiff: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, veil: 0, owed: 0, // veil owed: Hồ Ly Tinh vừa trúng đòn, còn mấy nhịp để phản và được trả lại bao nhiêu máu, guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, whiff: vừa bấm hụt nhiều tới đâu, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, perfect: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
@@ -49,7 +49,7 @@ export function damage(m, by, spec) {
   const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && !spec.only && !block && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
   if (block) spec = { ...spec, dmg: Math.round(spec.dmg * (1 - block)) };
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
-  d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; if (spec.blind) d.blind = spec.blind;
+  d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; const T = KITS[d.id].f; if (T.window && dealt && d.hp > 0 && !block && !spec.only && spec.key !== 'f') { d.veil = T.window; d.owed = Math.min(T.most, d.owed + dealt); } if (spec.blind) d.blind = spec.blind;
   const M = KITS[a.id].mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
   if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
@@ -76,6 +76,13 @@ export function damage(m, by, spec) {
   return true;
 }
 
+// Chiêu F của Hồ Ly Tinh: vừa trúng đòn thì bấm được, kể cả đang choáng hay đang bị cuốn đi. Đòn ấy hóa ra chỉ trúng ảo ảnh: trả lại máu rồi vào phim. Chưa trúng đòn thì bấm không mất gì
+function trick(m, i) {
+  const f = m.f[i], d = m.f[1 - i], k = KITS[f.id].f; if (!canUlt(f) || !canHit(d)) return;
+  f.hp = Math.min(f.max, f.hp + f.owed); d.stats.dealt -= f.owed; f.combo = { n: 0, dmg: 0, free: 0 }; Object.assign(f, { veil: 0, owed: 0, want: null, act: null, force: null, stun: 0, charm: 0, vx: 0, vy: 0, vz: 0, invuln: k.safe }); f.stats.ults++; f.stats.casts.f++;
+  m.events.push({ t: 'fire', by: i, key: 'f', x: f.x, y: f.y, z: f.z }); m.later.push(() => { d.iframes = d.invuln = 0; return { by: i, spec: { ult: true, key: 'f', dmg: k.dmg } }; }); // địch vừa kịp lướt đúng nhịp này thì vẫn dính, vì phản đã thành rồi
+}
+
 // Giơ vũ khí lên đỡ. Bấm đúng lúc thì perfect nhịp đầu là perfect; giữ sẵn từ trước hoặc vừa buông đã bấm lại thì vào thẳng phần đỡ thường
 function brace(m, i, on) {
   const f = m.f[i], B = RULES.block; if (f.rest > 0) f.rest--;
@@ -94,6 +101,8 @@ function control(m, i, input) {
   for (const k of [...KEYS, 'dash']) if (down(k)) { f.want = k; f.wantT = R.buffer; }
   if (f.wantT > 0 && --f.wantT === 0) f.want = null;
 
+  const tricky = f.want === 'f' && KITS[f.id].f.window; if (tricky) trick(m, i);
+
   // hướng di chuyển theo camera
   const sx = -Math.sin(input.yaw), sz = -Math.cos(input.yaw);
   let mx = sx * input.fwd - sz * input.side, mz = sz * input.fwd + sx * input.side;
@@ -107,7 +116,7 @@ function control(m, i, input) {
       f.force = { vx: n[0] * v, vy: 0, vz: n[1] * v, t: R.dash.time }; f.iframes = R.dash.time + 1;
       if (f.dashes === R.dash.charges) f.dashCd = R.dash.regen;
       f.dashes--; f.want = null; m.events.push({ t: 'dash', by: i, x: f.x, y: f.y, z: f.z });
-    } else if (hold) { /* đang đỡ thì không ra chiêu */ } else if (KEYS.includes(f.want) && !f.force) {
+    } else if (hold) { /* đang đỡ thì không ra chiêu */ } else if (KEYS.includes(f.want) && !tricky && !f.force) {
       const k = f.want; f.want = null; startSkill(m, i, k);
     } else if (input.atk && f.atkCd <= 0 && !f.force) {
       f.act = { key: 'atk', t: 0 }; if (f.hide) f.hide = 0; m.events.push({ t: 'swing', by: i, n: f.chain });
@@ -154,6 +163,7 @@ function timers(f) {
   if (f.hide > 0) f.hide--; if (f.blind > 0) f.blind--;
   if (f.invuln > 0) f.invuln--;
   if (f.atkCd > 0) f.atkCd--;
+  if (f.veil > 0 && --f.veil === 0) f.owed = 0;
   if (f.markT > 0 && --f.markT === 0) f.mark = 0;
   if (f.ride > 1 || (f.ride && !f.act && !f.force && f.stun <= 0)) if (--f.ride === 0) dismount(f); // đang dở chiêu thì ngựa đợi xong mới tắt
   if (f.chainT > 0 && --f.chainT === 0) f.chain = 0;

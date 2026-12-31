@@ -349,19 +349,11 @@ const ACTS = {
       if (n < k.n) { strike(m, i, near(k.r), (d) => ({ dmg: k.dmg, stun: n ? 0 : 10, push: away(f, d.x, d.z, 2), key: 'v' })); m.events.push({ t: 'slice', by: i, kind: 'tail', n, x: f.x, y: f.y, z: f.z, r: k.r }); return false; }
       const flat = flatDir(f); strike(m, i, near(k.r + 0.4), (d) => ({ dmg: k.end, stun: k.stun, push: [0, 6, 0], force: toss(f, d, flat, k.throw), loose: true, key: 'v' })); m.events.push({ t: 'land', by: i, kind: 'fling', x: f.x, y: f.y, z: f.z, sx: flat[0], sz: flat[1], r: k.r }); return true;
     },
-    f(m, i, a, f, k) { // hóa cáo đuổi theo địch rồi vồ; trúng thì vào phim, trượt thì khựng lại một nhịp
-      if (!ultWind(f, a)) return false; if (a.run === undefined) { a.run = 0; a.go = [...a.flat]; fire(m, i); } a.run++;
-      const p = prey(m, 1 - i), v = p.force ?? p, dx = p.x - f.x, dz = p.z - f.z, l = Math.hypot(dx, dz) || 1, leap = k.dist / (k.time * DT), ahead = (t) => { const x = dx + v.vx * t, z = dz + v.vz * t, w = Math.hypot(x, z) || 1; return [x / w, z / w]; }; let speed = k.speed;
-      if (a.leap === undefined) { a.go = turn(a.go, ahead(Math.min(l / k.speed, 0.4)), k.turn * DT); const face = (dx * a.go[0] + dz * a.go[1]) / l; speed *= Math.max(0.3, face); if (a.run >= k.chase || (a.run > k.min && l < k.near && face > 0.75)) { a.leap = a.run; a.go = ahead(k.lock * DT + l / leap); m.events.push({ t: 'crouch', by: i, x: f.x, y: f.y, z: f.z }); } }
-      const u = a.leap === undefined ? 0 : a.run - a.leap; if (u > k.lock + k.time) { if (u === k.lock + k.time + 1) { f.force = null; f.vx *= 0.3; f.vz *= 0.3; } return u >= k.lock + k.time + k.rest; }
-      if (u > k.lock) { speed = leap; if (u === k.lock + 1) fire(m, i, { n: 1, sx: a.go[0], sz: a.go[1] }); strike(m, i, (d) => Math.abs(d.y - f.y) < 2.4 && Math.hypot(d.x - f.x, d.z - f.z) < k.r + RULES.body * 0.5, { ult: true, key: 'f' }); } else if (a.leap !== undefined) speed = 4;
-      f.iframes = Math.max(f.iframes, 2); f.force = { vx: a.go[0] * speed, vy: 0, vz: a.go[1] * speed, t: 2 }; return false;
-    },
   },
 };
 
 // ---------- Hồ Ly Tinh ----------
-// Đang lướt hay vồ tới: đi qua người địch thì cào trúng một lần
+// Đang lướt tới: đi qua người địch thì cào trúng một lần
 function claw(m, i, a, f, r, spec) { const cut = (d) => (d.soul ? 'cutS' : d.tower ? 'cutT' : 'cut'); strike(m, i, (d) => !a[cut(d)] && free(d) && Math.abs(d.y - f.y) < 2 && Math.hypot(d.x - f.x, d.z - f.z) < r + RULES.body * 0.5, (d) => { a[cut(d)] = true; return spec(d); }); }
 // Hướng quăng của đuôi thứ chín: rơi xuống chỗ sau lưng người quăng
 function toss(f, d, [x, z], far) { const tx = f.x - x * far - d.x, tz = f.z - z * far - d.z; return { vx: tx / 0.42, vy: 6.4, vz: tz / 0.42, t: Math.round(0.42 * TICK) }; }
