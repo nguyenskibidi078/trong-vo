@@ -23,6 +23,10 @@ test('buông tay thì sức đỡ hồi lại', () => { const m = fight('hoa', '
 test('nhấp nút liên tục không ăn gian được perfect', () => {
   const m = fight('hoa', 'thuy', [0, 0, 20]); let good = 0; for (let k = 0; k < 240; k++) { run(m, 1, {}, { block: k % 4 < 2 }); if (soften(m.f[1]) === 1) good++; } assert.ok(good < 240 * 0.12, `${good} nhịp perfect`);
 });
+test('lỡ bấm sớm một lần: buông ra, 0,2 giây sau bấm lại vẫn có perfect', () => { const m = fight('hoa', 'thuy', [0, 0, 20]); run(m, B.perfect + 6, {}, hold); run(m, 13); run(m, 1, {}, hold); assert.equal(soften(m.f[1]), 1); });
+test('nhấp theo nhịp nào cũng không ăn gian được: perfect chiếm chưa tới ba phần mười thời gian', () => {
+  let top = [0]; for (let on = 1; on < 30; on += 2) for (let off = 1; off < 60; off += 2) { const m = fight('hoa', 'thuy', [0, 0, 20]); let good = 0; for (let k = 0; k < 600; k++) { run(m, 1, {}, { block: k % (on + off) < on }); if (soften(m.f[1]) === 1) good++; } if (good / 600 > top[0]) top = [good / 600, on, off]; } assert.ok(top[0] < 0.3, String(top));
+});
 test('vừa perfect xong thì được bấm lại ngay cho nhát sau', () => { const { m } = take(2); run(m, 3); run(m, 1, {}, hold); assert.equal(soften(m.f[1]), 1); });
 test('giữ sẵn nút từ trước, hết choáng mới đỡ được thì không tính là perfect', () => {
   const m = fight('hoa', 'thuy', [0, 0, 20]); damage(m, 0, hit); run(m, 32, {}, hold); assert.ok(m.f[1].guard > 0); assert.ok(soften(m.f[1]) < 1);
