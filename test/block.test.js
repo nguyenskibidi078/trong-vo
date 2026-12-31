@@ -27,6 +27,9 @@ test('vừa perfect xong thì được bấm lại ngay cho nhát sau', () => { 
 test('giữ sẵn nút từ trước, hết choáng mới đỡ được thì không tính là perfect', () => {
   const m = fight('hoa', 'thuy', [0, 0, 20]); damage(m, 0, hit); run(m, 32, {}, hold); assert.ok(m.f[1].guard > 0); assert.ok(soften(m.f[1]) < 1);
 });
+test('đang choáng thì không giơ lên đỡ được, bấm liên tục cũng không', () => {
+  for (const every of [1, 3]) { const m = fight('hoa', 'thuy', [0, 0, 3]); damage(m, 0, hit); while (m.f[1].stun > 1) { run(m, 1, {}, { block: m.tick % every === 0 }); assert.equal(soften(m.f[1]), 0, `còn choáng ${m.f[1].stun}`); } }
+});
 test('đòn từ sau lưng thì không đỡ được', () => { const m = fight('hoa', 'thuy', [0, 0, 3]); run(m, 4, {}, { ...hold, aim: { x: 0, y: 1, z: -9 } }); const hp = m.f[1].hp; damage(m, 0, hit); assert.equal(hp - m.f[1].hp, 100); });
 test('đang đỡ thì đi chậm, không ra chiêu, vẫn lướt né được', () => {
   const m = fight('hoa', 'thuy', [0, 0, 20]); run(m, 40, {}, { ...hold, side: 1 }); const v = Math.hypot(m.f[1].vx, m.f[1].vz); assert.ok(v < RULES.run * (B.move + 0.05) && v > 1, `${v}`);

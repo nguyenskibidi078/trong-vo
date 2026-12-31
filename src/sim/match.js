@@ -113,7 +113,7 @@ function control(m, i, input) {
     }
   }
   if (f.act) runAct(m, i, input);
-  brace(m, i, hold && !f.act && !f.force);
+  brace(m, i, hold && f.stun <= 0 && !f.act && !f.force);
   if (down('jump') && f.stun <= 0 && !f.force && !f.guard && !(f.act && f.act.key !== 'atk') && f.jumps < 2) { f.vy = f.jumps ? R.jump2 : R.jump; f.jumps++; f.ground = false; m.events.push({ t: 'jump', by: i, x: f.x, y: f.y, z: f.z }); }
 
   const K = kitOf(f), slow = f.act && f.act.key !== 'atk' ? K[f.act.key].move ?? R.windMove : f.guard ? R.block.move : 1, top = R.run * K.speed * f.slow * slow * (f.hide > 0 ? K.x.fast : 1);
