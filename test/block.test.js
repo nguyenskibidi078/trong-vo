@@ -50,7 +50,7 @@ test('Giật Hồn: perfect thì hồn không bị lôi ra, đòn đánh vào h�
 });
 test('chiêu cuối của mọi tướng xuyên qua Block', () => {
   for (const id of [...Object.keys(KITS).filter((q) => q !== 'giong'), 'giong+']) for (const wait of [0, 1]) {
-    const m = fight(id.replace('+', ''), id === 'hoa' ? 'thuy' : 'hoa', [0, 0, 6]); if (id === 'giong+') { mountUp(m.f[0]); m.f[0].ride = 60; } m.f[0].rage = 100; const hp = m.f[1].hp; let cut = false;
+    const m = fight(id.replace('+', ''), id === 'hoa' ? 'thuy' : 'hoa', [0, 0, 6]); if (id === 'giong+') { mountUp(m.f[0]); m.f[0].ride = 60; } m.f[0].rage = 100; const hp = m.f[1].hp; let cut = false; if (id === 'ly') damage(m, 1, { dmg: 5, key: 'z' }); // F của Hồ Ly Tinh là đòn phản, phải trúng đòn trước
     for (let k = 0; k < 900 && !(cut && m.phase === 'fight'); k++) { step(m, [press(m, 0, { f: k === 0 }), press(m, 1, { block: wait ? k % 30 < 6 : true })]); cut ||= m.phase === 'cut'; }
     assert.ok(cut, `${id}: không vào phim`); assert.ok(hp - m.f[1].hp >= 150, `${id}: chỉ mất ${hp - m.f[1].hp}`);
   }
