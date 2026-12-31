@@ -62,7 +62,7 @@ export function reel({ scene, base, fx, len }, make) {
       for (const q of cues) if (q.end ? t >= q.t && t < q.end && C.dt > 0 : from < q.t && t >= q.t && t - q.t < 0.2) q.fn(C.dt, t); // tua nhanh lúc vẽ thử thì bỏ qua các mốc đã lỡ
       props.forEach((o) => o.visible && o.userData.fit?.(cam)); return sc ?? scene;
     },
-    end() { X.end?.(); props.forEach((o) => { o.visible = false; }); C.bare(false); base.forEach((o, i) => { o.renderOrder = order0?.[i] ?? 0; }); U.uDark.value = U.uInk.value = 0; U.uMoon.value.copy(moon0); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); for (const F of [C.hero, C.foe]) { F.root.visible = true; F.root.scale.setScalar(1); if (F.root.parent !== scene) scene.add(F.root); } C.hero.root.position.copy(A); if (C.hero.jade) C.hero.jade.uniforms.uGlow.value = 0; },
+    end() { X.end?.(); props.forEach((o) => { o.visible = false; }); C.bare(false); base.forEach((o, i) => { o.renderOrder = order0?.[i] ?? 0; }); U.uDark.value = U.uInk.value = 0; U.uMoon.value.copy(moon0); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); for (const F of [C.hero, C.foe]) { F.root.visible = true; F.root.scale.setScalar(1); if (F.root.parent !== scene) scene.add(F.root); } C.hero.root.position.copy(A); const g = C.hero.jade?.uniforms?.uGlow; if (g) g.value = 0; },
     after() {}, // đá, khói, giọt nước rơi nốt là do bộ hiệu ứng của trận
   };
 }
