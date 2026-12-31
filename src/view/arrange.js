@@ -3,7 +3,7 @@ import { KITS } from '../sim/data.js';
 import { nearest } from './touchaim.js';
 import { BUTTONS, PREFS, SIZE, padCss, save } from './prefs.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), NAMES = { atk: 'Đánh thường', q: 'Né', jump: 'Nhảy', stick: 'Cần gạt' };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), NAMES = { atk: 'Đánh thường', q: 'Né', jump: 'Nhảy', block: 'Block', stick: 'Cần gạt' };
 // Chỗ đặt tâm nút, tính theo phần của màn hình để thanh địa chỉ hiện ra hay ẩn đi thì nút vẫn đúng chỗ. top: chừa thanh máu
 export const place = (px, py, r, w, h, top) => ({ x: clamp(px, r, w - r) / w, y: clamp(py, top + r, h - r) / h });
 

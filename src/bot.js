@@ -4,16 +4,19 @@ import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, soul, tower,
 
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu; near: mét đứng xa thêm (âm là gần lại) trước từng đối thủ; slow: gặp đối thủ này thì nghỉ lâu gấp mấy lần.
+// guard: tỉ lệ chịu giơ lên đỡ đòn mà mình không né, sharp: trong số đó mấy phần canh perfect, slip: canh lệch chừng mấy nhịp
 // Mốc đo bằng người giả lập trong test/level.test.js: người mới thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa; người quen tay thắng khoảng 40% ở Khó.
 // Mục theo nhân vật ghi đè số chung, để tám đối thủ khó ngang nhau ở mọi mức (Họa Sư hồi chiêu lâu nên cần né khá hơn).
 export const LEVELS = {
-  de: { delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66, near: { son: -2.2, loi: -7.7, cao: -1, ly: -4.5 } }, hoa: { dodge: 0.23, think: 92, near: { thuy: -4.2, ho: -0.5, son: -0.7, cao: -1, ly: -5, loi: -1.5 } }, ho: { dodge: 0.21, think: 88, near: { thuy: 1, hoa: 0.5, giong: 3.8, ly: -5, son: 2.2 } }, giong: { dodge: 0.3, think: 44, near: { hoa: -1.4, ho: 1, son: 1.2, cao: 1, loi: -1 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3, ho: -2.7, cao: 4, ly: -3.5, thuy: 1, giong: 1.5 } }, loi: { dodge: 0.33, think: 62, near: { thuy: -0.7, hoa: 0.5, ho: -0.2, giong: 3.7, son: 4.8, cao: 3, ly: 7.5 } }, cao: { miss: 1.6, think: 130, dodge: 0.1, near: { giong: 3, ly: -4, thuy: -1.5 }, slow: { loi: 0.5, giong: 0.92 } }, ly: { think: 33, dodge: 0.4, miss: 1.3, near: { ho: 4.5, hoa: 5, thuy: 4, loi: 2.5, son: 4, cao: 3.5 }, slow: { son: 1.1 } } },
-  vua: { delay: 30, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40, near: { giong: -1, son: -1.5, loi: -4, cao: -3.5, ly: -5.5, ho: -1.3, hoa: -6 }, slow: { cao: 1.4 } }, hoa: { dodge: 0.25, think: 77, near: { thuy: 6, ho: 0.2, cao: 3, ly: 3, son: -0.5, loi: 2.5, giong: 2.5 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 2.2, hoa: 0.7, giong: -0.5, cao: 6, ly: -3.5, son: 6 } }, giong: { dodge: 0.3, think: 28, near: { son: 6, cao: 0.6, hoa: -2.5, ly: -1.5 } }, son: { dodge: 0.18, think: 54, near: { giong: -6, hoa: -3, ho: -6, cao: 3, ly: -5.5, loi: -0.5 } }, loi: { dodge: 0.33, think: 40, near: { thuy: -4.5, hoa: -3, ho: -0.6, giong: 2.9, cao: 8, ly: 1 } }, cao: { miss: 1.3, think: 80, dodge: 0.2, near: { hoa: -5.5, thuy: -1.5, son: -4.5, giong: 2, loi: -3, ho: -6, ly: -3.5 } }, ly: { think: 23, dodge: 0.42, miss: 1.1, near: { thuy: 5, ho: 3.5, hoa: 3, cao: 3.5, loi: 5, son: 7.5 } } },
-  kho: { delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, thuy: { near: { giong: -1.2, loi: -2.5, cao: 1 }, slow: { cao: 1.3 } }, hoa: { dodge: 0.34, think: 22, near: { giong: -1.5, thuy: -4, ho: -1.4, son: 2.4, cao: 6 } }, ho: { dodge: 0.4, think: 18, near: { giong: 1.8, thuy: -2, cao: -4.5, ly: 7, hoa: 1 } }, giong: { dodge: 0.45, think: 20, near: { hoa: 0.6, ho: 1, son: 0.5, ly: -6, thuy: -1 } }, son: { dodge: 0.37, think: 21, near: { loi: -4, cao: 3.5, hoa: 0.5 } }, loi: { dodge: 0.42, think: 16, near: { hoa: 0.6, giong: 2.6, son: -6.3, cao: 5.5, ly: 5, thuy: 1 } }, cao: { think: 21, dodge: 0.32, near: { ho: 1, loi: -2, thuy: -2.5, ly: -1.5 }, slow: { ho: 1.3, giong: 1.3 } }, ly: { think: 17, dodge: 0.5, near: { thuy: -2.5, ho: -6, son: 8.5, loi: 5.5, hoa: -1.5 }, slow: { thuy: 1.3 } } },
-  cuc: { delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12, thuy: { near: { hoa: -1.8, ho: 1, giong: -1.1, cao: 6, loi: -1.5, ly: -6 }, slow: { cao: 1.6 } }, hoa: { dodge: 0.5, near: { thuy: -2.4, ho: -0.3, son: 0.1, cao: 6, ly: 0.5 }, slow: { cao: 2.6 } }, ho: { dodge: 0.43, think: 13, near: { giong: 0.6, hoa: 1.3, thuy: -0.6, cao: -3.7, ly: 5, loi: -1.6 } }, giong: { think: 18, near: { hoa: -0.1, son: 0.35, ly: 1.5, cao: -1.5 }, slow: { cao: 1.6 } }, son: { dodge: 0.37, think: 13, near: { thuy: -2.3, loi: -3, cao: -6 } }, loi: { think: 15, near: { thuy: -2.2, ho: 1.8, giong: -6, son: -3.4, ly: 5, hoa: -1.5 } }, cao: { think: 14, dodge: 0.38, near: { giong: -4, ho: -3, hoa: 7.5, ly: 8.5, loi: 1.5 }, slow: { ho: 2, ly: 2.6 } }, ly: { think: 13, dodge: 0.5, near: { giong: -2.5, hoa: 4, son: 6, ho: -2, loi: 3.5, cao: -3.5 }, slow: { hoa: 3.5, thuy: 2.6 } } },
+  de: { guard: 0.14, sharp: 0.15, slip: 10, delay: 33, read: 30, miss: 3, dodge: 0.1, combo: 1, think: 79, thuy: { think: 66, near: { son: -2.2, loi: -9.2, cao: -1, ly: -4.5 } }, hoa: { dodge: 0.23, think: 92, near: { thuy: -4.2, son: 0.8, cao: -1, ly: -5, loi: -1.5, giong: 2.5 } }, ho: { dodge: 0.21, think: 88, near: { thuy: 1, giong: 6, ly: -5, son: 2.2 } }, giong: { dodge: 0.3, think: 44, near: { hoa: -3.9, ho: -6, son: 1.2, cao: 1, loi: -1 } }, son: { dodge: 0.36, think: 88, near: { hoa: 3, ho: -2.7, cao: 6.5, ly: -6, thuy: 2.5, giong: 1.5 } }, loi: { dodge: 0.33, think: 62, near: { thuy: -2.2, hoa: 0.5, giong: 3.7, son: 4.8, cao: 1.5, ly: 7.5 } }, cao: { miss: 1.6, think: 130, dodge: 0.1, near: { giong: 3, ly: -6.5, hoa: -3, son: -2.5 }, slow: { loi: 0.5, giong: 0.92 } }, ly: { think: 33, dodge: 0.4, miss: 1.3, near: { ho: 3, hoa: 4.8, thuy: 4, loi: 2.5, son: 6.5, cao: 6 }, slow: { son: 1.1 } } },
+  vua: { guard: 0.22, sharp: 0.25, slip: 8, delay: 30, read: 24, miss: 2.4, dodge: 0.1, combo: 1, think: 51, thuy: { think: 40, near: { giong: -2.8, son: -1.5, loi: -4, cao: -3.5, ly: -7, ho: -1.3, hoa: -6 }, slow: { cao: 1.4 } }, hoa: { dodge: 0.25, think: 77, near: { thuy: 6, ho: 0.2, cao: 6, ly: 5.5, son: -0.5, loi: 2.5 } }, ho: { dodge: 0.37, think: 70, near: { thuy: 2.2, hoa: 0.7, giong: -0.5, cao: 6, ly: -5, son: 8.5, loi: 2.5 } }, giong: { dodge: 0.3, think: 28, near: { son: 6, cao: 0.6, hoa: 1.5, thuy: 1 } }, son: { dodge: 0.18, think: 54, near: { giong: -6, hoa: -4.5, ho: -8.5, cao: 1.5, ly: -8, loi: -0.5 } }, loi: { dodge: 0.33, think: 40, near: { thuy: -3, hoa: -3, ho: -3.1, giong: 2.9, cao: 8, ly: 1, son: -1.5 } }, cao: { miss: 1.3, think: 80, dodge: 0.2, near: { hoa: -6, thuy: -3, son: -4.5, giong: 2, loi: -3, ho: -6, ly: -6.5 } }, ly: { think: 23, dodge: 0.42, miss: 1.1, near: { thuy: 6.5, ho: 3.5, hoa: 0.5, cao: 5.5, loi: 5, son: 11.5 } } },
+  kho: { guard: 0.36, sharp: 0.4, slip: 6, delay: 19, read: 14, miss: 0.9, dodge: 0.36, combo: 3, think: 22, thuy: { near: { giong: -5.2, loi: -2.5, cao: -0.5, ho: 1.5 }, slow: { cao: 1.3 } }, hoa: { dodge: 0.34, think: 22, near: { giong: -1.5, thuy: -4, ho: 1.1, son: 2.4, cao: 6, ly: 2.5 } }, ho: { dodge: 0.4, think: 18, near: { giong: 4.3, thuy: -2, cao: -7, ly: 9.5, hoa: -1.5, loi: 2.5 }, slow: { giong: 1.2 } }, giong: { dodge: 0.45, think: 20, near: { hoa: 0.6, son: 6, ly: -7.5, thuy: 1.5 } }, son: { dodge: 0.37, think: 21, near: { loi: -4, cao: 3.5, hoa: -1, ho: 1.5, giong: -6 } }, loi: { dodge: 0.42, think: 16, near: { hoa: -0.9, giong: 2.6, son: -4.8, cao: 5.5, ly: 5, thuy: -0.5, ho: -2.5 }, slow: { giong: 2.6 } }, cao: { think: 21, dodge: 0.32, near: { ho: 3.5, loi: -0.5, thuy: -2.5, ly: -3, son: 1.5, giong: -1.5, hoa: 6 }, slow: { ho: 1.3, giong: 1.6 } }, ly: { think: 17, dodge: 0.5, near: { thuy: -2.5, ho: -8.5, son: 8.5, loi: 5.5, hoa: -4 }, slow: { thuy: 1.3, hoa: 1.3 } } },
+  cuc: { guard: 0.46, sharp: 0.5, slip: 5, delay: 13, read: 12, miss: 0.5, dodge: 0.48, combo: 5, think: 12, thuy: { near: { hoa: -4.3, ho: 1, giong: -1.1, loi: -1.5, ly: -7.5, son: -1.5 }, slow: { hoa: 1.6 } }, hoa: { dodge: 0.5, near: { thuy: 0.1, ho: 1.2, cao: 6, ly: 0.5, loi: -1.5 }, slow: { cao: 2.6, loi: 1.6 } }, ho: { dodge: 0.43, think: 13, near: { giong: 3.1, hoa: 1.3, thuy: 0.9, cao: -6.2, ly: 6.5, loi: -1.6 } }, giong: { think: 18, near: { hoa: -0.1, son: -2.1, ly: -6, cao: -3, ho: -2.5, thuy: -1.5 }, slow: { cao: 1.6, loi: 2, son: 2 } }, son: { dodge: 0.37, think: 13, near: { thuy: -2.3, loi: -0.5, cao: -6, giong: 2.5, ho: 1.5 }, slow: { hoa: 2 } }, loi: { think: 15, near: { thuy: -2.2, ho: 3.3, giong: -4.5, son: -5.9, ly: 5, hoa: -1.5 } }, cao: { think: 14, dodge: 0.38, near: { giong: -4, ho: -0.5, hoa: 7.5, ly: 8.5, loi: 1.5, son: 1.5, thuy: -6 }, slow: { ho: 2, ly: 2.6 } }, ly: { think: 13, dodge: 0.5, near: { hoa: 5.5, son: 6, ho: -2, loi: 3.5, cao: -3.5 }, slow: { hoa: 3.5, thuy: 2.6 } } },
 };
 
 const SPACE = { hoa: { thuy: 0.8, ho: -0.5, giong: -1.5 }, ho: { thuy: -2.3, hoa: -2.1 }, son: { thuy: 2.4, ho: 2.7, giong: -0.8 } }; // mét đứng xa thêm hay gần lại tuỳ đối thủ, đo bằng tools/balance.mjs
+
+const RAW = ['wave', 'void', 'pyre', 'heaven', 'cage'], HOLDS = { thuy: 'v', ho: 'x', giong: 'v', son: 'c', ly: 'x' }; // RAW: chiêu cuối, đỡ không được. HOLDS: chiêu bắt giữ, đỡ thường vẫn bị cuốn đi
 
 const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -21,24 +24,27 @@ const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.im
 // Bot bấm phím như người. Nó chỉ thấy địch qua ảnh chụp cũ `delay` nhịp, còn thân mình thì biết ngay.
 export function createBot(level, seed) {
   const T = LEVELS[level] ?? level, rnd = random(seed); let L = T;
-  let seen, wait, chain, turn, turnT, roll, err, guess, holdX, lastKey;
-  const reset = () => { seen = []; wait = 20 + rnd() * 30; chain = 0; turn = rnd() < 0.5 ? 1 : -1; turnT = 60; roll = new Map(); err = [0, 0]; guess = 1; holdX = 0; lastKey = null; };
+  let seen, wait, chain, turn, turnT, roll, err, guess, holdX, lastKey, arms, cover, up, down; // arms: định đỡ từng đòn thế nào, cover: đòn sắp tới mà mình định đỡ, up down: còn mấy nhịp thì giơ, thì hạ
+  const reset = () => { seen = []; wait = 20 + rnd() * 30; chain = 0; turn = rnd() < 0.5 ? 1 : -1; turnT = 60; roll = new Map(); err = [0, 0]; guess = 1; holdX = 0; lastKey = null; arms = new Map(); cover = null; up = down = 0; };
   reset();
 
   const snap = (m, i) => {
     const e = m.f[1 - i], R = e.force?.ride && e.force, maw = R?.kind === 'maw', to = R && (maw ? [R.x + R.sx * 6, 0, R.z + R.sz * 6] : carry(R, 1)), p = prey(m, 1 - i); // R: địch đang bị chiêu của mình giữ, nhắm sẵn vào chỗ sẽ rơi. p: Họa Sư tàng hình thì chỉ thấy hình nhân
     return {
-      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.invuln, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b, go: e.act.go, run: e.act.run, leap: e.act.leap },
+      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.invuln, guard: e.guard, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b, go: e.act.go, run: e.act.run, leap: e.act.leap },
       shots: m.shots.filter((s) => s.by !== i).map((s) => ({ ...s })), zones: m.zones.filter((q) => q.by !== i).map((q) => ({ ...q })),
     };
   };
   const willing = (id) => { if (!roll.has(id)) roll.set(id, rnd() < L.dodge); return roll.get(id); };
 
+  // Có đỡ đòn này không: null là không, off là giơ lên trước lúc trúng mấy nhịp. Canh perfect thì giơ sát giờ, còn lại giơ sớm cho chắc
+  const plan = (id) => { if (!arms.has(id)) { const yes = rnd() < (L.guard ?? 0), fine = rnd() < (L.sharp ?? 0), slip = (rnd() + rnd() + rnd() - 1.5) * 2 * (L.slip ?? 0); arms.set(id, yes ? { off: fine ? 5 + slip : 12 + rnd() * 12 } : null); } return arms.get(id); };
+
   // Tìm mối nguy gần nhất: { dx, dz: hướng thoát, t: giây còn lại, jump, walk }
   function danger(me, o, foeId) {
-    const late = L.delay * DT; let worst = null;
-    const add = (id, d) => { if (willing(id) && (!worst || d.t < worst.t)) worst = d; };
-    for (const s of o.shots) {
+    const late = L.delay * DT; let worst = null, raw = false; cover = null; // raw: đang xét một chiêu cuối
+    const add = (id, d) => { if (!raw && !d.walk && (!cover || d.t < cover.t)) { const a = plan(id); if (a) cover = { t: d.t, off: a.off }; } if (willing(id) && (!worst || d.t < worst.t)) worst = d; };
+    for (const s of o.shots) { raw = s.ult || RAW.includes(s.kind);
       if (s.stay) continue; // ngựa sắt đang đứng đợi thì chưa hại ai
       if (s.kind === 'void') { const dx = me.x - s.x, dz = me.z - s.z, l = Math.hypot(dx, dz) || 1; if (l < s.r + 5) add(`${s.id}:${Math.floor(s.t / 80)}`, { t: (l - s.r - 0.6) / 9, dx: dx / l, dz: dz / l, walk: l > s.r + 1.9 }); continue; }
       if (s.kind === 'tiger') { // đoán lúc hổ vồ: còn chạy tới tầm vồ, nép xuống, rồi mới nhảy
@@ -53,7 +59,7 @@ export function createBot(level, seed) {
       if (t < -0.05 || t > 0.9) continue;
       if (s.kind === 'wave' || s.kind === 'bolt') { if (Math.abs(lat) < s.r + 0.6 && me.y < 1) add(s.id, { t, jump: true }); } else if (Math.abs(lat) < s.r + 0.95) { const k = lat >= 0 ? 1 : -1; add(s.back ? `b${s.id}` : s.kind === 'cock' && s.n ? `${s.id}:${s.n}` : s.id, { t, dx: -uz * k, dz: ux * k, parry: PARRY.includes(s.kind) }); }
     }
-    for (const q of o.zones) {
+    for (const q of o.zones) { raw = RAW.includes(q.kind);
       const dx = me.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz) || 1, need = q.r + 0.6 - l; if (need <= 0) continue;
       if (q.kind === 'blaze') { if ((dx * q.sx + dz * q.sz) / l > 0.8) { const k = dx * -q.sz + dz * q.sx >= 0 ? 1 : -1; add(q.id, { t: 0.15, dx: -q.sz * k, dz: q.sx * k, walk: l > q.r - 2 }); } }
       else if (q.kind === 'whale' || q.kind === 'bamboo') { const t = (q.delay - q.t) * DT - late; if (t > -0.05) add(q.id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); }
@@ -65,7 +71,7 @@ export function createBot(level, seed) {
       else if (q.kind === 'cage') { const R = ringOf({ ...q, t: Math.min(q.delay, q.t + L.delay) }); if (l < R + 0.5 && q.t + L.delay < q.delay) add(q.id, { t: R - l < 5 ? 0.1 : 0.5, dx: dx / l, dz: dz / l, walk: R - l >= 5 }); }
       else if (q.kind === 'ripple') { const t = (l - KITS.son.v.wave * (q.t * DT + late)) / KITS.son.v.wave; if (t > -0.05 && t < 0.6) add(q.id, { t, jump: true }); }
     }
-    const a = o.act;
+    const a = o.act; raw = a?.key === 'f';
     const spot = (id, p, r, t) => { const dx = me.x - p.x, dz = me.z - p.z, l = Math.hypot(dx, dz) || 1, need = r + 0.8 - l; if (need > 0) add(id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); };
     if (a?.key === 'v' && foeId === 'ly') spot(`v${a.id}`, o, KITS.ly.v.r + 0.6, 0.12); // chín đuôi đang quật thì lùi ra
     if (a?.key === 'f' && foeId === 'ly' && a.go) { // cáo đang đuổi thì chạy ngang, thấy nó khựng lấy đà mới lướt sang bên
@@ -157,6 +163,7 @@ export function createBot(level, seed) {
       if (up('v') && d < 8) S.v = st > 0.25 ? 3 : 1.25;
       if (up('f') && d < 16) S.f = slow ? 5 : st > 0.5 ? 4 : d < 7 ? 1 : 0;
     }
+    if (foe.guard) { S.atk &&= S.atk * 0.8; if (S.f) S.f += 1.2; for (const k of HOLDS[me.id] ?? '') if (S[k]) S[k] += 0.9; } // địch đang thủ thì dùng chiêu cuối và chiêu bắt giữ
     return S;
   }
 
@@ -183,11 +190,11 @@ export function createBot(level, seed) {
     seen.push(snap(m, i)); if (seen.length <= L.delay) return input;
     if (seen.length > L.delay + 1) seen.shift();
     const o = seen[0], late = L.delay * DT, st = (seen[seen.length - 1 - L.read].stun - L.read) * DT, d0 = st > 0 ? 0.3 : 0.85;
-    const foe = { x: o.x + o.vx * late * d0, y: o.y, z: o.z + o.vz * late * d0, ground: o.ground };
+    const foe = { x: o.x + o.vx * late * d0, y: o.y, z: o.z + o.vz * late * d0, ground: o.ground, guard: o.guard > 12 && L.combo > 1 };
     const ghost = me.id === 'ly' && soul(m, i); if (ghost && st <= 0 && Math.hypot(ghost.x - me.x, ghost.z - me.z) < Math.hypot(foe.x - me.x, foe.z - me.z) - 0.8) Object.assign(foe, { x: ghost.x, y: 0, z: ghost.z, lone: true }); // hồn ở gần hơn người thì cào hồn
     const post = foeId === 'cao' && tower(m, 1 - i); if (post && st <= 0) { const a = Math.hypot(post.x - me.x, post.z - me.z), b = Math.hypot(foe.x - me.x, foe.z - me.z); if (a < b - 1 && a < 7 && Math.sin(post.id * 91.7) * 0.5 + 0.5 < 0.35 + L.dodge) Object.assign(foe, { x: post.x, y: 0, z: post.z, lone: true }); } // tháp nỏ chắn đường thì đập tháp trước
     let dx = foe.x - me.x, dz = foe.z - me.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    if (roll.size > 60) roll.clear();
+    if (roll.size > 60) roll.clear(); if (arms.size > 60) arms.clear();
     if (wait > 0) wait--;
     if (st <= 0 && wait <= 0) chain = 0;
 
@@ -213,12 +220,17 @@ export function createBot(level, seed) {
         if (!w.walk && w.t < 0.2 && me.dashes > 0 && !me.act) input.dash = !me.prev.dash;
       }
     }
+    // Đỡ: đòn nào không né thì có khi giơ lên đỡ. Địch đang chém liên hồi ngay trước mặt thì thủ một lúc
+    if (up > 0) up--; if (down > 0) down--; const dash = w && !w.walk && me.dashes > 0;
+    if (me.stun <= 0 && cover && !dash && cover.t * TICK <= cover.off) { up = 0; down = Math.max(down, Math.min(30, Math.max(0, cover.t * TICK)) + 5); }
+    if (o.act?.key === 'atk' && foeId !== 'cao' && d < (KITS[foeId].atk ?? RULES.atk.range) + 1.4 && down <= 0 && st <= 0) { const a = plan(`a${Math.floor(o.act.id / 50)}`); if (a && !a.used) { a.used = true; up = Math.round(rnd() * 10); down = up + 16 + Math.round(rnd() * 22); } }
+    const ward = down > 0 && up <= 0 && !me.act && !input.dash && st <= 0; if (ward) input.block = true;
     if (me.id === 'hoa' && me.act?.key === 'c') { wx = dx; wz = dz; if (!me.act.to && me.act.t > 13 && d < 5.5 - me.act.t * 0.01) input.c = !me.prev.c; } // hạc bay tới trên đầu địch rồi mới bổ xuống
     const l = Math.max(1, Math.hypot(wx, wz)); input.yaw = 0; input.side = wx / l; input.fwd = -wz / l;
 
     // Ra chiêu
     let key = me.act?.key ?? null;
-    if (!key && me.stun <= 0 && !me.force && o.invuln * DT - late <= 0 && !(w && !w.walk && w.t < 0.25)) {
+    if (!key && !ward && me.stun <= 0 && !me.force && o.invuln * DT - late <= 0 && !(w && !w.walk && w.t < 0.25)) {
       const combo = st > 0 && chain < L.combo;
       if (wait <= 0 || combo) {
         const S = options(me, d, st, foe, m, i); let best = 0.8; if (foe.lone) delete S.f;

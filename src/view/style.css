@@ -141,7 +141,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 #arrow { position: absolute; left: 0; top: 0; width: 34px; height: 26px; margin: -13px -17px; background: var(--foe); clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); }
 #say { position: absolute; left: 50%; top: 25%; width: max-content; max-width: 94vw; padding: 10px 54px 14px; text-align: center; font: 800 76px/1.05 var(--chu); color: var(--men); background: #0a1513e6; clip-path: var(--nut); opacity: 0; transform: translateX(-50%) scale(1.25, .4); transition: opacity .12s, transform .2s cubic-bezier(.2, 1.5, .5, 1); } #say.on { opacity: 1; transform: translateX(-50%); }
 #combo { position: absolute; right: 6vw; top: 38%; padding: 12px 30px 14px 26px; font: 800 46px/1 var(--chu); color: var(--me); background: #0a1513d9; clip-path: var(--nut); opacity: 0; transition: opacity .25s; } #combo.on { opacity: 1; } #combo small { display: block; margin-top: 4px; font: 600 16px/1.2 var(--than); color: var(--men); }
-#nums b { position: absolute; left: 0; top: 0; font: 800 25px/1 var(--chu); color: #fff; text-shadow: 0 2px 0 #0a1513, 0 0 4px #0a1513, 0 0 2px #0a1513; animation: num .75s ease-out forwards; } #nums b.big { font-size: 42px; color: #ffd27a; } #nums b.me { color: #ff8d78; }
+#nums b { position: absolute; left: 0; top: 0; font: 800 25px/1 var(--chu); color: #fff; text-shadow: 0 2px 0 #0a1513, 0 0 4px #0a1513, 0 0 2px #0a1513; animation: num .75s ease-out forwards; } #nums b.big { font-size: 42px; color: #ffd27a; } #nums b.me { color: #ff8d78; } #nums b.do { font-size: 19px; color: #b9cbc4; } #nums b.pf { font-size: 38px; color: #ffe08a; animation-duration: .95s; }
 @keyframes num { 0% { opacity: 1; margin-top: 0; } 60% { opacity: 1; } 100% { opacity: 0; margin-top: -54px; } }
 #net { position: absolute; right: 16px; bottom: 12px; font-size: 14px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 
@@ -153,6 +153,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 .skills b::after { content: attr(data-t); position: absolute; inset: 0; display: grid; place-items: center; font: 800 21px/1 var(--chu); color: #fff; text-shadow: 0 0 5px #000, 0 0 3px #000; } .skills :is(.off, .call) svg { opacity: .28; } .skills .call b { box-shadow: 0 0 0 4px var(--me); }
 .skills kbd { position: absolute; left: 50%; bottom: -10px; translate: -50%; white-space: nowrap; }
 .skills [data-k=q] b::after { inset: -5px -5px auto auto; min-width: 23px; height: 23px; border-radius: 99px; background: var(--me); color: var(--day); font-size: 15px; text-shadow: none; }
+.skills [data-k=block] b::before { background: conic-gradient(#e8452f99 calc(var(--k, 0) * 1turn), #0000 0); } .skills .up b { box-shadow: 0 0 0 3px var(--dong); }
 .skills .ult b { box-shadow: none; } .skills .ult b::before { inset: -5px; background: conic-gradient(var(--dong) calc(var(--r, 0) * 1turn), #0a1513b0 0); mask: radial-gradient(closest-side, #0000 calc(100% - 7px), #000 calc(100% - 6px)); } .skills .ult b::after { display: none; } .skills .ult:not(.full) svg { opacity: .4; }
 .skills .full b { background: var(--son); animation: full 1.1s ease-in-out infinite alternate; } @keyframes full { to { box-shadow: 0 0 0 5px #f0b94a55, 0 0 26px 6px #ff7a3cb0; } }
 

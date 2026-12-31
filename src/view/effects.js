@@ -562,6 +562,7 @@ export function buildEffects(scene) {
       else if (e.t === 'dash') emit(26, matter === WATER || matter === SHARD ? FOAM : matter === INK ? SMOKE : EMBER, { at: p, box: 0.4, speed: [0.5, 2.5], life: [0.25, 0.55], size: matter === EMBER ? [0.1, 0.3] : [0.3, 0.7], g: 0 });
       else if (e.t === 'jump' && e.y > 0.2) emit(12, matter === INK ? SMOKE : FOAM, { at: [e.x, e.y + 0.05, e.z], box: 0.3, speed: [1, 2.5], life: [0.25, 0.45], size: [0.2, 0.45], g: 0 });
       else if (e.t === 'gone' && e.why !== 'end') { if (e.why === 'back') { flash(e.x, e.y, e.z, 1.4); emit(16, SPARK, { at: [e.x, e.y, e.z], speed: [2, 7], life: [0.15, 0.35], size: [0.4, 1], g: 2 }); } else if (e.why === 'wall') emit(14, matter, { at: [e.x, Math.max(e.y, 0.1), e.z], speed: [2, 8], up: true, life: [0.3, 0.8], size: [0.06, 0.24], g: 8 }); }
+      else if (e.t === 'hit' && e.block) return; // đỡ được thì do.js vẽ
       else if (e.t === 'hit' && e.dmg > 0) { if (art?.hit(e, f, id, foe, lean[e.by])) return;
         // tia chém loé theo đúng chiều vung, văng tung toé ra phía sau người trúng đòn
         const big = e.dmg >= 90, mid = e.dmg >= 28, k = foe ? -1 : 1, an = -lean[e.by] * k + (Math.random() - 0.5) * 0.25, a = m.f[e.by], l = Math.hypot(e.x - a.x, e.z - a.z) || 1, ux = (e.x - a.x) / l, uz = (e.z - a.z) / l;

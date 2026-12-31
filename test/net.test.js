@@ -41,7 +41,7 @@ test('gói tin hỏng từ máy kia không làm vỡ trận', () => {
   assert.ok(A.m.f.every((f) => Number.isFinite(f.x + f.y + f.z + f.hp)) && Number.isFinite(A.ping));
 });
 test('gói phím đóng rồi mở ra y nguyên, gói lạ thì bỏ', () => {
-  const p = { n: 70000, k: 69990, a: 69991, d: 2.5, i: [[129, -1, 1, 1.25, -3.3125, 1.125, 29], [0, 0, 0, 0, 0, 1, 0], [1, 0, 0, -3.1416, 99, -99, 0]] }; assert.deepEqual(decode(encode(7, p)), { g: 7, ...p });
+  const p = { n: 70000, k: 69990, a: 69991, d: 2.5, i: [[129, -1, 1, 1.25, -3.3125, 1.125, 29], [256, 1, 1, 0, 0, 1, 0], [511, -1, -1, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1, 0], [1, 0, 0, -3.1416, 99, -99, 0]] }; assert.deepEqual(decode(encode(7, p)), { g: 7, ...p });
   for (const b of [null, 'x', new ArrayBuffer(3), new ArrayBuffer(40)]) assert.equal(decode(b), null);
 });
 test('quay mặt đúng 180 độ thì hai máy vẫn hiểu một góc, xong trận không dội gói qua lại', () => {

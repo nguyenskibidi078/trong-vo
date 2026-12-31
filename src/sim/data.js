@@ -14,6 +14,9 @@ export const RULES = {
   cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(5), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
+  // Block theo nhịp: đòn tới trong perfect nhịp đầu thì không mất máu. Sau đó giảm top phần sát thương, giữ càng lâu càng tụt, hết fade nhịp thì còn low. Buông tay hồi nhanh gấp ease lần.
+  // again: buông rồi bấm lại sớm hơn chừng này thì không có perfect, để nhấp nút liên tục không ăn gian được. cos: đòn tới từ sau lưng quá mức này thì không đỡ được. slide: phần lực đẩy còn lại khi đỡ. near: perfect đòn tay trong tầm này thì kẻ đánh khựng stagger nhịp
+  block: { perfect: s(0.15), top: 0.7, low: 0.3, fade: s(1.4), ease: 2, again: s(0.35), move: 0.4, cos: -0.2, slide: 0.4, near: 5.5, stagger: s(0.5) },
 };
 
 export const KITS = {
