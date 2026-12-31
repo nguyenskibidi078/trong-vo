@@ -31,7 +31,7 @@ export function buildHud() {
     // Dựng lại ô chiêu: đầu trận, và khi người chơi vừa đổi phím
     skills(id) {
       form = id; last = false;
-      $('skills').innerHTML = [...(TOUCH ? ['atk', 'jump'] : []), 'q', ...'zxcvf'].map((k) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${icon(id, k)}</b>${TOUCH ? '' : `<kbd>${keyName(PREFS.keys[k === 'q' ? 'dash' : k])}</kbd>`}</div>`).join('');
+      $('skills').innerHTML = [...(TOUCH ? ['atk', 'jump'] : []), 'q', 'block', ...'zxcvf'].map((k) => `<div data-k="${k}"${k === 'f' ? ' class="ult"' : ''}><b>${icon(id, k)}</b>${TOUCH ? '' : `<kbd>${keyName(PREFS.keys[k === 'q' ? 'dash' : k])}</kbd>`}</div>`).join('');
       slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]]));
     },
     begin(m, i, face) {
@@ -50,6 +50,7 @@ export function buildHud() {
       if (burn && !last) this.say(TOUCH ? 'Phóng ngựa!' : `Ấn ${keyName(PREFS.keys.f)} để phóng ngựa`); last = burn;
       for (const k of 'zxcv') { const [d, b] = slots[k], c = f.cd[k]; b.style.setProperty('--k', Math.min(1, c / K[k].cd).toFixed(2)); b.dataset.t = c > 0 ? (c / TICK).toFixed(c < 600 ? 1 : 0) : ''; d.className = c > 0 ? 'off' : ''; if (k === 'x' && !f.ride && out(m, me)) { b.style.setProperty('--k', 0); b.dataset.t = 'Gọi'; d.className = 'call'; } const re = again(m, f, k); if (re) { b.style.setProperty('--k', 0); b.dataset.t = re; d.className = 'call'; } } // ngựa sắt đang ở ngoài sân thì nút X là nút gọi về
       const [qd, qb] = slots.q; qb.dataset.t = f.dashes; qb.style.setProperty('--k', f.dashes ? 0 : f.dashCd / RULES.dash.regen); qd.className = f.dashes ? '' : 'off';
+      const [bd, bb] = slots.block; bb.style.setProperty('--k', (f.grip / RULES.block.fade).toFixed(2)); bd.className = f.guard ? 'up' : ''; // vòng đỏ đầy dần: tay càng mỏi thì đỡ càng ít
       const [fd, fb] = slots.f; fb.style.setProperty('--r', (f.ride ? f.ride / K.life : f.rage / RULES.rageMax).toFixed(2)); fd.className = `ult${canUlt(f) ? ' full' : ''}`; // đang cưỡi ngựa thì vòng này đếm ngược giờ cháy
     },
     hit(e, m, cam) {

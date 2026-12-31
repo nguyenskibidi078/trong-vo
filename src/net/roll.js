@@ -3,12 +3,12 @@ import { createMatch, step } from '../sim/match.js';
 
 // Hai máy cùng chạy một trận và chỉ gửi phím bấm cho nhau. Phím của bạn kia đến trễ thì đoán là họ vẫn giữ phím cũ, tới nơi mà khác thì tua lại nhịp đó và tính lại.
 export const MAX = 24; // số nhịp được phép đoán trước, hết thì đứng chờ mạng. 0,4 giây: sóng chớp một cái thì trận vẫn chạy
-const KEEP = 240, SYNC = 60, KEYS = ['jump', 'dash', 'atk', 'z', 'x', 'c', 'v', 'f'], NONE = [0, 0, 0, 0, 0, 1, 0], GRID = 2 ** 20, TAU = Math.PI * 2;
+const KEEP = 240, SYNC = 60, KEYS = ['jump', 'dash', 'atk', 'z', 'x', 'c', 'v', 'f', 'block'], NONE = [0, 0, 0, 0, 0, 1, 0], GRID = 2 ** 20, TAU = Math.PI * 2;
 // Những việc không rút lại được chỉ báo khi đã chắc cả hai máy cùng thấy. Còn lại, kể cả trúng đòn, báo ngay để tay thấy liền
 const SURE = new Set(['clash', 'cut', 'round', 'done']), NEAR = 20; // NEAR: tính lại mà việc cũ xê dịch trong chừng này nhịp thì vẫn là việc đó, không phát lần hai
 // Số nhịp giữ phím của mình lại trước khi dùng. Mạng gần thì không giữ, mạng xa thì giữ một chút, nhiều nhất 5 nhịp, để người kia đỡ bị giật
 export const holdFor = (ping) => Math.min(5, Math.max(0, Math.round(ping / 50) - 1));
-export const VER = [...JSON.stringify([5, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+export const VER = [...JSON.stringify([6, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
 // Làm tròn sau mỗi nhịp, vì sin và atan2 của hai trình duyệt khác nhau có thể lệch ở số lẻ cuối. Cộng 0 để bỏ dấu của -0
 function trim(o) { for (const k in o) { const v = o[k]; if (typeof v === 'number') o[k] = Math.round(v * GRID) / GRID + 0; else if (v && typeof v === 'object') trim(v); } return o; }
@@ -16,17 +16,17 @@ const num = (v, lim) => (Number.isFinite(v) ? Math.min(lim, Math.max(-lim, v)) :
 const pack = (i) => clean([KEYS.reduce((b, k, n) => b | (i[k] ? 1 << n : 0), 0), i.fwd, i.side, i.yaw - TAU * Math.round(i.yaw / TAU), i.aim?.x, i.aim?.y, i.aim?.z]);
 // Phím từ máy kia là dữ liệu lạ, nên ép về đúng khuôn trước khi dùng. Góc và điểm ngắm làm tròn vừa hai byte, cả hai máy cùng dùng số đã tròn
 const YAW = 1e4, AIM = 256, grain = (v, k) => Math.round(v * k) / k + 0;
-const clean = (q) => (Array.isArray(q) ? [num(q[0], 255) & 255, Math.round(num(q[1], 1)), Math.round(num(q[2], 1)), grain(num(q[3], 3.2), YAW), grain(num(q[4], 99), AIM), grain(num(q[5], 99), AIM), grain(num(q[6], 99), AIM)] : NONE);
+const clean = (q) => (Array.isArray(q) ? [num(q[0], 511) & 511, Math.round(num(q[1], 1)), Math.round(num(q[2], 1)), grain(num(q[3], 3.2), YAW), grain(num(q[4], 99), AIM), grain(num(q[5], 99), AIM), grain(num(q[6], 99), AIM)] : NONE);
 const read = (q) => ({ ...Object.fromEntries(KEYS.map((k, n) => [k, !!(q[0] & (1 << n))])), fwd: q[1], side: q[2], yaw: q[3], aim: { x: q[4], y: q[5], z: q[6] } });
 
-// Gói phím dạng nhị phân, nhỏ hơn chữ khoảng năm lần: đầu gói 19 byte, mỗi nhịp 10 byte
+// Gói phím dạng nhị phân, nhỏ hơn chữ khoảng năm lần: đầu gói 19 byte, mỗi nhịp 10 byte. Phím thứ chín (Block) nằm ké trong byte hướng đi
 export function encode(g, { n, k, i, a, d }) {
   const v = new DataView(new ArrayBuffer(19 + i.length * 10)); v.setUint16(0, g); v.setUint32(2, n); v.setUint32(6, k); v.setUint32(10, a); v.setFloat32(14, d); v.setUint8(18, i.length);
-  i.forEach((q, j) => { const o = 19 + j * 10; v.setUint8(o, q[0]); v.setUint8(o + 1, (q[1] + 1) * 3 + q[2] + 1); for (let c = 0; c < 4; c++) v.setInt16(o + 2 + c * 2, Math.round(q[3 + c] * (c ? AIM : YAW))); }); return v.buffer;
+  i.forEach((q, j) => { const o = 19 + j * 10; v.setUint8(o, q[0] & 255); v.setUint8(o + 1, (q[0] >> 8) * 9 + (q[1] + 1) * 3 + q[2] + 1); for (let c = 0; c < 4; c++) v.setInt16(o + 2 + c * 2, Math.round(q[3 + c] * (c ? AIM : YAW))); }); return v.buffer;
 }
 export function decode(b) {
   if (!(b instanceof ArrayBuffer) || b.byteLength < 19) return null; const v = new DataView(b), c = v.getUint8(18); if (b.byteLength !== 19 + c * 10) return null;
-  return { g: v.getUint16(0), n: v.getUint32(2), k: v.getUint32(6), a: v.getUint32(10), d: v.getFloat32(14), i: Array.from({ length: c }, (_, j) => { const o = 19 + j * 10, w = v.getUint8(o + 1); return [v.getUint8(o), Math.floor(w / 3) - 1, (w % 3) - 1, ...[0, 1, 2, 3].map((x) => v.getInt16(o + 2 + x * 2) / (x ? AIM : YAW))]; }) };
+  return { g: v.getUint16(0), n: v.getUint32(2), k: v.getUint32(6), a: v.getUint32(10), d: v.getFloat32(14), i: Array.from({ length: c }, (_, j) => { const o = 19 + j * 10, w = v.getUint8(o + 1); return [v.getUint8(o) + (w >= 9 ? 256 : 0), Math.floor((w % 9) / 3) - 1, (w % 3) - 1, ...[0, 1, 2, 3].map((x) => v.getInt16(o + 2 + x * 2) / (x ? AIM : YAW))]; }) };
 }
 
 export function createRoll(a, b, me, send, delay = 0) {

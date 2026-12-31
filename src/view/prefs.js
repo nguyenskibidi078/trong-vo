@@ -10,16 +10,16 @@ export const GRAPHICS = {
   glow: ['Quầng sáng', { off: 'Tắt', on: 'Bật' }],
 };
 export const SWITCHES = { calm: 'Giảm chớp và rung màn hình', count: 'Hiện số hình mỗi giây trong trận' };
-export const ACTIONS = { z: 'Chiêu 1', x: 'Chiêu 2', c: 'Chiêu 3', v: 'Chiêu 4', f: 'Chiêu cuối', dash: 'Né', jump: 'Nhảy' };
-export const BUTTONS = ['atk', 'q', 'jump', 'z', 'x', 'c', 'v', 'f', 'stick'], SIZE = [0.6, 1.6];
+export const ACTIONS = { z: 'Chiêu 1', x: 'Chiêu 2', c: 'Chiêu 3', v: 'Chiêu 4', f: 'Chiêu cuối', dash: 'Né', jump: 'Nhảy', block: 'Block' };
+export const BUTTONS = ['atk', 'q', 'jump', 'block', 'z', 'x', 'c', 'v', 'f', 'stick'], SIZE = [0.6, 1.6];
 
 export const defaults = (touch, calm = false) => ({
   sharp: 'auto', fps: touch ? '60' : 'max', scene: touch ? 'lite' : 'full', sparks: 'all', smooth: 'on', glow: 'on', calm, count: false,
-  keys: { z: 'KeyZ', x: 'KeyX', c: 'KeyC', v: 'KeyV', f: 'KeyF', dash: 'KeyQ', jump: 'Space' }, pad: {}, // pad: chỉ ghi những nút đã dời, x y là phần của màn hình, m là cỡ
+  keys: { z: 'KeyZ', x: 'KeyX', c: 'KeyC', v: 'KeyV', f: 'KeyF', dash: 'KeyQ', jump: 'Space', block: 'Mouse2' }, pad: {}, // pad: chỉ ghi những nút đã dời, x y là phần của màn hình, m là cỡ
 });
 
 // ---------- Phím ----------
-const NAMES = { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift phải', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`', Minus: '-', Equal: '=' };
+const NAMES = { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift phải', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`', Minus: '-', Equal: '=', Mouse1: 'Chuột giữa', Mouse2: 'Chuột phải', Mouse3: 'Chuột bên', Mouse4: 'Chuột bên 2' };
 const TAKEN = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyM']; // di chuyển và tắt tiếng
 export const usable = (c) => typeof c === 'string' && (Object.hasOwn(NAMES, c) || /^(Key[A-Z]|Digit\d|Numpad\d)$/.test(c)) && !TAKEN.includes(c);
 export const keyName = (c) => NAMES[c] ?? c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');

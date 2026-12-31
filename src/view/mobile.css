@@ -14,7 +14,7 @@ html.touch { --u: clamp(.74px, calc(100dvh / 390), 1.25px); overscroll-behavior:
 /* Nút: --x --y tính từ tâm nút đánh, sang trái và lên trên */
 .touch .skills { position: static; translate: none; display: block; }
 .touch .skills div { --s: 56; --m: 1; position: absolute; margin: 0; width: calc(var(--s) * var(--m) * var(--u)); height: calc(var(--s) * var(--m) * var(--u)); right: calc(var(--sr) + (92 + var(--x) - var(--s) / 2) * var(--u)); bottom: calc(var(--sb) + (84 + var(--y) - var(--s) / 2) * var(--u)); transition: transform .08s; }
-.touch .skills [data-k=atk] { --s: 84; --x: 0; --y: 0; } .touch .skills [data-k=q] { --s: 50; --x: 81; --y: -36; } .touch .skills [data-k=jump] { --s: 50; --x: 56; --y: 70; }
+.touch .skills [data-k=atk] { --s: 84; --x: 0; --y: 0; } .touch .skills [data-k=q] { --s: 50; --x: 81; --y: -36; } .touch .skills [data-k=jump] { --s: 50; --x: 56; --y: 70; } .touch .skills [data-k=block] { --s: 54; --x: -14; --y: 88; }
 .touch .skills [data-k=z] { --x: 160; --y: -10; } .touch .skills [data-k=x] { --x: 152; --y: 54; } .touch .skills [data-k=c] { --x: 119; --y: 110; } .touch .skills [data-k=v] { --x: 66; --y: 148; } .touch .skills [data-k=f] { --s: 66; --x: -4; --y: 160; }
 .touch .skills b { background: #0a1513c9; } .touch .skills b::after { font-size: calc(19 * var(--u)); } .touch .skills [data-k=atk] b { background: var(--me); color: var(--day); box-shadow: 0 0 0 calc(4 * var(--u)) #0a151370; } .touch .skills .full b { background: var(--son); }
 .touch .skills [data-on] { transform: scale(.92); } .touch .skills [data-on] b { box-shadow: 0 0 0 3px #fff; background-color: #2c544c; } .touch .skills [data-k=atk][data-on] b { background: #fff; }
