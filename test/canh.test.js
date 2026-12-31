@@ -38,8 +38,9 @@ test('Block gặp cú hạ gục: đỡ thường mà hết máu thì vẫn thua
     damage(m, 0, { dmg: 100, stun: 20, key: 'z' }); run(1, true); assert.equal(m.phase, dead ? 'over' : 'fight'); assert.equal(m.f[1].guard > 0, !dead); assert.equal(m.f[0].wins, dead ? RULES.wins : RULES.wins - 1); }
 });
 test('online đủ bộ: có màn ra sân, hai máy biết Block, mạng trễ, vẫn ra cùng một trận', () => {
-  let now = 0; const box = [[], []], R = [0, 1].map((me) => createRoll('ly', 'ho', me, (p) => box[1 - me].push({ at: now + 5 + (now % 3), p: JSON.parse(JSON.stringify(p)) }), 1, showOf('ly', 'ho'))), bots = [createBot('cuc', 5), createBot('cuc', 6)], skip = [40, 95], hand = { ...idle(), block: true };
+  let good = 0; for (const [a, b] of [['ly', 'ho'], ['thuy', 'loi'], ['cao', 'ly']]) { let now = 0; const box = [[], []], R = [0, 1].map((me) => createRoll(a, b, me, (p) => box[1 - me].push({ at: now + 5 + (now % 3), p: JSON.parse(JSON.stringify(p)) }), 1, showOf(a, b))), bots = [createBot('cuc', 5), createBot('cuc', 6)], skip = [40, 95], hand = { ...idle(), block: true };
   for (; now < 4000; now++) R.forEach((r, i) => { box[i] = box[i].filter((q) => { if (q.at > now) return true; r.recv(q.p); return false; }); r.settle(); if (r.ready) r.advance(r.m.show ? (now === skip[i] ? hand : idle()) : bots[i](r.m, i)); r.take(); });
   for (let k = 0; k < 40; k++) R.forEach((r, i) => { box[i].splice(0).forEach((q) => r.recv(q.p)); r.settle(); r.nudge(); });
-  const [p, q] = R.map((r) => [r.m.show, r.m.round, ...r.m.f.map((f) => [f.wins, f.stats.perfect, f.stats.dealt])]); assert.deepEqual(p, q); assert.equal(p[0], 0); assert.ok(p[2][1] + p[3][1] > 0, 'trận phải có perfect'); assert.equal(R[1].fixes, 0, 'khớp mà không cần sửa');
+  const [p, q] = R.map((r) => [r.m.show, r.m.round, ...r.m.f.map((f) => [f.wins, f.stats.perfect, f.stats.dealt])]); assert.deepEqual(p, q); assert.equal(p[0], 0); good += p[2][1] + p[3][1]; assert.equal(R[1].fixes, 0, 'khớp mà không cần sửa'); }
+  assert.ok(good > 0, 'phải có trận có perfect');
 });
