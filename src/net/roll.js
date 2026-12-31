@@ -8,7 +8,7 @@ const KEEP = 240, SYNC = 60, KEYS = ['jump', 'dash', 'atk', 'z', 'x', 'c', 'v', 
 const SURE = new Set(['clash', 'cut', 'round', 'done']), NEAR = 20; // NEAR: tính lại mà việc cũ xê dịch trong chừng này nhịp thì vẫn là việc đó, không phát lần hai
 // Số nhịp giữ phím của mình lại trước khi dùng. Mạng gần thì không giữ, mạng xa thì giữ một chút, nhiều nhất 5 nhịp, để người kia đỡ bị giật
 export const holdFor = (ping) => Math.min(5, Math.max(0, Math.round(ping / 50) - 1));
-export const VER = [...JSON.stringify([6, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+export const VER = [...JSON.stringify([7, RULES, KITS])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
 // Làm tròn sau mỗi nhịp, vì sin và atan2 của hai trình duyệt khác nhau có thể lệch ở số lẻ cuối. Cộng 0 để bỏ dấu của -0
 function trim(o) { for (const k in o) { const v = o[k]; if (typeof v === 'number') o[k] = Math.round(v * GRID) / GRID + 0; else if (v && typeof v === 'object') trim(v); } return o; }
@@ -29,8 +29,8 @@ export function decode(b) {
   return { g: v.getUint16(0), n: v.getUint32(2), k: v.getUint32(6), a: v.getUint32(10), d: v.getFloat32(14), i: Array.from({ length: c }, (_, j) => { const o = 19 + j * 10, w = v.getUint8(o + 1); return [v.getUint8(o) + (w >= 9 ? 256 : 0), Math.floor((w % 9) / 3) - 1, (w % 3) - 1, ...[0, 1, 2, 3].map((x) => v.getInt16(o + 2 + x * 2) / (x ? AIM : YAW))]; }) };
 }
 
-export function createRoll(a, b, me, send, delay = 0) {
-  const m = trim(createMatch(a, b)), you = 1 - me, inp = [new Map(), new Map()], used = new Map(), snap = new Map(), evs = new Map(), shown = new Map(); let out = [], ghosts = [], top = -1; // ghosts: việc đã phát mà tính lại không còn thấy, top: nhịp cuối đã có phím của mình
+export function createRoll(a, b, me, send, delay = 0, show = 0) {
+  const m = trim(createMatch(a, b, show)), you = 1 - me, inp = [new Map(), new Map()], used = new Map(), snap = new Map(), evs = new Map(), shown = new Map(); let out = [], ghosts = [], top = -1; // ghosts: việc đã phát mà tính lại không còn thấy, top: nhịp cuối đã có phím của mình
   let got = 0, ack = 0, sure = 0, dirty = Infinity, sync = SYNC, truth = null, mine = 0, theirs = 0, fixes = 0, beat = 0; // got: đã có đủ phím của bạn kia tới trước nhịp này, sure: đã báo xong mọi việc trước nhịp này
 
   function sim() {

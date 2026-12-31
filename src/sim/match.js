@@ -22,9 +22,10 @@ function spawn(id, [hx, hz], old) {
   };
 }
 
-export function createMatch(a, b) {
+// show: số nhịp dành cho màn hai tướng ra sân trước hiệp 1, cả hai cùng bấm bỏ qua thì vào hiệp luôn
+export function createMatch(a, b, show = 0) {
   const H = homes(a, b);
-  return { tick: 0, phase: 'ready', phaseT: RULES.ready, clock: RULES.clock, round: 1, played: 0, winner: -1, roundWin: -1, f: [spawn(a, H[0]), spawn(b, H[1])], shots: [], zones: [], nextId: 1, cut: null, events: [], later: [], ults: [] };
+  return { tick: 0, show, skip: [0, 0], phase: 'ready', phaseT: RULES.ready, clock: RULES.clock, round: 1, played: 0, winner: -1, roundWin: -1, f: [spawn(a, H[0]), spawn(b, H[1])], shots: [], zones: [], nextId: 1, cut: null, events: [], later: [], ults: [] };
 }
 
 export const canHit = (d) => d.iframes <= 0 && d.invuln <= 0 && d.hp > 0;
@@ -183,6 +184,10 @@ export function step(m, inputs) {
   m.events = []; m.tick++;
   const keep = () => m.f.forEach((f, i) => { for (const k of HELD) f.prev[k] = !!inputs[i][k]; });
 
+  if (m.show > 0) {
+    m.f.forEach((f, i) => { if (HELD.some((k) => inputs[i][k] && !f.prev[k])) m.skip[i] = 1; });
+    m.show = m.skip[0] && m.skip[1] ? 0 : m.show - 1; return keep();
+  }
   if (m.phase === 'ready') { keep(); if (--m.phaseT <= 0) { m.phase = 'fight'; m.events.push({ t: 'fight' }); } return; }
   if (m.phase === 'cut') {
     keep(); if (++m.cut.t < RULES.cut[m.cut.id]) return;
