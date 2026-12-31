@@ -16,7 +16,7 @@ function spawn(id, [hx, hz], old) {
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
     cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
-    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, // guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
+    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, whiff: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, // guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, whiff: vừa bấm hụt nhiều tới đâu, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, perfect: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
@@ -79,7 +79,7 @@ export function damage(m, by, spec) {
 // Giơ vũ khí lên đỡ. Bấm đúng lúc thì perfect nhịp đầu là perfect; giữ sẵn từ trước hoặc vừa buông đã bấm lại thì vào thẳng phần đỡ thường
 function brace(m, i, on) {
   const f = m.f[i], B = RULES.block; if (f.rest > 0) f.rest--;
-  if (!on) { if (f.guard) { f.guard = 0; f.rest = f.clean ? 0 : B.again; f.clean = 0; } f.grip = Math.max(0, f.grip - B.ease); return; }
+  if (!on) { if (f.whiff > 0) f.whiff--; if (f.guard) { f.guard = 0; f.rest = f.clean ? 0 : B.again + (f.whiff >> 1); f.whiff = f.clean ? 0 : Math.min(B.tire, f.whiff + B.spam); f.clean = 0; } f.grip = Math.max(0, f.grip - B.ease); return; }
   if (!f.guard) { f.guard = f.held <= RULES.buffer && !f.rest ? 1 : B.perfect + 1; m.events.push({ t: 'guard', by: i, x: f.x, y: f.y, z: f.z }); } else f.guard++;
   if (f.guard > B.perfect + 1) f.grip = Math.min(B.fade, f.grip + 1);
 }
