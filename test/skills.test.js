@@ -452,3 +452,12 @@ test('đạn và vùng nào cũng có hình bản nhẹ, để kho hình chưa v
 test('phim của Hố Đen có màu cho mọi tướng bị hút, thiếu một tướng là phim sập', () => {
   for (const f of ['phim-ho', 'cut-horizon']) { const t = readFileSync(new URL(`../src/view/${f}.js`, import.meta.url), 'utf8').match(/TINT = \{(.*?)\};/)[1]; for (const id of Object.keys(KITS)) assert.ok(t.includes(`${id}: [`), `${f} thiếu ${id}`); }
 });
+
+test('đòn thường của Hồ Ly Tinh: đánh sát trước mặt không đau hơn bộ đòn chung, trúng hai nhát từ sau lưng là lướt ra được', () => {
+  const bout = (id, flee) => { const m = fight(id, 'son', [0, 0, 2]), [a, d] = m.f, H = []; d.hp = d.max = flee ? d.hp : 1e6;
+    for (let t = 0; t < 360; t++) { const x = d.x - a.x, z = d.z - a.z, yaw = Math.atan2(-x, -z), look = { x: a.x, y: 1, z: a.z }; if (!H.length && flee) look.x = d.x + x * 9, look.z = d.z + z * 9;
+      step(m, [{ ...idle(), yaw, atk: true, fwd: Math.hypot(x, z) > 1.6 ? 1 : 0, aim: { x: d.x, y: 1, z: d.z } }, { ...idle(), yaw, aim: look, side: 1, dash: !!flee && H.length > 0 && t % 2 > 0 }]);
+      for (const e of m.events) { if (e.t === 'hit') H.push([t, e.dmg, e.back]); if (flee && e.t === 'dash') return H; } } return H; };
+  const dps = (id) => { const h = bout(id), n = h.length - 1 - (h.length - 1) % 4; return h.slice(0, n).reduce((s, e) => s + e[1], 0) / (h[n][0] - h[0][0]) * 60; };
+  assert.ok(dps('ly') <= dps('thuy') * 1.02, `${dps('ly')} so với ${dps('thuy')}`); const h = bout('ly', true); assert.ok(h[0][2]); assert.equal(h.length, 2);
+});
