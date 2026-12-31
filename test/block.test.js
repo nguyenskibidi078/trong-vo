@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KITS, RULES } from '../src/sim/data.js';
-import { damage, idle, soften, step } from '../src/sim/match.js';
+import { createMatch, damage, idle, soften, step } from '../src/sim/match.js';
 import { mountUp } from '../src/sim/skills.js';
+import { createBot } from '../src/bot.js';
+import { createRoll } from '../src/net/roll.js';
 import { fight, press, run, tap } from './helpers.js';
 
 const B = RULES.block, hit = { dmg: 100, stun: 30, key: 'z' }, hold = { block: true };
@@ -54,3 +56,13 @@ test('chiêu thường nào cũng đỡ được: đứng đỡ thì mất ít m
   for (const id in KITS) for (const key of 'zxcv') { const go = (b) => { const m = fight(id, id === 'hoa' ? 'thuy' : 'hoa', [0, 0, 6]); m.f[1].hp = m.f[1].max = 5000; run(m, 200, (k) => ({ [key]: k < 40 && k !== 1 }), b); return 5000 - m.f[1].hp; }, bare = go({}), safe = go(hold); assert.ok(bare === 0 || safe < bare, `${id} ${key}: ${safe} so với ${bare}`); }
 });
 test('hết hiệp hay vào phim thì thôi đỡ', () => { const m = fight('hoa', 'thuy', [0, 0, 3]); run(m, 5, {}, hold); m.f[0].hp = 1; damage(m, 1, { ...hit, dmg: 50 }); step(m, [idle(), press(m, 1, hold)]); assert.equal(m.phase, 'over'); assert.equal(m.f[1].guard, 0); });
+test('máy biết đỡ, mức càng cao càng hay đỡ và canh giờ chuẩn hơn, nhưng không lần nào cũng perfect', () => {
+  const of = (level) => { const c = { guard: 0, perfect: 0, block: 0, hit: 0 }; ['thuy', 'son', 'giong', 'loi'].forEach((a, k) => { const m = createMatch(a, 'ho'), P = [createBot(level, k + 1), createBot(level, k + 9)]; while (m.phase !== 'done') { step(m, P.map((p, i) => p(m, i))); for (const e of m.events) { if (e.t in c) c[e.t]++; if (e.block) c.block++; } } }); return c; };
+  const de = of('de'), cuc = of('cuc'); assert.ok(de.guard > 0 && cuc.guard > de.guard, `${de.guard} ${cuc.guard}`); assert.ok(cuc.block > 5 && cuc.perfect > 3, JSON.stringify(cuc)); assert.ok(cuc.perfect / cuc.guard < 0.45, `perfect ${cuc.perfect}/${cuc.guard} lần giơ`); assert.ok(cuc.hit > cuc.perfect * 5);
+});
+test('online: hai máy tính Block và perfect ra y hệt nhau dù mạng trễ', () => {
+  const box = [[], []], R = [0, 1].map((me) => createRoll('thuy', 'loi', me, (p) => box[1 - me].push({ at: now + 5 + (now % 3), p: JSON.parse(JSON.stringify(p)) }), 1)), bots = [createBot('cuc', 3), createBot('cuc', 4)], seen = [{}, {}]; let now = 0;
+  for (; now < 4000; now++) R.forEach((r, i) => { box[i] = box[i].filter((q) => { if (q.at > now) return true; r.recv(q.p); return false; }); r.settle(); if (r.ready) r.advance(bots[i](r.m, i)); for (const e of r.take()) if (e.t === 'perfect') seen[i].n = (seen[i].n ?? 0) + 1; });
+  for (let k = 0; k < 40; k++) R.forEach((r, i) => { box[i].splice(0).forEach((q) => r.recv(q.p)); r.settle(); r.nudge(); });
+  const [p, q] = R.map((r) => r.m.f.map((f) => [f.stats.perfect, f.stats.dealt])); assert.deepEqual(p, q); assert.ok(p[0][0] + p[1][0] > 0, 'trận phải có perfect'); assert.equal(R[1].fixes, 0, 'khớp mà không cần sửa');
+});

@@ -55,9 +55,10 @@ export function buildHud() {
     },
     hit(e, m, cam) {
       if (e.dmg <= 0) return; p.set(e.x, e.y + 0.7, e.z).project(cam);
-      if (p.z < 1) { const b = document.createElement('b'); b.textContent = Math.round(e.dmg); b.className = (e.dmg >= 90 ? 'big ' : '') + (e.by === me ? '' : 'me'); b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth + (Math.random() - 0.5) * 46}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); }
+      if (p.z < 1) { const b = document.createElement('b'); b.textContent = Math.round(e.dmg); b.className = (e.block ? 'do ' : e.dmg >= 90 ? 'big ' : '') + (e.by === me ? '' : 'me'); b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth + (Math.random() - 0.5) * 46}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); }
       if (e.by === me && e.n > 1) { $('combo').innerHTML = `${e.n} đòn<small>${Math.round(m.f[1 - me].combo.dmg)} sát thương${e.capped ? ', chạm trần' : ''}</small>`; $('combo').className = 'on'; comboT = 1.3; }
     },
+    perfect(e, cam) { p.set(e.x, e.y + 1.1, e.z).project(cam); if (p.z > 1) return; const b = document.createElement('b'); b.textContent = 'Perfect!'; b.className = 'pf'; b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth - 60}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); },
     edge(l, r, b) { const e = $('edges').children; [l, r, b].forEach((v, i) => (e[i].style.opacity = v)); },
     // Mũi tên chỉ địch ngoài khung nhìn, mép màn hình báo đòn đang tới từ chỗ không thấy
     awareness(m, cam) {
