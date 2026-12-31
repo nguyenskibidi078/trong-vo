@@ -106,8 +106,8 @@ const HERO = {
     c: ['Giật Hồn', 'Lướt xuyên qua địch, giật hồn họ ra đứng sau lưng.'],
     cz: ['Giật Hồn rồi Vuốt Hồ', 'Một nhát cào trúng cả người lẫn hồn: đau hai lần.'], cn: ['Địch lấy lại hồn', 'Địch chạy lại chạm vào hồn mình thì hồn nhập về.'],
     v: ['Cửu Vĩ', 'Chín đuôi quật liên hồi, đuôi cuối quăng địch ra sau lưng.'],
-    f: ['Lửa Hồ Ly', 'Hóa cáo đuổi theo, vồ, đạp văng ra xa rồi bắn tia lửa hồ. Chạy thẳng không thoát.'],
-    ne: ['Né Lửa Hồ Ly', 'Lướt sang bên đúng lúc cáo khựng lại lấy đà thì mới thoát.'],
+    f: ['Bầy Hồ Ly', 'Hóa cáo đuổi theo rồi vồ. Trúng thì chín đuôi tách thành chín cô, vây kín mà cào. Chạy thẳng không thoát.'],
+    ne: ['Né Bầy Hồ Ly', 'Lướt sang bên đúng lúc cáo khựng lại lấy đà thì mới thoát.'],
     phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
   } },
 };

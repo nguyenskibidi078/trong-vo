@@ -17,7 +17,7 @@ export function createSuong(P, T) {
   const wisp = (at, v, r, foe, life = 0.7) => { const o = lua(r, foe); temp(o, life, (_, k) => { o.position.set(at[0] + v[0] * k * life, at[1] + v[1] * k * life, at[2] + v[2] * k * life); o.scale.setScalar(r * (1 - 0.6 * k)); o.set('uQ', k * k); }); };
   // Một đuôi quất: gốc bám theo người, quét từ góc a0 sang a1 trong mặt phẳng X Y
   const whip = (base, len, w, foe, a0, a1, life, { X, Y, delay = 0 } = {}) => { const o = duoi(len, w, foe, a0, a1, X, Y); temp(o, life, (_, k) => { o.position.set(...base()); o.set('uQ', clamp(k * 1.18)); o.set('uFade', 1 - ease((k - 0.72) / 0.28)); }, { delay }); return o; };
-  const fox = (foe, alt = 0) => { const o = thu(P, 'bach', { foe, alt }); o.rotation.order = 'YXZ'; set(o, 'uWave', 0.45); return o; };
+  const fox = (foe) => { const o = thu(P, 'bach', { foe }); o.rotation.order = 'YXZ'; set(o, 'uWave', 0.45); return o; };
 
   // F: cáo trắng chín đuôi chạy theo đúng chỗ người chơi. Khựng lấy đà thì thu người, vồ thì vươn dài; vồ trượt thì tan ra trả lại người
   const hunt = (now, foe) => { const o = fox(foe), at = V(), was = V(1e3), F = K.f, B = 1.75; let t0 = 0, off = -1, gait = 0, yaw = now().yaw + PI, tilt = 0, side = 1, low = 0, long = 0; fog(3, [now().x, now().y + 0.8, now().z], { speed: [1, 4], foe });
@@ -44,8 +44,8 @@ export function createSuong(P, T) {
   };
   const dazed = [null, null]; // ba đốm lửa bay vòng trên đầu người đang bị mê
   return {
-    zone, shot, models: { bach: ({ foe, alt = 0 }) => fox(foe, alt) }, fox, wave, rake, whip, wisp,
-    warm: () => [lua(1, false), duoi(1, 0.2, false, 0, 1), san(0, 1, false), vuot(1, false), fox(false), fox(false, 1)],
+    zone, shot, models: { bach: ({ foe }) => fox(foe) }, fox, wave, rake, whip, wisp,
+    warm: () => [lua(1, false), duoi(1, 0.2, false, 0, 1), san(0, 1, false), vuot(1, false), fox(false)],
     frame(m, me, dt, busy) { m.f.forEach((f, i) => { const on = !busy && f.hp > 0 && f.charm > 0; let D = dazed[i]; if (!on) { if (D) { T.free(D); dazed[i] = null; } return; } if (!D) { D = dazed[i] = new THREE.Group(); for (let k = 0; k < 3; k++) D.add(lua(0.3, i === me)); T.scene.add(D); } const t = performance.now() / 1000, l = T.lag(); D.children.forEach((o, k) => { const a = t * 3.4 + k * 2.094; o.position.set(f.x - f.vx * l + S(a) * 0.52, f.y + 2.12 + 0.1 * S(t * 5 + k), f.z - f.vz * l + C(a) * 0.52); }); if (dt > 0 && rnd() < 0.25) fog(0.6, [f.x, f.y + 0.4, f.z], { size: [0.4, 0.8], foe: i === me }); }); },
     wind({ f, a, key, foe, W, put, dt }) {
       if (key === 'lyx') { const o = W ?? put(lua(0.6, foe)), k = clamp(a.t / K.x.wind), y = f.yaw + PI; if (a.t > K.x.wind) { o.visible = false; return true; } o.position.set(f.x + S(y) * 0.55, f.y + 1.5, f.z + C(y) * 0.55); o.scale.setScalar(0.15 + 0.6 * k); if (dt > 0) emit(1, STAR, { at: [o.position.x, o.position.y, o.position.z], inward: 0.9, life: [0.12, 0.25], size: [0.05, 0.12] }); return true; }
