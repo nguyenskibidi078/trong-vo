@@ -10,9 +10,10 @@ import { bakeNoise, bakeSkies } from './bake.js';
 import { TOUCH } from './device.js';
 import { LITE } from './prefs.js';
 import { BUILT } from './assets.js';
+import { step as luc } from './luc.js';
 
 const FINAL = NOISE + /* glsl */`
-uniform sampler2D tDiffuse,uPage,uGlow; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform float uBlot; uniform vec2 uCut; uniform vec4 uLens[3],uHit; varying vec2 vT;
+uniform sampler2D tDiffuse,uPage,uGlow; uniform float uTime,uFlood,uClear,uUnder,uTeal,uBlack,uBars,uAsp,uDrain,uFlash,uStroke,uNeg,uTear; uniform float uBlot; uniform vec2 uCut; uniform vec4 uLens[3],uSong[3],uHit; varying vec2 vT;
 #ifdef CUT
 // ---------- Trang giấy của Nhất Bút ----------
 float cutY(float x){ return uCut.x+uCut.y*x+.016*sin(x*6.+1.); } // đường chém: cao độ theo x trên trang
@@ -28,6 +29,7 @@ vec3 penned(vec2 p,vec3 c){ // nét chém, p là toạ độ trang
 void main(){ vec2 uv=vT,q=vec2(vT.x*uAsp,vT.y);
   // không gian méo quanh hố đen: xy là tâm trên màn hình, z bán kính, w độ mạnh
   for(int i=0;i<3;i++){ if(uLens[i].w>0.){ vec2 d=(uv-uLens[i].xy)*vec2(uAsp,1.); float r=length(d)/uLens[i].z; if(r<1.){ float k=uLens[i].w*(1.-r)*(1.-r)/(r+.18); uv-=d/vec2(uAsp,1.)*k; } } }
+  for(int i=0;i<3;i++){ if(uSong[i].w>0.){ vec2 d=(uv-uSong[i].xy)*vec2(uAsp,1.); float r=length(d),x=(r-uSong[i].z)/(.05+.22*uSong[i].z); if(abs(x)<1.) uv+=d/max(r,.001)/vec2(uAsp,1.)*uSong[i].w*(1.-x*x)*(1.-x*x); } } // sóng ép của cú nện: một vành không khí bị đẩy ra
 #ifdef CUT
   uv+=uUnder*vec2(sin(uv.y*17.+uTime*2.6),cos(uv.x*13.+uTime*2.1))*.0035;
   float line=uFlood*1.3-.12+.035*sin(q.x*5.+uTime*7.)+.09*(fbm3(vec2(q.x*3.+uTime,uTime*2.))-.5), dep=line-uv.y;
@@ -91,7 +93,7 @@ export function buildStage() {
   if (LITE) { bloom._basic.visible = bloom.blendMaterial.visible = false; const f = bloom.materialHighPassFilter; f.fragmentShader = f.fragmentShader.replace('texture2D( tDiffuse, vUv )', '(texture2D(tDiffuse,vUv+o)+texture2D(tDiffuse,vUv-o)+texture2D(tDiffuse,vUv+vec2(o.x,-o.y))+texture2D(tDiffuse,vUv-vec2(o.x,-o.y)))*.25').replace('main() {', 'main() { vec2 o=1./vec2(textureSize(tDiffuse,0));'); } // lấy đủ 16 điểm, không thì tia sáng mảnh nhấp nháy
   const halo = !LITE ? bloom : { enabled: true, needsSwap: false, setSize: (w, h) => bloom.setSize(w / 2, h / 2), render: (r, to, from) => { bloom.renderToScreen = true; bloom.render(r, to, from); } }; composer.addPass(halo);
   const ev = Object.fromEntries(['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uBars', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear'].map((k) => [k, { value: 0 }]));
-  const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uNz: U.uNz, uVz: U.uVz, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uBlot: { value: 0 }, uPage: { value: null }, uGlow: { value: bloom.renderTargetsHorizontal[0].texture }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
+  const final = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uNz: U.uNz, uVz: U.uVz, uAsp: { value: 1 }, uLens: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uSong: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uHit: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uBlot: { value: 0 }, uPage: { value: null }, uGlow: { value: bloom.renderTargetsHorizontal[0].texture }, uCut: { value: new THREE.Vector2() }, ...ev }, vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FINAL }));
   composer.addPass(final); const post = final.uniforms, lean = final.material, full = new THREE.ShaderMaterial({ defines: { CUT: 1 }, uniforms: post, vertexShader: lean.vertexShader, fragmentShader: FINAL }); // lúc đánh nhau dùng bản gọn, bỏ hẳn phần của cutscene
 
   let top = Math.min(devicePixelRatio, TOP), scale = top, aa = AA, least = 0.6, plain = false;
@@ -143,6 +145,6 @@ export function buildStage() {
         q.set(p.x / 2 + 0.5, p.y / 2 + 0.5, Math.min(0.75, r / (2 * d * Math.tan((cam.fov * Math.PI) / 360))), 0.30);
       });
     },
-    render() { final.material = Object.values(ev).some((u) => u.value) ? full : lean; composer.render(); },
+    render() { final.material = Object.values(ev).some((u) => u.value) ? full : lean; const was = U.uDark.value; U.uDark.value = Math.max(was, luc(main.camera, post)); composer.render(); U.uDark.value = was; },
   };
 }

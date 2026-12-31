@@ -30,6 +30,9 @@ export function createLife(weight = 1) { // weight: tướng nặng thì chậm 
         for (const k in LAG) { let [f, z] = LAG[k]; f *= hot / weight; const w = f * TAU, ang = k === 'az'; for (let i = 0; i < n; i++) { const e = ang ? wrap(P[k] - y[k]) : P[k] - y[k]; v[k] += (e * w * w - 2 * z * w * v[k]) * d; y[k] += v[k] * d; } }
       }
       for (const k in LAG) P[k] = y[k];
+      // mặt: lấy đà thì cau mày nghiến răng, ra đòn thì há miệng quát, đau thì nhăn; dáng nào tự đặt mặt mạnh hơn thì theo dáng đó
+      const cry = act ? (act.sw > 0 ? Math.max(0, 1 - Math.abs(act.sw - 0.14) / 0.3) : 0.12 * ss(0, 1, act.wu ?? 0)) * busy : 0; P.jaw = Math.max(P.jaw ?? 0, cry * 0.8, 0.55 * h + 0.5 * whip, 0.16 * run * Math.max(0, b)); P.brow = clamp((P.brow ?? 0) + 0.9 * busy - 1.4 * h, -1, 1); P.lid = Math.max(P.lid ?? 0, 0.7 * whip);
+      P.gust = clamp(v.tw / 620, -1.1, 1.1) * busy; P.flare = clamp((Math.abs(v.tw) + 1.6 * Math.abs(v.tp)) / 900, 0, 1) * busy; // áo quất theo đà vặn của ngực
       P.breath = b * (1 - 0.5 * busy); return P;
     },
   };

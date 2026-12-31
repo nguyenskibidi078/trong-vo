@@ -96,6 +96,10 @@ export function rig(J, body, extra = body.extra) {
     const at = (n, q) => v.copy(R[n].a).applyQuaternion(q).add(H); // điểm gắn cứng vào hông hoặc ngực, vì khung ngực cũ cũng xoay quanh hông
     B.hips.d.copy(qh); B.hips.p.copy(at('hips', qh)); q1.copy(qh).slerp(qt, 0.52); B.spine.d.copy(q1); B.spine.p.copy(at('spine', qh)).lerp(w.copy(R.spine.a).applyQuaternion(qt).add(H), 0.42); B.chest.d.copy(qt); B.chest.p.copy(at('chest', qt)); B.neck.d.copy(qt).slerp(qH, 0.42); B.neck.p.copy(at('neck', qt));
     put('head', 'neck', qH);
+    if (B.jaw) { // mặt: hàm há quanh khớp dưới tai, mày cau thì đầu trong chúc xuống, mí sụp quanh tròng mắt
+      const j = clamp(P.jaw ?? 0, 0, 1.2), br = clamp(P.brow ?? 0, -1, 1.2), wink = Math.max(clamp(P.lid ?? 0), ss(0.93, 1, Math.sin(t * 0.9 + 1.7 * Math.sin(t * 0.37))) * (1 - j)); put('jaw', 'head', q3.copy(qH).multiply(q1.setFromAxisAngle(u.set(1, 0, 0), j * 25 * RAD)));
+      for (const [s, sg] of [['L', 1], ['R', -1]]) { const b = put('brow' + s, 'head', q3.copy(qH).multiply(q1.setFromAxisAngle(u.set(0, 0, 1), sg * br * 12 * RAD))); b.p.add(w.set(-sg * 0.003 * br, -0.0075 * br, 0.002 * br).applyQuaternion(qH)); put('lid' + s, 'head', q3.copy(qH).multiply(q1.setFromAxisAngle(u.set(1, 0, 0), (wink * 40 - 7 * Math.max(0, br) * (1 - wink)) * RAD))); }
+    }
     for (const [s, k] of [['L', 0], ['R', 1]]) {
       const sg = k ? -1 : 1, A = k ? J.aR : J.aL, el = k ? J.eR : J.eL, pm = palm[s], U0 = R['arm' + s].dir, rr = RL[s].arm;
       // vai: khớp cũ, cộng xương đòn nhấc theo tay
@@ -117,7 +121,7 @@ export function rig(J, body, extra = body.extra) {
       const arm = B['arm' + s], aT = B['armT' + s], fo = B['fore' + s], fT = B['foreT' + s]; arm.p.copy(Ps); arm.d.copy(qu); aT.p.copy(Ps); aT.d.copy(arc(w.copy(U0).applyQuaternion(qt), d1, q1)).multiply(qt).slerp(qu, 0.42);
       q2.copy(arc(w.copy(R['fore' + s].dir).applyQuaternion(hand.d), d2, q1)).multiply(hand.d); fo.p.copy(E); fo.d.copy(ql).slerp(q2, 0.22); fT.p.copy(E); fT.d.copy(ql).slerp(q2, 0.72); hand.p.copy(W);
       // ngón: nắm thì cuộn quanh cán, buông thì hơi khum
-      const c1 = (18 + 50 * grip) * RAD * pm.curl, c2 = (24 + 62 * grip) * RAD * pm.curl; put('fiA' + s, 'hand' + s, q3.copy(hand.d).multiply(q1.setFromAxisAngle(pm.a, c1))); put('fiB' + s, 'fiA' + s, q3.copy(B['fiA' + s].d).multiply(q1.setFromAxisAngle(pm.a, c2)));
+      const fi = k ? 0 : clamp(P.fi ?? 0, -1, 1) * (1 - grip), c1 = (18 + 50 * grip + (fi > 0 ? 52 : 34) * fi) * RAD * pm.curl, c2 = (24 + 62 * grip + (fi > 0 ? 62 : -14) * fi) * RAD * pm.curl; put('fiA' + s, 'hand' + s, q3.copy(hand.d).multiply(q1.setFromAxisAngle(pm.a, c1))); put('fiB' + s, 'fiA' + s, q3.copy(B['fiA' + s].d).multiply(q1.setFromAxisAngle(pm.a, c2)));
       put('thA' + s, 'hand' + s, q3.copy(hand.d).multiply(q1.setFromAxisAngle(pm.thAxis, (6 + 34 * grip) * RAD * pm.thCurl))); put('thB' + s, 'thA' + s, q3.copy(B['thA' + s].d).multiply(q1.setFromAxisAngle(pm.a, (10 + 38 * grip) * RAD * pm.curl)));
       // giáp vai: nhấc theo nửa đường xoay của cánh tay
       q1.copy(cl.d).invert(); q2.copy(q1).multiply(aT.d); const pa = B['pau' + s]; if (pa) { pa.p.copy(Ps).lerp(w.copy(R['pau' + s].a).sub(R['clav' + s].a).applyQuaternion(cl.d).add(cl.p), 0.4); pa.d.copy(cl.d).multiply(q3.identity().slerp(q2, 0.46)); }

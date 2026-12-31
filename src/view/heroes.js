@@ -33,6 +33,7 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         float sh=shadeOf(vW+n*.026,2.4); vec3 c=shine(base,m.y,m.z,m.x,N,V,sh,.28);
         float rim=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.6,dot(N,normalize(vec3(-uL.x,.55,-uL.z)))); c+=uRimC*rim*(.18+.82*m.x)*(.25+base*2.2)*.9*${defs.INK ? '.45' : '1.'};
         c+=base*n3.z*(1.7+2.6*uGlow+.25*sin(uTime*2.2+vW.y*5.));
+        c+=hat(vW,base,m.y,m.z,N,V,.12)*mix(.5,1.,m.x);
         #ifdef NIGHT
         if(m.y<.07){ float nv=max(dot(n,V),0.); vec3 e=mix(vec3(.50,.20,1.25),vec3(2.7,1.05,.30),smoothstep(-.35,.55,dot(n,uL))); c=deep(vW)*(1.+uGlow*3.)+e*(pow(1.-nv,4.)*(1.3+uGlow*2.)+.035*uGlow); }
         #endif
@@ -79,7 +80,7 @@ function cloak(torso) {
 function figure(size, body, map, defs, more) {
   const J = joints(size), mat = skinMat(map, defs, more), R = rig(J, body), mesh = new THREE.SkinnedMesh(body.geo, mat); mesh.frustumCulled = false; J.body.add(mesh); mesh.bind(R.skel, new THREE.Matrix4());
   mesh.onBeforeRender = () => tint(J.root.position.x, J.root.position.z); // mỗi người nhận ánh sáng của miền mình đang đứng
-  const T = shared().uTime; return { ...J, drape: (P) => R.drive(P, T.value), jade: mat, mesh, rig: R, live: true };
+  const T = shared().uTime; const F = { ...J, drape(P) { R.drive(P, T.value); const g = F.cloakU?.uGust?.value; if (g) { g.x += (-(P.gust ?? 0) - g.x) * 0.3; g.y += ((P.flare ?? 0) - g.y) * 0.3; } if (F.charged) mat.uniforms.uGlow.value += ((P.glow ?? 0) - mat.uniforms.uGlow.value) * 0.35; }, jade: mat, mesh, rig: R, live: true }; return F;
 }
 export function thuyTinhMoi(body, map) {
   const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map); return Object.assign(F, { cloakU: cloak(F.torso), grip: [-0.4, 0.62], name: 'thuy' });
@@ -117,7 +118,7 @@ export function hoaSuMoi(body, map) {
 }
 // Thiên Lôi: vai là hai mặt trống sấm, lưng khoác một dải mây giông thỉnh thoảng loé sét
 export function thienLoiMoi(body, map) {
-  const F = figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map), cloakU = cape(F.torso, 0.6, 0.62, 1.30, 1.18, 3); F.torso.children.at(-1).userData.noShade = true; return Object.assign(F, { cloakU, grip: [-0.55, 0.5], name: 'loi' });
+  const F = figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map), cloakU = cape(F.torso, 0.6, 0.62, 1.30, 1.18, 3); F.torso.children.at(-1).userData.noShade = true; return Object.assign(F, { cloakU, charged: true, grip: [-0.55, 0.5], name: 'loi' }); // charged: hình xăm sét cháy theo P.glow
 }
 // Cao Lỗ: mai Kim Quy và ống tên đã nằm trong lưới nên không khoác áo choàng
 export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0.67, shoulder: 0.27, shoulderY: 0.53, upper: 0.305, fore: 0.275, thigh: 0.465, shin: 0.455 }, body, map), { grip: [-0.56, 0.18], name: 'cao' });

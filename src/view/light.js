@@ -49,9 +49,17 @@ uniform highp sampler2DShadow uShade; uniform mat4 uShadeM[2]; uniform float uSh
 float shadeOf(vec3 w,float wide){ if(uShadeOn<.5) return 1.; float s=1.; for(int i=0;i<2;i++){ vec3 p=(uShadeM[i]*vec4(w,1.)).xyz; float x=(p.x-.5*float(i))*2.; if(x>.01&&x<.99&&p.y>.01&&p.y<.99&&p.z<1.){ vec2 o=vec2(.5,1.)*wide/${SIZE}.; float t=0.; t+=texture(uShade,vec3(p.xy+o*vec2(-.9,-.4),p.z)); t+=texture(uShade,vec3(p.xy+o*vec2(.4,-.9),p.z)); t+=texture(uShade,vec3(p.xy+o*vec2(.9,.4),p.z)); t+=texture(uShade,vec3(p.xy+o*vec2(-.4,.9),p.z)); vec2 e=min(vec2(x,p.y),1.-vec2(x,p.y)); s=min(s,mix(1.,t*.25,smoothstep(.0,.08,min(e.x,e.y)))); } } return s; }
 `;
 
+// ---------- Đèn chớp của chiêu ----------
+// Đèn xếp mạnh trước, gặp đèn tắt là dừng nên lúc không có chiêu thì gần như không tốn gì. nen: phần hắt cả vào mặt khuất
+export const HAT = /* glsl */`
+uniform vec4 uLit[4]; uniform vec3 uLitC[4];
+vec3 hat(vec3 w,vec3 base,float ro,float me,vec3 N,vec3 V,float nen){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ if(uLit[i].w<=0.) break; vec3 d=uLit[i].xyz-w; float q=dot(d,d),r=uLit[i].w*uLit[i].w; if(q>=r) continue; float f=1.-q/r; f*=f/(1.+q*.22); d*=inversesqrt(q+1e-4); float nl=dot(N,d);
+  s+=uLitC[i]*f*(base*(1.-me*.55)*max(nl*(1.-nen)+nen,0.)*1.5+(nl>0.?mix(vec3(.06),base,me)*pow(max(dot(N,normalize(d+V)),0.),mix(70.,7.,ro))*2.2:vec3(0.))); } return s; }
+`;
+
 // ---------- Tô sáng vật thể ----------
 // Nắng có độ bóng theo độ nhám, ánh trời theo hướng mặt, hai mảng sáng mềm để kim loại có cái mà soi
-export const LIT = SHADE + /* glsl */`
+export const LIT = SHADE + HAT + /* glsl */`
 uniform vec3 uL,uSkyC,uMidC,uLowC,uKeyC,uRimC; uniform float uDark,uInk;
 vec3 dome(vec3 d,float r){ float y=d.y; vec3 c=mix(uMidC*.85,uSkyC,smoothstep(.0,.75,y)); c=mix(c,uLowC,smoothstep(.12+.3*r,-.25-.3*r,y)); return c; }
 vec3 soi(vec3 R,float r){ float w=mix(.10,.75,r); vec3 c=dome(R,r)*(.55+.45*smoothstep(-.2,.3,R.y)); c+=uKeyC*.55*smoothstep(1.-w,1.-w*.35,dot(R,normalize(uL+vec3(0.,.25,0.)))); c+=uMidC*1.1*exp(-abs(R.y-.10)*mix(11.,3.,r))*.6; c+=uRimC*.45*smoothstep(1.-w*1.1,1.,dot(R,normalize(vec3(-uL.x,.35,-uL.z)))); return c; }

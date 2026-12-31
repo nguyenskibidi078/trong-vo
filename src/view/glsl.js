@@ -12,6 +12,7 @@ export const U = {
   uHoleR: { value: 8.6 },                          // mép ngoài đĩa sáng
   uRing: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, // x, z, bán kính, độ sáng
   uFeet: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+  uLit: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uLitC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, // đèn chớp của chiêu: chỗ đứng và tầm chiếu, màu. Xem luc.js
   uMoon: { value: new THREE.Vector3(-0.2, 0.3, 0.93).normalize() },
   uL: { value: new THREE.Vector3(-0.45, 0.62, 0.42).normalize() },
   uNz: { value: null }, uVz: { value: null }, uSky0: { value: null }, uSky1: { value: null }, uSky2: { value: null }, // ảnh tính sẵn, xem bake.js. Cảnh đầy đủ chỉ dùng uNz

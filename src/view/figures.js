@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE, shared } from './glsl.js';
+import { HAT } from './light.js';
 
 const KIND = { black: 0, gold: 1, red: 2, jade: 3, robe: 4, ink: 5, seal: 6, night: 7, dusk: 8, iron: 9, stone: 10, skin: 11, leaf: 12, plate: 13, scale: 14, cane: 15, lac: 16, frond: 17 };
 const V2 = (x, y) => new THREE.Vector2(x, y);
@@ -340,13 +341,13 @@ function fuse(J) {
 
 // Áo choàng. tone 0: vải son cháy sém, lửa liếm từ gấu lên; 1: vải xanh thêu núi chồng lên núi, nét vàng; 2: cả tấm là lửa
 export function cape(torso, y, top, low, len, tone) {
-  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
+  const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uGust: { value: new THREE.Vector2() }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
   mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; uniform vec3 uW; varying vec2 vT; varying vec3 vW;
-      void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vec3(x*mix(uW.x,uW.y,pow(v,.8))+uSway*v*v,-v*(uW.z-uSpeed*.03-uLift*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uSpeed*.13)+(sin(v*6.-uTime*(2.6+uSpeed*.5)+x*4.)*.05+sin(x*17.+uTime)*.032)*v);
+      uniform float uTime,uSpeed,uLift,uSway; uniform vec2 uGust; uniform vec3 uW; varying vec2 vT; varying vec3 vW;
+      void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vec3(x*mix(uW.x,uW.y,pow(v,.8))+uSway*v*v,-v*(uW.z-uSpeed*.03-uLift*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uSpeed*.13)+(sin(v*6.-uTime*(2.6+uSpeed*.5)+x*4.)*.05+sin(x*17.+uTime)*.032)*v); p.x+=uGust.x*v*v*.95; p.z-=uGust.y*v*(.45+.35*sin(v*5.-uTime*19.+x*6.)); p.y+=uGust.y*v*v*.42; // thân vặn mạnh thì vải quất theo
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
-    fragmentShader: NOISE + /* glsl */`
+    fragmentShader: NOISE + HAT + /* glsl */`
       uniform float uTime,uInk,uDark,uTone; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
       void main(){ vec3 N=normalize(cross(dFdx(vW),dFdy(vW))),V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N; float v=1.-vT.y,x=vT.x-.5,lit=.30+.95*max(dot(N,uL),0.),fr=pow(1.-max(dot(N,V),0.),3.),side=min(vT.x,1.-vT.x); vec3 c;
         float tail=.93+.07*vn(vec2(vT.x*11.,2.))-(uTone<.5?.26:.10)*vn(vec2(vT.x*27.,7.)),e=min(tail-v,side*1.4+.01-.02*vn(vec2(v*22.,3.))*v); if(e<0.) discard;
@@ -356,9 +357,9 @@ export function cape(torso, y, top, low, len, tone) {
           for(int i=0;i<5;i++){ float k=float(i),h=.27+.125*k-.17*pow(vn(vec2(x*(7.5-k*.7)+k*5.3,k*3.1)),1.4)-.030*vn(vec2(x*34.+k*9.,k)),m=smoothstep(h-.004,h+.004,v); c=mix(c,mix(vec3(.17,.34,.22),vec3(.008,.050,.028),k*.25)*mix(1.35,.75,smoothstep(h,h+.16,v))*lit,m); c+=vec3(1.45,.90,.28)*smoothstep(.011,.004,abs(v-h))*(.30+.7*lit)*(1.-.12*k); }
           c+=vec3(1.2,.75,.22)*smoothstep(.022,.008,e)*lit; }
         if(uTone>2.5){ vec2 q=vec2(x*5.,v*3.2); float n=fbm3(q+vec2(0.,uTime*.22)+1.3*vn(q*1.4-uTime*.15)),k=1.02-v*.78-pow(abs(x)*2.,3.)*.55+1.5*(n-.52); if(k<.20) discard; // tone 3: mây giông cuộn, rìa bạc, trong lòng thỉnh thoảng loé sét
-          float hi=smoothstep(.40,.72,n)*(.4+.6*max(N.y*.5+.5,0.)); c=mix(vec3(.010,.014,.045),vec3(.13,.17,.32),hi)*(.45+.75*lit)+vec3(.42,.55,.95)*smoothstep(.34,.20,k)*.55; float bl=step(.86,h21(vec2(floor(uTime*7.),3.)))*smoothstep(.45,.1,length(vec2(x-.5*(h21(vec2(floor(uTime*7.),9.))-.5),v-.3-.4*h21(vec2(floor(uTime*7.),5.))))); c+=vec3(.55,.85,1.9)*bl*(.35+n); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); return; }
+          float hi=smoothstep(.40,.72,n)*(.4+.6*max(N.y*.5+.5,0.)); c=mix(vec3(.010,.014,.045),vec3(.13,.17,.32),hi)*(.45+.75*lit)+vec3(.42,.55,.95)*smoothstep(.34,.20,k)*.55; float bl=step(.86,h21(vec2(floor(uTime*7.),3.)))*smoothstep(.45,.1,length(vec2(x-.5*(h21(vec2(floor(uTime*7.),9.))-.5),v-.3-.4*h21(vec2(floor(uTime*7.),5.))))); c+=vec3(.55,.85,1.9)*bl*(.35+n); c+=hat(vW,vec3(.16,.20,.34)*(.4+n),.7,0.,N,V,.3); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); return; }
         if(uTone>1.5){ float n=fbm3(vec2(x*7.,v*3.6-uTime*4.2)),k=.92-v*.85-abs(x)*.9+1.9*(n-.5); if(k<.16) discard; gl_FragColor=vec4(mix(mix(vec3(.55,.03,.01),vec3(1.7,.34,.03),smoothstep(.18,.62,k)),vec3(2.3,.95,.14),smoothstep(.8,1.3,k))*(1.-uInk)+.02,1.); return; } // tone 2: không phải vải mà là lửa
-        c+=(uTone<.5?vec3(.7,.14,.05):vec3(.16,.30,.12))*fr*.6; gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); }` }), torso, 0, y, 0).frustumCulled = false;
+        c+=(uTone<.5?vec3(.7,.14,.05):vec3(.16,.30,.12))*fr*.6; c+=hat(vW,c*.8+.02,.7,0.,N,V,.3); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); }` }), torso, 0, y, 0).frustumCulled = false;
   return cloakU;
 }
 // Chóp đá ghép thành cụm: [x, z, bán kính, cao, ngả]

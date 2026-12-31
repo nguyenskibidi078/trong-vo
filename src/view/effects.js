@@ -9,6 +9,8 @@ import { BENDS, inked } from './ink.js';
 import { tia } from './tia.js';
 import { ARROW, dan_ten, oc, vet } from './ten.js';
 import { duoi, lua, san, vuot } from './hon.js';
+import { sweep, warmSweep } from './quet.js';
+import { clearLuc } from './luc.js';
 import { KITS, RULES, TICK, tone } from '../sim/data.js';
 import { across, leap, ringOf, swat } from '../sim/skills.js';
 
@@ -253,7 +255,7 @@ export function buildEffects(scene) {
     });
   };
   // Ngựa cháy nằm dưới Thánh Gióng suốt lúc biến thân. main.js ghi người cưỡi vào riders: chỗ đứng, hướng mặt, độ cao đang ngồi
-  const rigs = [null, null], riders = [null, null];
+  const rigs = [null, null], riders = [null, null], trails = [null, null];
   function gallop(f, i, foe, dt) {
     const M = riders[i], R = rigs[i]; if (!M || !mounted(f)) { if (!R) return; rigs[i] = null; if (now.shots.some((s) => s.kind === 'pyre' && s.by === i && s.t < 6)) return free(R.o); return void temp(R.o, 0.5, (o, k) => { set(o, 'uFade', 1 - ease(k)); set(o, 'uHot', 1 - k); }); }
     const H = R ?? (rigs[i] = { o: fab('iron', { foe, hot: 1 }), gait: 0, tilt: 0, turn: 0, was: V(1e3) }), o = H.o; if (!R) { o.scale.setScalar(STEED); o.rotation.order = 'YXZ'; scene.add(o); }
@@ -426,7 +428,7 @@ export function buildEffects(scene) {
       for (const s of busy ? [] : m.shots) { const c = s.lag === 1 ? 0.5 + b * TICK * 0.5 : s.lag === 2 ? b * TICK * 0.5 : b * TICK, B = c / TICK, L = entity('s' + s.id + s.kind + s.by, makeShot[s.kind], s, s.by !== me, { x: s.x - s.vx * B, y: s.y - s.vy * B, z: s.z - s.vz * B }); if (L.raw) L.g.position.set(0, 0, 0); else face(L.g, dir.set(s.vx, s.kind === 'wave' ? 0 : s.vy, s.vz)); as(m.f[s.by] ? tone(m.f[s.by]) : null, s.by !== me, () => { L.spin?.(); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([L.g.position.clone(), L.lens]); if (s.by !== me && s.kind === 'void') { if (!L.halo) L.g.add((L.halo = glow(GEO.quad, 15))); L.halo.scale.setScalar(s.r * 2); } }
       for (const q of busy ? [] : m.zones) { if (q.kind === 'cage' && q.t >= q.delay && !live.has('q' + q.id + q.kind + q.by)) continue; /* vòng núi đã sập trong đoạn phim, hết phim đừng dựng lại */ const L = entity('q' + q.id + q.kind + q.by, makeZone[q.kind], q, q.by !== me, q); as(m.f[q.by] ? tone(m.f[q.by]) : null, q.by !== me, () => { L.up((q.t - b * TICK) / TICK); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([V(q.x, q.y + L.lensY, q.z), L.lens]); }
       for (const [k, L] of live) if (!L.seen) { live.delete(k); L.bye && !busy ? as(L.id, L.foe, () => L.bye()) : free(L.g); }
-      if (!busy) U.uDark.value += ((m.zones.some((q) => q.kind === 'eclipse' && q.t < q.life) ? 0.6 : m.zones.some((q) => q.kind === 'heaven' && q.t < q.life) ? 0.5 : 0) - U.uDark.value) * (1 - Math.exp(-real * 7)); // nhật thực, Trời Giáng: cả sân tối sầm
+      if (!busy) U.uDark.value += ((m.zones.some((q) => q.kind === 'eclipse' && q.t < q.life) ? 0.6 : m.zones.some((q) => q.kind === 'heaven' && q.t < q.life) ? 0.5 : m.zones.some((q) => q.kind === 'cloud' && q.t < q.life) ? 0.32 : 0) - U.uDark.value) * (1 - Math.exp(-real * 7)); // nhật thực, Trời Giáng: cả sân tối sầm
       for (const k in kits) kits[k].frame?.(m, me, dt, busy);
       rigs.forEach((R, i) => { if (R && !m.f[i]) { free(R.o); rigs[i] = null; } });
       m.f.forEach((f, i) => { if (f.hide > 0 && dt > 0 && !busy) { if (i === me) emit(1, SMOKE, { at: [f.x, f.y + 0.6, f.z], box: 0.4, speed: [0.2, 1], life: [0.4, 0.8], size: [0.3, 0.7], g: 0 }); else if (f.ground && Math.random() < 0.14) emit(1, INK, { at: [f.x, 0.25, f.z], box: 0.2, speed: [0, 0.4], life: [0.3, 0.6], size: [0.05, 0.12], g: 6 }); } }); // địch tàng hình thì chỉ rớt vài giọt mực
@@ -451,6 +453,7 @@ export function buildEffects(scene) {
           const K = (f.ride ? KITS.giong.ride : KITS[f.id]).f, k = clamp((t * TICK) / (K.wind ?? RULES.ult.wind)), o = W ?? put(glow(GEO.beam, 12, { foe, seed: 1 })), low = f.id === 'thuy' || f.id === 'giong', d = low ? [a.flat?.[0] ?? 0, 0, a.flat?.[1] ?? 1] : a.dir ?? [0, 0, 1]; o.scale.set(f.id === 'thuy' ? K.half * 2 : K.r * 1.6, 1, (K.range ?? 9) * (0.3 + 0.7 * k)); o.position.set(f.x, low ? 0.08 : f.y + 1.1, f.z); dir.set(...d); face(o, dir); set(o, 'uQ', (foe ? 0.35 : 0.16) * (0.4 + k)); if (dt > 0) emit(3, f.id === 'thuy' ? GOLD : f.id === 'giong' ? EMBER : STAR, { at: [f.x, f.y + 1.1, f.z], inward: 2.4, life: [0.2, 0.4], size: [0.05, 0.16] }); }
       });
       for (let i = temps.length - 1; i >= 0; i--) { const T = temps[i]; T.t += T.raw ? real : dt; if (T.t < 0) continue; T.o.visible = true; if (as(T.id, T.foe, () => T.fn?.(T.o, clamp(T.t / T.life))) === true || T.t >= T.life) { free(T.o); temps.splice(i, 1); } }
+      if (!busy) riders.forEach((M, i) => { const f = m.f[i]; if (f && M?.fig) trails[i] = sweep(trails[i], M, tone(f), i !== me, dt, scene); }); else trails.forEach((q) => q?.hide());
       art?.tick(); if (!busy) rings.forEach((r, i) => { r.t += dt; const q = U.uRing.value[i]; q.z = r.t * 26; q.w = r.t < 1.6 ? r.p * Math.exp(-r.t * 2.6) : 0; });
     },
     // Hình bắn ra một lần theo sự kiện của nhịp vừa chạy
@@ -573,9 +576,9 @@ export function buildEffects(scene) {
       else if (e.t === 'dodge') emit(16, STAR, { at: p, speed: [1, 5], life: [0.2, 0.5], size: [0.08, 0.22], g: 0 });
       else if (e.t === 'clash') { emit(120, GOLD, { at: [e.x, 1.4, e.z], speed: [4, 16], life: [0.6, 1.6], size: [0.06, 0.2], g: 6 }); ring(e.x, e.z, 3); flash(e.x, 1.4, e.z, 9); }
     },
-    clear() { parts.uniforms.uBorn.value = U.uTime.value; art?.clear(); for (const L of live.values()) free(L.g); live.clear(); winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); temps.splice(0).forEach((T) => free(T.o)); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); rings.forEach((r) => (r.t = 9)); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); },
+    clear() { clearLuc(); trails.forEach((q) => q?.hide()); parts.uniforms.uBorn.value = U.uTime.value; art?.clear(); for (const L of live.values()) free(L.g); live.clear(); winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); temps.splice(0).forEach((T) => free(T.o)); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); rings.forEach((r) => (r.t = 9)); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); },
     // Mỗi loại vật liệu và mỗi con vật một mẫu, để dựng và biên dịch xong trước khi vào trận
-    warm() { const g = new THREE.Group(); g.add(decal(0, 1), glow(GEO.quad, 14), glow(GEO.ball, 1, { solid: true }), hole(), new THREE.Mesh(GEO.chip, mat('ink')), ...['sword', 'shark', 'whale', 'arms'].map((k) => beast(k)), ...['tiger', 'crane', 'serpent', 'head'].map((k) => inkd(k)), ...['sun', 'moon', 'worm', 'orbit', 'shock', 'corona'].map((k) => cel(k)), gale(false), lance(), ...['steed', 'iron', 'tusker', 'cock', 'clump', 'rock', 'range', 'cliff'].map((k) => fab(k)), blade(CUT_GEO.arc, ARC, 0), surge(1, 1), tia([[0, 0, 0], [0, 1, 0]]), vet(false), oc(0, 1, false), oc(1, 1, false), dan_ten(0, 1, false), lua(1, false), duoi(1, 0.2, false, 0, 1), san(0, 1, false), vuot(1, false)); scene.add(g); return () => { g.visible = false; }; }, // giữ lại một mẫu ẩn, nếu không chương trình shader bị xoá rồi phải biên dịch lại giữa trận
+    warm() { const g = new THREE.Group(); g.add(...warmSweep(), decal(0, 1), glow(GEO.quad, 14), glow(GEO.ball, 1, { solid: true }), hole(), new THREE.Mesh(GEO.chip, mat('ink')), ...['sword', 'shark', 'whale', 'arms'].map((k) => beast(k)), ...['tiger', 'crane', 'serpent', 'head'].map((k) => inkd(k)), ...['sun', 'moon', 'worm', 'orbit', 'shock', 'corona'].map((k) => cel(k)), gale(false), lance(), ...['steed', 'iron', 'tusker', 'cock', 'clump', 'rock', 'range', 'cliff'].map((k) => fab(k)), blade(CUT_GEO.arc, ARC, 0), surge(1, 1), tia([[0, 0, 0], [0, 1, 0]]), vet(false), oc(0, 1, false), oc(1, 1, false), dan_ten(0, 1, false), lua(1, false), duoi(1, 0.2, false, 0, 1), san(0, 1, false), vuot(1, false)); scene.add(g); return () => { g.visible = false; }; }, // giữ lại một mẫu ẩn, nếu không chương trình shader bị xoá rồi phải biên dịch lại giữa trận
     count: () => live.size + temps.length,
   };
 }
