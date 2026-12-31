@@ -1,5 +1,5 @@
 // Cao Lỗ ngoài trận. Ra sân: ngửa nỏ bắn đúng một phát lên trời, một mũi tách thành muôn mũi, rơi xuống cắm quanh chân thành hình ốc của thành Cổ Loa; mũi cuối cùng ông khỏi nhìn, chỉ né vai nửa bước.
-// Ăn mừng: cũng một phát lên trời, tên rơi xuống vẽ lại nguyên hình kẻ thua trên mặt sân mà không trúng mũi nào, rồi Rùa Vàng thủng thỉnh bò tới bên chân
+// Ăn mừng: cũng một phát lên trời, tên rơi xuống vẽ lại nguyên hình kẻ thua trên mặt sân mà không trúng mũi nào, rồi ông mới liếc xuống
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PI, S, K, V, bump, clamp, close, lin, mix, out, reel, set, ss } from './phim.js';
@@ -45,27 +45,26 @@ export const buildVao = (o) => reel({ ...o, len: VAO }, (C) => {
 // ---------- Ăn mừng ----------
 const BAN2 = 0.42, DAU = 1.10, XONG = 2.45, SOT = 3.15, LEN = 5.2, GOT = 1.55;
 export const buildMung = (o) => reel({ ...o, len: 99 }, (C) => {
-  const { fx, art } = C, k = fx.kit('cao'), rua = close(k.models.quy({ foe: false })), a = V(), b = V(), c = V(), P = V(); rua.rotation.order = 'YXZ';
+  const { fx, art } = C, k = fx.kit('cao'), a = V(), b = V(), c = V(), P = V();
   // Viền quanh thân đang nằm: từ gót trái vòng qua đầu về gót phải. Mũi sót lại cắm giữa hai chân
   const VIEN = [[0.05, 0.42], [0.35, 0.40], [0.62, 0.38], [0.84, 0.44], [0.98, 0.62], [1.16, 0.80], [1.36, 0.74], [1.52, 0.50], [1.62, 0.34], [1.80, 0.30], [1.98, 0.20], [2.06, 0]], list = [...VIEN, ...VIEN.slice(0, -1).reverse().map(([x, z]) => [x, -z])].map(([x, z], i, L) => [GOT + x, z, mix(DAU, XONG, i / (L.length - 1)), 0.06]); list.push([GOT + 0.50, 0.0, SOT, 0.03]); const mua = muaTen(list.length);
   C.cue(BAN2, () => { C.hero.root.updateWorldMatrix(true, true); C.hero.hold.getWorldPosition(P); const at = [P.x, P.y + 0.7, P.z]; k.seal(at, [0, 1, 0], 1.2, false); art.loe(...at, 1.4, [2.4, 1.5, 0.5], 0.12); }); list.forEach(([x, z, h], i) => C.cue(h, () => bui(C, x, z, i === list.length - 1 ? 2.5 : 1)));
   return {
-    props: [mua.m, rua], tune: 'cao:mung', start() { C.E.copy(C.A); const l = Math.hypot(C.A.x, C.A.z); if (l > 23) { C.A.multiplyScalar(23 / l); C.E.copy(C.A); } },
+    props: [mua.m], tune: 'cao:mung', start() { C.E.copy(C.A); const l = Math.hypot(C.A.x, C.A.z); if (l > 23) { C.A.multiplyScalar(23 / l); C.E.copy(C.A); } },
     update(t, cam, post) {
       const F = C.hero, L = C.foe, T = U.uTime.value; C.land(0, t, 0.6); C.dark(0.10); post.uBars.value = ss(0, 0.2, t) * (1 - ss(LEN - 0.4, LEN, t)); mua.dat(C, list, t);
       const NHAN = { rest: 1, gx: -0.52, gy: 0.16, gz: 0.12, az: -60, el: 80, ro: 60, ok: 0, hw: 0 }; C.put(F, C.A, 0); C.play(F, {}, [[0, { rest: 1, np: 10, gx: -0.30, gy: 0.3, gz: 0.26, az: 0, el: 60, ro: 90, ok: 0 }], [BAN2 - 0.06, { np: 10, gx: -0.42, gy: 0.84, gz: 0.14, az: -20, el: 84, ro: 90, ok: 0, ox: 0.3, oy: 0.04, oz: 0.04 }], [BAN2 + 0.04, { np: 10, gx: -0.42, gy: 0.70, gz: 0.14, az: -20, el: 84, ro: 90, ok: 0, ox: 0.3, oy: 0.04, oz: 0.04 }], [1.0, { ...NHAN, np: 16, ox: 0.08, oy: 0.36, oz: 0.34 }], [XONG + 0.1, { ...NHAN, np: 24, tp: 6, ox: 0.08, oy: 0.36, oz: 0.34 }], [SOT, { ...NHAN, np: 24, tp: 6, ox: 0.08, oy: 0.36, oz: 0.34 }], [SOT + 0.5, { ...NHAN, np: 2, tp: -4, ox: 0.3, oy: 0.06, oz: -0.02 }], [4.4, { ...NHAN, np: 6, tp: -2, nw: 24, ox: 0.3, oy: 0.06, oz: -0.02 }]], t); // bắn mà không thèm ngước lên
       const giat = Math.exp(-Math.max(0, t - SOT) * 7) * (t > SOT); C.put(L, C.at(a, GOT, 0, 0.18 + 0.06 * giat), PI, -1.52); C.play(L, { limp: 0.7 }, [[0, { ox: 0.52, oy: 0.36, oz: 0.02, gx: -0.52, gy: 0.36, gz: 0.02, lx: 0.24, rx: -0.24, fly: 1 }], [XONG, { ox: 0.52, oy: 0.36, oz: 0.02, gx: -0.52, gy: 0.36, gz: 0.02, lx: 0.24, rx: -0.24, fly: 1 }], [SOT - 0.1, { np: 24, ox: 0.52, oy: 0.36, oz: 0.02, gx: -0.52, gy: 0.36, gz: 0.02, lx: 0.24, rx: -0.24, fly: 1 }], [SOT + 0.06, { np: -10, ox: 0.6, oy: 0.5, oz: 0.02, gx: -0.6, gy: 0.5, gz: 0.02, lx: 0.36, rx: -0.36, fly: 1 }], [SOT + 0.6, { np: -20, ox: 0.52, oy: 0.36, oz: 0.02, gx: -0.52, gy: 0.36, gz: 0.02, lx: 0.24, rx: -0.24, fly: 1 }]], t);
-      const bo = ss(3.0, 4.7, t); rua.visible = t > 2.9; C.at(rua.position, mix(-1.9, 0.62, bo), mix(2.6, 0.98, bo), 0.07 + 0.02 * Math.abs(S(t * 7)) * (bo < 1)); rua.rotation.set(0, C.face + mix(-0.9, 0.5, bo), 0.04 * S(t * 7) * (bo < 1)); rua.scale.setScalar(0.17); set(rua, 'uHot', 0);
       if (t < DAU) { const q = lin(0, DAU, t); C.lens(cam, C.at(b, mix(2.9, 2.6, q), mix(-1.6, -1.3, q), mix(1.1, 0.95, q)), C.at(c, 0.1, 0, mix(1.25, 1.35, q)), 46, -0.03); }
       else if (t < SOT + 0.25) { const q = ss(0, 1, lin(DAU, XONG, t)); C.lens(cam, C.at(b, mix(2.1, 1.5, q), mix(-0.7, -0.15, q), mix(3.0, 3.7, q)), C.at(c, mix(2.55, 2.62, q), 0, 0), mix(48, 46, q), mix(-0.3, 0, q), 0.03 + 0.10 * giat); }
-      else { const q = out(lin(SOT + 0.25, 4.9, t), 2.2), g = 0.02 * Math.max(0, t - LEN); C.lens(cam, C.at(b, mix(3.0, 2.7, q), mix(2.9, 3.0, q) + g, mix(0.75, 0.70, q)), C.at(c, 0.55, 0.05, mix(0.78, 0.86, q)), mix(46, 43, q)); }
+      else { const q = out(lin(SOT + 0.25, 4.9, t), 2.2), g = 0.02 * Math.max(0, t - LEN); C.lens(cam, C.at(b, mix(3.0, 2.8, q), mix(3.3, 3.5, q) + g, mix(0.75, 0.70, q)), C.at(c, 1.05, 0.05, mix(0.74, 0.80, q)), mix(46, 43, q)); }
     },
   };
 });
 
 export const SCORE = {
   'cao:vao': [[[0.1, 'ready_cao', 0.8], [BAN, 'volley', 0.9], [BAN + 0.02, 'swing_cao', 0.8, 0, 0.8], [TACH, 'caov', 0.7, 0, 1.2], [MUA, 'rain', 0.9], [MUA + 0.4, 'rain', 0.7, 0.3, 1.1], [CUOI, 'nick_cao', 1], [CUOI + 0.02, 'trong', 0.8]], [CUOI - 0.2, CUOI - 0.02], VAO],
-  'cao:mung': [[[BAN2, 'swing_cao', 0.9, 0, 0.9], ...list6(), [SOT, 'nick_cao', 1, 0, 0.8], [SOT + 0.02, 'trong', 0.8], [4.4, 'trong', 0.5, 0, 0.8]], [XONG + 0.25, SOT - 0.02], LEN],
+  'cao:mung': [[[BAN2, 'swing_cao', 0.9, 0, 0.9], ...list6(), [SOT, 'nick_cao', 1, 0, 0.8], [SOT + 0.02, 'trong', 0.8]], [XONG + 0.25, SOT - 0.02], LEN],
 };
 function list6() { return Array.from({ length: 12 }, (_, i) => [mix(DAU, XONG, i / 11), 'nick_cao', 0.5, i < 6 ? 0.3 : -0.3, 1 + 0.03 * i]); }
 export default { vao: VAO, mung: LEN, cau: 'Không trật mũi nào', phim: { 'cao:vao': buildVao, 'cao:mung': buildMung }, ha(fx, v, d) {

@@ -60,5 +60,5 @@ export const SCORE = { // sấm đến sau chớp, mỗi lần một sát hơn
   'loi:mung': [[[NEM - 0.05, 'swing_loi', 1, 0, 0.8], [1.35, 'thunder', 0.5, -0.2, 0.8], [2.25, 'thunder', 0.35, 0.3, 0.9], [ROI, 'rod', 1], [ROI, 'zap', 0.8], [ROI + 0.02, 'trong', 0.9, 0, 0.8], [3.9, 'trong', 0.5, 0, 0.7]], [ROI - 0.35, ROI - 0.02], LEN],
 };
 export default { vao: VAO, mung: LEN, cau: 'Búa rơi, trời quang', phim: { 'loi:vao': buildVao, 'loi:mung': buildMung }, ha(fx, v, d) {
-  const k = fx.kit('loi'), A = fx.art(); if (!k) return; const h = [v.x, v.y + 1, v.z]; k.strike(v.x, v.z, 9, false, 0.4); k.burst(h, 2.2, 6, false); A.loe(...h, 1.7, DIEN, 0.2); for (let i = 0; i < 7; i++) { const w = i * 0.9; k.snap(h, [v.x + S(w) * 2.6, 0.05, v.z + K(w) * 2.6], false, { wid: 0.026, amp: 0.3, fork: 0.6, life: 0.4, delay: 0.09 * i }); } A.rubble(14, { x: v.x, y: 0, z: v.z }, 1, { v: [d.x * 3, 0, d.z * 3] });
+  const k = fx.kit('loi'), A = fx.art(); if (!k) return; const h = [v.x, v.y + 1, v.z]; k.strike(v.x, v.z, 9, false, 0.4); k.burst(h, 1.8, 4, false); A.loe(...h, 1.0, DIEN, 0.2); for (let i = 0; i < 4; i++) { const w = i * 1.6; k.snap(h, [v.x + S(w) * 2.6, 0.05, v.z + K(w) * 2.6], false, { wid: 0.026, amp: 0.3, fork: 0.6, life: 0.4, delay: 0.09 * i }); } A.rubble(14, { x: v.x, y: 0, z: v.z }, 1, { v: [d.x * 3, 0, d.z * 3] });
 } };

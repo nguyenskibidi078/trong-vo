@@ -27,7 +27,7 @@ export function createCanh({ cuts, fx, sound, color }) {
   let mode = null, t = 0, on = null, order = [], win = 0, mine = true, dark = 0, went = false; const v = V(), k = V(), d = V(), r = V(), p = V(), l = V(), a = V(), b = V(), from = V(), see = V();
   const name = (id, text, side) => { box.style.setProperty('--c', color[id]); box.children[0].textContent = KITS[id].name; box.children[1].textContent = text; box.className = side; box.hidden = false; }, hush = () => { box.hidden = true; };
   const roll = (id, hero, foe, me) => { if (on) cuts.end(); on = id; sound.cut(cuts.start(hero, foe, id, me), id); };
-  const drop = () => { if (on) cuts.end(); on = null; };
+  let tay = null; const drop = () => { if (on) cuts.end(); on = null; if (tay) { tay.hide.hold = false; tay = null; } }; // tay: kẻ thua đang buông vũ khí
   return {
     get on() { return mode; }, get film() { return !!on; }, get pace() { return mode === 'ha' ? nhip(t) : 1; },
     // Ra sân: địch trước, mình sau, để hết màn là máy quay đã ở phía mình. at: số giây từ đầu trận
@@ -59,7 +59,7 @@ export function createCanh({ cuts, fx, sound, color }) {
       }
       if (mode === 'mung') {
         const reel = `${id}:mung`; if (!cuts.has(reel)) { mode = 'cho'; return 'song'; }
-        if (on !== reel) { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; }); roll(reel, W, L, mine); } if (t > 0.9 && box.hidden && t < CANH[id].mung) name(id, CANH[id].cau, 'thang'); if (t >= CANH[id].mung) hush();
+        if (on !== reel) { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; }); roll(reel, W, L, mine); tay = L.rig ?? null; if (tay) tay.hide.hold = true; } if (t > 0.9 && box.hidden && t < CANH[id].mung) name(id, CANH[id].cau, 'thang'); if (t >= CANH[id].mung) hush();
         cuts.update(t, cam, post); return 'phim';
       }
       return 'song';
