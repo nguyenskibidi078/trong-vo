@@ -7,6 +7,7 @@ export const thrifty = () => { const c = navigator.connection; return !!c && (c.
 const QUIET = 12000; // im lặng chừng này mili giây thì coi như đường truyền đã chết
 // Kéo một tệp về, đứt thì kéo lại. Mất mạng thì chờ có mạng rồi mới kéo tiếp, không bỏ cuộc giữa trận
 export async function pull(name, tries = 8) {
+  if (!asset(name)) throw new Error(`không mang theo ${name}`); // trang xem chỉ gói đồ của vài tướng
   for (let n = 0; ; n++) {
     const cut = new AbortController(); let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => cut.abort(), QUIET); };
     try {

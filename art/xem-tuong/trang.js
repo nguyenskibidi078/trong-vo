@@ -1,4 +1,4 @@
-// Trang xem đủ chiêu của tướng mới: bấm chiêu nào diễn chiêu ấy, có tiếng, có cả phim chiêu cuối. Dùng chung bộ diễn với art/xem-chieu
+// Trang xem đủ chiêu của một hay nhiều tướng: bấm chiêu nào diễn chiêu ấy, có tiếng, có cả phim chiêu cuối. Chọn tới tướng nào mới tải của tướng ấy. Dùng chung bộ diễn với art/xem-chieu
 import { buildStage } from '../../src/view/stage.js';
 import { createCloset } from '../../src/view/closet.js';
 import { createStore } from '../../src/view/kho.js';
@@ -9,9 +9,48 @@ import { tone } from '../../src/sim/data.js';
 import * as sound from '../../src/view/sound.js';
 import { createShow } from '../xem-chieu/dien.js';
 
-const $ = (id) => document.getElementById(id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), FOE = () => 'son'; OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), FOE = (id) => (id === 'son' ? 'thuy' : 'son'); OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Mỗi màn: tên nút, câu giải thích
 const HERO = {
+  son: { name: 'Sơn Tinh', acts: {
+    all: ['Xem hết', ''],
+    atk: ['Đánh thường', 'Bốn nhát rìu nặng, nhát cuối bổ cả thân người.'],
+    z: ['Gà Chín Cựa', 'Gà lao thẳng, cựa cày rách mặt sân. Bật vách thì đau thêm.'],
+    x: ['Dời Núi', 'Nhổ núi từ dưới sân lên thành vách chặn đường.'],
+    c: ['Ngựa Chín Hồng Mao', 'Ngựa ủi địch đi, vó tới đâu đá dựng tới đó.'],
+    v: ['Voi Chín Ngà', 'Voi giậm ba cú, mỗi cú một vành đá chồi lên lan ra.'],
+    f: ['Núi Cao Bấy Nhiêu', 'Vòng núi mọc lên rồi khép lại.'],
+    phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
+  } },
+  thuy: { name: 'Thủy Tinh', acts: {
+    all: ['Xem hết', ''],
+    atk: ['Đánh thường', 'Đao múa liền mạch, nhát nọ chảy sang nhát kia.'],
+    z: ['Ba Kiếm Ngư', 'Ba con kiếm ngư phóng nối nhau.'],
+    x: ['Vòi Bạch Tuộc', 'Giữ nút thì vùng xoáy rộng thêm, rồi vòi trồi lên siết.'],
+    c: ['Cưỡi Cá Mập', 'Cưỡi cá mập lao xuyên qua địch.'],
+    v: ['Cá Voi Phá Sóng', 'Cá voi húc địch lên cao rồi đập xuống.'],
+    f: ['Dâng Nước', 'Cả bức tường nước dâng lên ập tới.'],
+    phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
+  } },
+  giong: { name: 'Thánh Gióng', acts: {
+    all: ['Xem hết', ''],
+    atk: ['Đánh thường', 'Đâm, quật cán, quét rồi giáng giáo.'],
+    z: ['Giáo Xuyên Trận', 'Ngọn giáo sắt nung đỏ đâm xé mặt sân. Trúng đúng mũi thì đau nhất.'],
+    x: ['Ngựa Sắt Đi Về', 'Ngựa sắt húc đi, bấm lần nữa thì húc về và lôi địch theo.'],
+    c: ['Múa Giáo Che Thân', 'Múa giáo thành vành sắt nung đỏ, vừa đi vừa quật.'],
+    v: ['Ghim Giáo Ngựa Giày', 'Phóng giáo ghim địch rồi ngựa giày qua.'],
+    phim: ['Lên Ngựa Bốc Cháy', 'Phim lên ngựa.'],
+  } },
+  'giong+': { name: 'Gióng cưỡi ngựa', acts: {
+    all: ['Xem hết', ''],
+    atk: ['Đánh thường', 'Quật bó tre từ trên lưng ngựa.'],
+    z: ['Bó Tre Quét Giặc', 'Ba nhát tre quét ngang.'],
+    x: ['Ngựa Phun Lửa', 'Ngựa sắt phun một luồng lửa dài.'],
+    c: ['Vó Lửa', 'Ngựa nhảy tới, giáng vó xuống.'],
+    v: ['Nhổ Tre Đằng Ngà', 'Tre quét địch lên rồi quật xuống.'],
+    f: ['Phóng Ngựa Lửa', 'Cả người cả ngựa thành khối lửa lao đi.'],
+    phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
+  } },
   loi: { name: 'Thiên Lôi', acts: {
     all: ['Xem hết', ''],
     atk: ['Đánh thường', 'Ba nhát búa rồi một cú bổ. Đòn nào trúng cũng để lại một ấn sét trên người địch.'],
@@ -66,13 +105,22 @@ function hear(m, e) {
 }
 
 async function start() {
-  const hero = __TUONG__, H = HERO[hero], stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
-  want = 13; closet.want(hero, FOE()); sound.need(hero); store.want(hero); const from = performance.now(); while (!store.ready || ![hero, FOE()].every(closet.has)) { say(0.7 * Math.min(1, done / want), 'Đang tải'); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle();
+  const LIST = __TUONG__, stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
+  let hero = LIST[0], wish = hero, H = HERO[hero]; const bare = (id) => id.replace('+', '');
+  // Đủ đồ của một tướng: người, đối thủ, bộ hiệu ứng và tiếng
+  async function ready(id, tell) { const pair = [id, FOE(id)], from = performance.now(); done = 0; want = store.live.has('chung') ? 7 : 13; sound.need(id); closet.want(...pair); store.want(id); while (!store.ready || !pair.every(closet.has)) { tell(Math.min(1, done / want)); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle(); }
+  await ready(bare(hero), (k) => say(0.7 * k, 'Đang tải'));
   say(0.72, 'Đang dựng sân'); const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool();
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));
   show.onTurn((_, k) => { sound.still(); $('name').textContent = H.acts[k][0]; $('note').textContent = H.acts[k][1]; for (const b of $('acts').children) b.toggleAttribute('data-now', b.id === `acts-${k}`); }); show.onEvent((_, e) => hear(show.match, e));
-  group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, 'all');
+  const acts = () => group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, 'all'); acts();
+  const who = $('who'); who.hidden = LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
+  who.onchange = async () => {
+    const k = wish = who.value; sound.wake();
+    try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; acts(); show.who(k); show.pick('all'); }
+    catch (e) { console.warn(e); if (wish !== k) return; who.value = wish = hero; $('note').textContent = `Chưa tải được ${HERO[k].name}. Bạn chọn lại khi mạng khỏe hơn nhé.`; }
+  };
   group('side', [['0', 'Mình đánh'], ['1', 'Bị đánh']], (k) => { sound.wake(); show.side(k); }, '0'); group('ground', [['sao', 'Trời sao'], ['toi', 'Sơn mài'], ['sang', 'Tranh giấy']], (k) => { sound.wake(); show.ground(k); }, 'sao');
   const slow = $('slow'); slow.onclick = () => { const on = slow.getAttribute('aria-pressed') !== 'true'; slow.setAttribute('aria-pressed', on); show.pace(on ? 0.35 : 1); };
   const near = $('near'); near.onclick = () => { const on = near.getAttribute('aria-pressed') !== 'true'; near.setAttribute('aria-pressed', on); show.near(on); };
