@@ -8,7 +8,7 @@ import { LIT, lit } from './light.js';
 import { cat } from './vet.js';
 
 // Người chỉ còn là hình trên giấy: bỏ các mảnh rời như áo choàng, vành sáng, vì chúng không biết bẹp hay cuộn theo
-export const lot = (F) => { const L = []; F.root.traverse((o) => { if (o.isMesh && o !== F.mesh && o.visible) L.push(o); }); return (on) => { for (const o of L) o.visible = !on; }; };
+export const lot = (F, tru) => { const L = []; F.root.traverse((o) => { if (o.isMesh && o !== F.mesh && o.visible && !tru?.(o)) L.push(o); }); return (on) => { for (const o of L) o.visible = !on; }; };
 
 const VE = 0.92, BOC = 1.02, DUNG = 1.62, NO = 1.88, VAO = 3.0, MONG = 0.018;
 export const buildVao = (o) => reel({ ...o, len: VAO }, (C) => {

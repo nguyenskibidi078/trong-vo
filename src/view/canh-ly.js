@@ -1,8 +1,11 @@
 // Hồ Ly Tinh ngoài trận. Ra sân: người đẹp cầm đốm lửa đi trong sương dưới trăng, nhưng cái bóng hắt lên màn sương phía sau lại là con cáo, chín cái đuôi từ từ xoè ra.
-// Ăn mừng: rút hồn kẻ thua thành đốm lửa, thổi tắt như thổi đèn đi ngủ; tối om một nhịp rồi trăng hé, nàng vẫn đứng đó
+// Ăn mừng: hồn kẻ thua chảy khỏi ngực thành dải sáng, vào hết trong miệng nàng; người kia bạc phếch, chín cái đuôi thì lần lượt sáng lên
 import * as THREE from 'three';
 import { PI, S, K, V, bump, clamp, close, lin, mix, out, reel, set, ss } from './phim.js';
 import { STEAM } from './chung.js';
+import { strip } from './cutkit.js';
+import { phai } from './vet.js';
+import { lot } from './canh-hoa.js';
 import { lua } from './hon.js';
 import { stride } from './moves.js';
 import { NOISE, U, shared } from './glsl.js';
@@ -37,29 +40,35 @@ export const buildVao = (o) => reel({ ...o, len: VAO }, (C) => {
 });
 
 // ---------- Ăn mừng ----------
-const RUT = 0.55, LEN_TAY = 1.35, THOI = 2.25, THAP = 2.75, LEN = 4.6, GOT = 1.5;
+// Dải hồn: mấy dải lụa sáng rút từ ngực kẻ thua, võng lên rồi chụm lại ở môi nàng. uDi: đầu dải đã tới đâu, uHet: đuôi dải đã rời ngực tới đâu
+const DAI_V = `uniform vec3 uA,uB,uC; uniform float uTime,uDi,uHet; attribute vec4 aR; varying vec2 vT; varying float vK;
+vec3 duong(float u){ vec3 p=mix(mix(uA,uC,u),mix(uC,uB,u),u); float g=sin(3.14159*u); vec3 d=normalize(uB-uA),s=normalize(cross(d,vec3(0.,1.,0.))),n=cross(s,d); float w=aR.x*6.283+u*(3.4+2.*aR.y)-uTime*2.2,r=(.02+.11*(1.-u)*(1.-u)+.07*g)*(.35+.65*aR.z); return p+(s*cos(w)+n*sin(w))*r; }
+void main(){ float u=mix(uHet,uDi,position.y); vT=vec2(position.x,u); vK=aR.w; vec3 p=duong(u),t=normalize(duong(u+.01)-p),s=normalize(cross(t,cameraPosition-p)); float w=(.010+.075*aR.w*aR.w)*mix(1.25,.30,u)*(.6+.4*sin(u*9.+aR.x*20.-uTime*3.)); w*=smoothstep(0.,.06,uDi-u+.004)*smoothstep(-.004,.10,u-uHet+.02); gl_Position=projectionMatrix*viewMatrix*vec4(p+s*position.x*w,1.); }`;
+const DAI_F = `precision highp float; uniform float uTime; varying vec2 vT; varying float vK; ${NOISE} void main(){ float a=1.-abs(vT.x),n=vn(vec2(vT.x*2.+vK*31.,vT.y*9.-uTime*3.4)); float l=pow(a,1.4)*(.35+.9*n); vec3 c=mix(vec3(.10,.95,.95),vec3(1.05,1.85,1.80),clamp(l*1.3,0.,1.)); gl_FragColor=vec4(c*l*(.30+.45*vK),1.); }`;
+const RUT = 0.5, TOI = 1.05, HET = 2.45, CAN = 2.85, LEN = 4.8, GOT = 2.45;
 export const buildMung = (o) => reel({ ...o, len: 99 }, (C) => {
-  const { fx, art } = C, hon = lua(0.5, false), a = V(), b = V(), c = V(), P = V(), Q = V(), NGUC = V();
-  C.every(RUT, LEN_TAY, () => fx.emit(2, fx.KIND.STAR, { at: Q.toArray(), box: 0.05, speed: [0, 0.4], life: [0.3, 0.7], size: [0.03, 0.10], g: -0.4 }));
-  C.cue(THOI, () => { fx.emit(18, fx.KIND.STAR, { at: P.toArray(), box: 0.05, v: C.dir(2.4, 0, 0.6), speed: [0.2, 1.6], life: [0.4, 1], size: [0.03, 0.10], g: -0.4 }); khoi(art, 2, P.toArray(), { box: 0.05, v: C.dir(1.6, 0, 0.5), size: [0.2, 0.4], life: [0.5, 1], grow: 2 }); });
-  C.every(THAP, 99, () => { if (Math.random() < 0.18) khoi(art, 1, C.arr(-1.5 + 3 * Math.random(), (Math.random() - 0.5) * 5, 0.2), { size: [0.8, 1.5] }); });
+  const { fx } = C, u = { uA: { value: V() }, uB: { value: V() }, uC: { value: V() }, uDi: { value: 0 }, uHet: { value: 0 } }, dai = strip(9, 48, { uniforms: shared(u), vertexShader: DAI_V, fragmentShader: DAI_F }), a = V(), b = V(), c = V(), MOI = V(), NGUC = V(); let giau = null, dau = null; dai.renderOrder = 6;
+  C.every(RUT, HET, () => { if (Math.random() < 0.6) fx.emit(1, fx.KIND.STAR, { at: NGUC.toArray(), box: 0.18, v: [0, 0.8, 0], speed: [0, 0.4], life: [0.4, 0.8], size: [0.02, 0.07], g: -0.4 }); });
   return {
-    props: [hon], tune: 'ly:mung', start() { C.E.copy(C.A); },
+    props: [dai], tune: 'ly:mung', start() { C.E.copy(C.A); giau = null; dau = C.foe.head.children.find((g) => g.children[0]?.geometry?.parameters?.radius === 0.155); },
     update(t, cam, post) {
-      const F = C.hero, L = C.foe, T = U.uTime.value, toi = ss(THOI, THOI + 0.10, t), sang = ss(THAP, THAP + 0.9, t); C.land(1, t, 0.6); C.dark(0.35 * ss(0.2, 1.2, t) + 0.62 * toi - 0.22 * sang); post.uBlack.value = toi * mix(0.95, 0.10, ss(THAP - 0.05, THAP + 0.9, t)); post.uBars.value = ss(0, 0.2, t) * (1 - ss(LEN - 0.4, LEN, t));
-      C.put(L, C.at(a, GOT, -1.25, 0.18), PI + 0.3, -1.52); C.act(L, { limp: 1 }); C.at(NGUC, GOT + 1.15, -1.0, 0.42);
-      C.put(F, C.A, 0); const NHE = { rest: 1, tr: 5, hw: 10 }; C.play(F, {}, [[0, { ...NHE, np: 16, ox: 0.16, oy: 0.2, oz: 0.42 }], [RUT, { ...NHE, np: 20, tp: 12, ox: 0.12, oy: 0.16, oz: 0.52 }], [LEN_TAY, { ...NHE, np: 8, tp: -2, ox: 0.10, oy: 0.50, oz: 0.42 }], [1.85, { ...NHE, np: 6, tp: -4, nw: 6, ox: 0.08, oy: 0.52, oz: 0.38 }], [THOI - 0.05, { ...NHE, np: 12, tp: 6, ox: 0.06, oy: 0.52, oz: 0.42 }], [THOI + 0.3, { ...NHE, np: 10, tp: 4, ox: 0.08, oy: 0.50, oz: 0.42 }], [3.6, { ...NHE, np: 4, tp: -4, nw: -8, tr: 6, ox: 0.16, oy: 0.62, oz: 0.30 }]], t); C.palm(F, P, 0.12, 0.12, 86);
-      const g = ss(0, 1, lin(RUT, LEN_TAY, t)); Q.copy(NGUC).lerp(P, g).setY(mix(NGUC.y, P.y, g) + 0.55 * S(PI * g)); hon.set('uFade', 0.62); hon.visible = t > RUT - 0.1 && t < THOI + 0.06; hon.position.copy(Q); hon.scale.setScalar(mix(0.40, 0.21, g) * ss(RUT - 0.1, RUT + 0.1, t) * (1 - 0.6 * bump(THOI - 0.12, THOI + 0.06, t))); hon.set('uQ', ss(THOI, THOI + 0.06, t));
-      if (t < 1.45) { const q = ss(0, 1, lin(0, 1.45, t)); C.lens(cam, C.at(b, mix(4.4, 2.2, q), mix(1.7, 0.85, q), mix(0.75, 1.25, q)), C.at(c, mix(1.2, 0.05, q), 0, mix(0.55, 1.42, q)), mix(44, 38, q), -0.03); }
-      else if (t < THAP - 0.1) { const q = lin(1.45, THOI, t); C.lens(cam, C.at(b, mix(1.85, 1.65, q), mix(0.80, 0.70, q), 1.36), C.at(c, 0.05, 0.03, 1.46), mix(34, 31, q), -0.03); }
-      else { const q = out(lin(THAP - 0.1, 4.6, t), 2.2), g2 = 0.03 * Math.max(0, t - LEN) ** 0.8; C.lens(cam, C.at(b, mix(2.7, 3.4, q) + g2, mix(0.1, 0.25, q), mix(1.0, 0.8, q)), C.at(c, 0, 0, mix(1.2, 1.18, q)), 42); }
+      const F = C.hero, L = C.foe, T = U.uTime.value, rut = ss(RUT, HET, t), nhac = ss(RUT - 0.1, 1.0, t) * (1 - ss(HET, HET + 0.16, t)), sang = lin(TOI, CAN + 0.35, t); C.land(1, t, 0.6); C.dark(0.55 * ss(0.2, 1.1, t) - 0.15 * ss(CAN, 4, t)); post.uBlack.value = 0.34 * ss(0.3, 1.1, t) * (1 - ss(CAN + 0.4, 4.2, t)); post.uBars.value = ss(0, 0.2, t) * (1 - ss(LEN - 0.4, LEN, t));
+      // Kẻ thua: ngực bị kéo ưỡn lên khỏi mặt đất, tay chân buông thõng; hồn vừa hết thì rơi phịch xuống, bạc phếch
+      C.put(L, C.at(a, GOT, 0.12, 0.18 + 0.12 * nhac + 0.012 * S(T * 23) * nhac), 0, -1.52 + 0.24 * nhac); C.play(L, { limp: 1 }, [[0, {}], [1.0, { tp: -30, np: -34 }], [HET, { tp: -30, np: -34 }], [HET + 0.2, { tp: 0, np: -8 }]], t); phai(L, rut); if (dau) { giau ??= lot(L, (q) => q.material.uniforms === L.cloakU); dau.scale.setScalar(1.16 * (1 - 0.8 * rut)); giau(t > HET); } // hồn của Hố Đen đi thì cái đầu cũng tắt
+      L.root.updateWorldMatrix(true, true); L.torso.localToWorld(NGUC.set(0, 0.42, 0.14));
+      const NHE = { rest: 1, tr: 4, hw: 8 }; C.put(F, C.A, 0); C.play(F, {}, [[0, { ...NHE, np: 14, ox: 0.16, oy: 0.1, oz: 0.36 }], [RUT, { ...NHE, np: 24, tp: 16, ox: 0.10, oy: 0.18, oz: 0.52 }], [TOI, { ...NHE, np: 18, tp: 14, ox: 0.06, oy: 0.44, oz: 0.44 }], [HET, { ...NHE, np: 4, tp: 4, ox: 0.06, oy: 0.50, oz: 0.40 }], [CAN, { ...NHE, np: -14, tp: -6, ox: 0.08, oy: 0.50, oz: 0.38 }], [3.3, { ...NHE, np: -12, tp: -6, ox: 0.16, oy: 0.36, oz: 0.34 }], [4.1, { ...NHE, np: 6, tp: -3, nw: -8, ox: 0.20, oy: 0.16, oz: 0.24 }]], t); F.head.localToWorld(MOI.set(0, 0.07, 0.135)); phai(F, 0, sang);
+      dai.visible = t > RUT && t < CAN; u.uA.value.copy(NGUC); u.uB.value.copy(MOI); u.uC.value.copy(NGUC).lerp(MOI, 0.30).setY(MOI.y + 0.42); u.uDi.value = out(lin(RUT, TOI, t), 1.6); u.uHet.value = ss(HET - 0.12, CAN, t);
+      if (t < 1.75) { const q = ss(0, 1, lin(0, 1.75, t)); C.lens(cam, C.at(b, mix(1.7, 1.25, q), mix(3.6, 3.0, q), mix(1.0, 1.15, q)), C.at(c, mix(0.95, 0.66, q), 0, mix(0.80, 0.98, q)), mix(46, 42, q), -0.02); }
+      else if (t < CAN + 0.1) { const q = lin(1.75, CAN, t); C.lens(cam, C.at(b, mix(1.35, 1.2, q), mix(-1.0, -0.85, q), mix(1.42, 1.38, q)), C.at(c, 0, -0.04, mix(1.40, 1.42, q)), mix(44, 40, q), 0.03); }
+      else { const q = out(lin(CAN + 0.1, 4.4, t), 2.2), g = 0.03 * Math.max(0, t - LEN) ** 0.8; C.lens(cam, C.at(b, mix(2.5, 2.9, q) + g, mix(2.0, 2.5, q) + g, mix(1.1, 1.0, q)), C.at(c, 0.35, 0.1, mix(1.0, 0.92, q)), 42); }
     },
+    end() { phai(C.foe); phai(C.hero); giau?.(false); dau?.scale.setScalar(1.16); },
   };
 });
 
 export const SCORE = {
   'ly:vao': [[[0, 'lyx', 0.35, -0.2, 0.7], [XOE, 'lyv', 0.6, 0, 0.8], [XOE + 0.1, 'howl', 0.35, 0.2, 1.1], [BOP, 'wisp', 1, 0, 0.7], [BOP, 'dash_ly', 0.8], [BOP + 0.04, 'trong', 0.8], [2.7, 'ready_ly', 0.8]], null, VAO],
-  'ly:mung': [[[RUT, 'soul', 0.9], [LEN_TAY, 'wisp', 0.6, 0, 0.8], [THOI, 'lyx', 0.6, 0, 1.4], [THAP + 0.1, 'trong', 0.7, 0, 0.7]], [THOI + 0.32, THAP - 0.02], LEN],
+  'ly:mung': [[[RUT, 'soul', 0.9], [TOI, 'lyx', 0.5, 0, 0.8], ...Array.from({ length: 9 }, (_, i) => [TOI + 0.12 + i * 0.215, 'wisp', 0.35, (i - 4) * 0.12, 0.72 + i * 0.09]), [HET + 0.12, 'trong', 0.5, 0, 0.9], [CAN + 0.25, 'trong', 0.7, 0, 0.7]], null, LEN],
 };
 export default { vao: VAO, mung: LEN, cau: 'Ngủ ngon nhé', phim: { 'ly:vao': buildVao, 'ly:mung': buildMung }, ha(fx, v, d) {
   const k = fx.kit('ly'), A = fx.art(); if (!k) return; const h = [v.x, v.y + 1.1, v.z]; k.wisp(h, [0, 1.3, 0], 0.5, false, 1.3); A.loe(...h, 1.2, [0.7, 1.9, 1.8], 0.18); fx.emit(22, fx.KIND.STAR, { at: h, box: 0.3, v: [d.x * 4, 1.5, d.z * 4], speed: [0.5, 4], life: [0.7, 1.5], size: [0.04, 0.16], g: 1 });
