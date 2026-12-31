@@ -248,7 +248,7 @@ test('Bầy Hồ Ly: chưa trúng đòn, bấm muộn, hay chưa đầy nộ th�
 });
 test('Bầy Hồ Ly: bấm sớm một chút trước khi đòn tới vẫn được nhận', () => { const m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); run(m, 4, tap('f')); damage(m, 1, { dmg: 60, key: 'z' }); assert.equal(cuts(run(m, 2)), 1); });
 test('Bầy Hồ Ly: đòn nhiều nhát thì trả lại các nhát vừa trúng, có mức trần; đòn chết người, chiêu cuối, đòn đã đỡ và đòn trúng hồn thì không phản được', () => {
-  const m = struck(25); for (let i = 0; i < 3; i++) { run(m, 6); damage(m, 1, { dmg: 25, key: 'z' }); } const gone = lost(m, 0); run(m, 1, { f: true }); assert.equal(gone, 100); assert.equal(lost(m, 0), 0);
+  const m = struck(20); for (let i = 0; i < 3; i++) { run(m, 6); damage(m, 1, { dmg: 20, key: 'z' }); } const gone = lost(m, 0); run(m, 1, { f: true }); assert.equal(gone, 80); assert.equal(lost(m, 0), 0);
   const n = struck(F.most + 50); run(n, 1, { f: true }); assert.equal(lost(n, 0), 50); const e = fight('ly', 'thuy', [0, 0, 3]); full(e, 0); e.f[0].hp = 40; damage(e, 1, { dmg: 60, key: 'z' }); assert.equal(e.f[0].veil, 0);
   assert.equal(struck(60, { key: 'f' }).f[0].veil, 0); assert.equal(struck(60, { only: true }).f[0].veil, 0); const b = fight('ly', 'thuy', [0, 0, 3]); full(b, 0); run(b, RULES.block.perfect + 3, { block: true }); damage(b, 1, { dmg: 60, key: 'z' }); assert.ok(lost(b, 0) > 0); assert.equal(b.f[0].veil, 0);
 });
