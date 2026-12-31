@@ -11,6 +11,8 @@ export const U = {
   uHole: { value: new THREE.Vector4(...SKY_HOLE) }, // hố đen trên trời: hướng, khoảng cách (càng gần càng to)
   uHoleR: { value: 8.6 },                          // mép ngoài đĩa sáng
   uRing: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, // x, z, bán kính, độ sáng
+  uPat: { value: null }, // hoa văn mặt trống, xem drum.js
+  uVan: { value: [0, 1].map(() => new THREE.Vector4()) }, uVanC: { value: [0, 1].map(() => new THREE.Vector3()) }, // sóng đánh thức hoa văn trên sân: tâm x z, bán kính, độ sáng; màu
   uFeet: { value: [new THREE.Vector3(), new THREE.Vector3()] },
   uLit: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uLitC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, // đèn chớp của chiêu: chỗ đứng và tầm chiếu, màu. Xem luc.js
   uMoon: { value: new THREE.Vector3(-0.2, 0.3, 0.93).normalize() },

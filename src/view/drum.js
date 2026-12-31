@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { SKY, WORLD, shared } from './glsl.js';
+import { SKY, U, WORLD, shared } from './glsl.js';
 import { TOUCH } from './device.js';
 import { SHADE, L, HAT } from './light.js';
 import { LITE } from './prefs.js';
@@ -114,7 +114,7 @@ const FLOOR = (refl) => /* glsl */`
           vec3 V=normalize(cameraPosition-vW);
           vec3 N=normalize(vec3(-hx*.55+(vn(vW.xz*1.3)-.5)*.02,1.,-hz*.55+(vn(vW.xz*1.3+9.)-.5)*.02));
           ${refl}
-          float sh=uShadeOn>.5?shadeOf(vW,2.6)*mix(1.,feetShadow(vW.xz),.35):feetShadow(vW.xz); vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,sh); if(uLit[0].w>0.) { vec3 l=hat(vW,t.x==1.?col*.16:col*.8+vec3(.018)+pat.r*.08,.5,.2,N,V,.2); col+=l/(1.+.45*max(l.r,max(l.g,l.b))); }
+          float sh=uShadeOn>.5?shadeOf(vW,2.6)*mix(1.,feetShadow(vW.xz),.35):feetShadow(vW.xz); vec3 col=surface(t,vW.xz,vW.xz,N,V,pat,refl,sh); for(int i=0;i<2;i++) if(uVan[i].w>0.){ float d=length(vW.xz-uVan[i].xy)-uVan[i].z; float g=d<0.?exp(d*.8):exp(-d*d*9.),ve=smoothstep(.15,.6,pat.r); col=mix(col,uVanC[i]*(ve*1.1+.07),min(1.,uVan[i].w*1.5)*g*(.35+.65*ve)); col+=uVanC[i]*uVan[i].w*exp(-d*d*9.)*.22; } if(uLit[0].w>0.) { vec3 l=hat(vW,t.x==1.?col*.16:col*.8+vec3(.018)+pat.r*.08,.5,.2,N,V,.2); col+=l/(1.+.45*max(l.r,max(l.g,l.b))); }
           gl_FragColor=vec4(airOf(col,t.x,length(cameraPosition-vW))*(1.-.0),1.);
         }`;
 
@@ -122,11 +122,11 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
   const tex = new THREE.CanvasTexture(drawPattern(detail));
   tex.anisotropy = Math.min(TOUCH ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
   tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
-  const uPat = { value: tex };
+  const uPat = U.uPat; uPat.value = tex;
 
   // Mặt trống. Máy tính phản chiếu thật, tức là vẽ cả cảnh thêm một lần. Cảnh nhẹ chỉ soi bầu trời đã tính sẵn
   const disc = new THREE.CircleGeometry(R, 160), floor = LITE ? new THREE.Mesh(disc, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: WORLD + SKY + SHADE + HAT + 'uniform sampler2D uPat; varying vec3 vW;' + FLOOR('vec3 rd=reflect(-V,normalize(vec3(N.x*.3,1.,N.z*.3))); rd.y=abs(rd.y); vec3 refl=skyOf(terr(rd.xz*42./(rd.y*1.1+.55)).x,rd);') })) : new Reflector(disc, {
+    fragmentShader: WORLD + SKY + SHADE + HAT + 'uniform vec4 uVan[2]; uniform vec3 uVanC[2]; uniform sampler2D uPat; varying vec3 vW;' + FLOOR('vec3 rd=reflect(-V,normalize(vec3(N.x*.3,1.,N.z*.3))); rd.y=abs(rd.y); vec3 refl=skyOf(terr(rd.xz*42./(rd.y*1.1+.55)).x,rd);') })) : new Reflector(disc, {
     textureWidth: mirror[0], textureHeight: mirror[1], multisample: 0, clipBias: 0.002,
     shader: {
       name: 'MatTrong',
@@ -134,7 +134,7 @@ export function buildDrum(renderer, scene, mirror, detail = 4096) {
       vertexShader: /* glsl */`
         uniform mat4 textureMatrix; varying vec4 vM; varying vec3 vW;
         void main(){ vM=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: WORLD + SHADE + HAT + 'uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
+      fragmentShader: WORLD + SHADE + HAT + 'uniform vec4 uVan[2]; uniform vec3 uVanC[2]; uniform sampler2D tDiffuse,uPat; varying vec4 vM; varying vec3 vW;' + FLOOR('vec2 m=vM.xy/vM.w+N.xz*.06; vec3 refl=texture2D(tDiffuse,m).rgb;'),
     },
   });
   Object.assign(floor.material.uniforms, shared({ uPat, uShade: L.uShade, uShadeM: L.uShadeM, uShadeOn: L.uShadeOn }));
