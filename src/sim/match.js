@@ -1,15 +1,17 @@
-import { KITS, RULES, TICK, canUlt, kitOf, tone } from './data.js';
+import { KITS, RULES, TICK, canUlt, foe, kitOf, tone } from './data.js';
 import { clampArena } from './arena.js';
 import { bump, carry, dismount, foil, lagged, mountUp, runAct, runShots, runZones, startSkill } from './skills.js';
+import { BOSS, maul, stepRaid, sway } from './trum.js';
 
 const DT = 1 / TICK;
-const KEYS = ['z', 'x', 'c', 'v', 'f'], HELD = [...KEYS, 'dash', 'jump', 'atk', 'block'];
+const KEYS = ['z', 'x', 'c', 'v', 'f'];
+export const HELD = [...KEYS, 'dash', 'jump', 'atk', 'block'];
 
 export const idle = () => ({ fwd: 0, side: 0, yaw: 0, jump: false, dash: false, atk: false, block: false, z: false, x: false, c: false, v: false, f: false, aim: null });
 
 // Chỗ đứng đầu hiệp của hai người. Hai nhà ở gần nhau thì người thứ hai đứng sang phía đối diện
 function homes(a, b) { const p = KITS[a].home, q = KITS[b].home; return [p, Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 ? p.map((v) => -v) : q]; }
-function spawn(id, [hx, hz], old) {
+export function spawn(id, [hx, hz], old) {
   const k = KITS[id];
   return {
     id, hp: k.hp, max: k.hp, x: hx * 10, y: 0, z: hz * 10, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(hx, hz), ground: true, jumps: 0,
@@ -35,22 +37,23 @@ export const behind = (a, d, cos) => { const x = a.x - d.x, z = a.z - d.z, l = M
 // Đòn trúng lúc này được giảm mấy phần: 1 là perfect, 0 là không đỡ. Muốn đổi cách tính ngưỡng Block thì chỉ sửa ở đây
 export function soften(f) { const B = RULES.block; return !f.guard ? 0 : f.guard <= B.perfect ? 1 : B.top + (B.low - B.top) * Math.min(1, f.grip / B.fade); }
 // Chiêu cuối, đòn đánh vào hồn và đòn tới từ sau lưng thì không đỡ được. spec.from: chỗ đòn bay tới, không ghi thì là từ chính người đánh
-const cover = (a, d, spec) => (spec.key === 'f' || spec.only || (!spec.from?.any && behind(spec.from ?? a, d, RULES.block.cos)) ? 0 : soften(d));
-function parry(m, by, spec) {
-  const B = RULES.block, a = m.f[by], d = m.f[1 - by], x = a.x - d.x, z = a.z - d.z, l = Math.hypot(x, z) || 1, hand = !spec.from?.far && l < B.near; d.clean = 1; d.stats.perfect++; foil(m, by, spec);
-  if (hand) { if (a.act) m.events.push({ t: 'break', by, key: a.act.key }); a.act = null; a.force = null; a.stun = Math.max(a.stun, B.stagger); a.vx = (x / l) * 5; a.vz = (z / l) * 5; } // đòn tay bị gạt thì người đánh khựng, đạn và bẫy thì không
-  m.events.push({ t: 'perfect', by: 1 - by, key: spec.key, hand, x: d.x, y: d.y + 1, z: d.z }); return true;
+const cover = (a, d, spec) => (spec.key === 'f' || spec.only || spec.red || (!spec.from?.any && behind(spec.from ?? a, d, RULES.block.cos)) ? 0 : soften(d));
+function parry(m, by, spec, to) {
+  const B = RULES.block, a = m.f[by], d = m.f[to], x = a.x - d.x, z = a.z - d.z, l = Math.hypot(x, z) || 1, hand = !spec.from?.far && l < B.near; d.clean = 1; d.stats.perfect++; foil(m, by, spec);
+  if (by === m.big) sway(m, BOSS.poise.perfect); else if (hand) { if (a.act) m.events.push({ t: 'break', by, key: a.act.key }); a.act = null; a.force = null; a.stun = Math.max(a.stun, B.stagger); a.vx = (x / l) * 5; a.vz = (z / l) * 5; } // đòn tay bị gạt thì người đánh khựng, đạn và bẫy thì không
+  m.events.push({ t: 'perfect', by: to, key: spec.key, hand, x: d.x, y: d.y + 1, z: d.z }); return true;
 }
 // Gây sát thương lên đối thủ của `by`. Trả về false nếu bị né hoặc đang được miễn.
-export function damage(m, by, spec) {
-  const a = m.f[by], d = m.f[1 - by], C = d.combo;
-  if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: 1 - by, x: d.x, y: d.y, z: d.z }); return false; }
-  const block = cover(a, d, spec); if (block === 1) return parry(m, by, spec);
-  const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && !spec.only && !block && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
+export function damage(m, by, spec, to = foe(m, by)) {
+  if (to === m.big) return maul(m, by, spec);
+  const a = m.f[by], d = m.f[to], C = d.combo;
+  if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: to, x: d.x, y: d.y, z: d.z }); return false; }
+  const block = cover(a, d, spec); if (block === 1) return parry(m, by, spec, to);
+  const B = KITS[a.id]?.back, back = !!B && spec.key !== 'f' && !spec.only && !block && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
   if (block) spec = { ...spec, dmg: Math.round(spec.dmg * (1 - block)) };
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
   d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; const T = KITS[d.id].f; if (T.window && dealt && d.hp > 0 && !block && !spec.only && spec.key !== 'f') { d.veil = T.window; d.owed = Math.min(T.most, d.owed + dealt); } if (spec.blind) d.blind = spec.blind;
-  const M = KITS[a.id].mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
+  const M = KITS[a.id]?.mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
   if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
   if (!d.ride) d.rage = Math.min(RULES.rageMax, d.rage + dealt * RULES.rageTaken);
@@ -61,7 +64,7 @@ export function damage(m, by, spec) {
   else if (spec.stun && !armored) {
     if (spec.charm) d.charm = spec.stun;
     d.stun = Math.max(d.stun, Math.round(spec.stun * RULES.stunDecay ** C.n)); C.n++; C.free = 0;
-    if (d.act) { m.events.push({ t: 'break', by: 1 - by, key: d.act.key }); d.act = null; }
+    if (d.act) { m.events.push({ t: 'break', by: to, key: d.act.key }); d.act = null; }
     if (!d.force?.ride || spec.key === 'v' || spec.loose) { // đang bị V kéo đi thì đòn khác không hất ra được. loose: cú kết của chiêu khác cũng giữ người kiểu đó
       d.force = spec.force ?? null; const p = spec.push ?? [d.vx * 0.2, 0, d.vz * 0.2];
       d.vx = p[0]; d.vz = p[2]; if (p[1]) { d.vy = p[1]; d.ground = false; }
@@ -72,13 +75,13 @@ export function damage(m, by, spec) {
     let dx = d.x - a.x, dz = d.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     d.act = null; d.force = null; d.vx = dx * 11; d.vz = dz * 11; d.vy = 7; d.ground = false; d.stun = 24; d.invuln = RULES.capInvuln;
   }
-  m.events.push({ t: 'hit', by, key: spec.key, dmg: dealt, n: C.n, capped, back, ...(block && { block }), charm: !!d.charm, ...(spec.soul && { soul: spec.soul, only: !!spec.only }), x: d.x, y: d.y + 1, z: d.z });
+  m.events.push({ t: 'hit', by, ...(m.big !== undefined && { to, red: !!spec.red }), key: spec.key, dmg: dealt, n: C.n, capped, back, ...(block && { block }), charm: !!d.charm, ...(spec.soul && { soul: spec.soul, only: !!spec.only }), x: d.x, y: d.y + 1, z: d.z });
   return true;
 }
 
 // Chiêu F của Hồ Ly Tinh: vừa trúng đòn thì bấm được, kể cả đang choáng hay đang bị cuốn đi. Đòn ấy hóa ra chỉ trúng ảo ảnh: trả lại máu rồi vào phim. Chưa trúng đòn thì bấm không mất gì
 function trick(m, i) {
-  const f = m.f[i], d = m.f[1 - i], k = KITS[f.id].f; if (!canUlt(f) || !canHit(d)) return;
+  const f = m.f[i], d = m.f[foe(m, i)], k = KITS[f.id].f; if (!canUlt(f) || !canHit(d)) return;
   f.hp = Math.min(f.max, f.hp + f.owed); d.stats.dealt -= f.owed; f.combo = { n: 0, dmg: 0, free: 0 }; Object.assign(f, { veil: 0, owed: 0, want: null, act: null, force: null, stun: 0, charm: 0, vx: 0, vy: 0, vz: 0, invuln: k.safe }); f.stats.ults++; f.stats.casts.f++;
   m.events.push({ t: 'fire', by: i, key: 'f', x: f.x, y: f.y, z: f.z }); m.later.push(() => { d.iframes = d.invuln = 0; return { by: i, spec: { ult: true, key: 'f', dmg: k.dmg } }; }); // địch vừa kịp lướt đúng nhịp này thì vẫn dính, vì phản đã thành rồi
 }
@@ -91,7 +94,7 @@ function brace(m, i, on) {
   if (f.guard > B.perfect + 1) f.grip = Math.min(B.fade, f.grip + 1);
 }
 
-function control(m, i, input) {
+export function control(m, i, input) {
   const f = m.f[i], R = RULES, down = (k) => input[k] && !f.prev[k];
   const a = input.aim, ok = a && Number.isFinite(a.x + a.y + a.z);
   f.aim = ok ? { x: a.x, y: a.y, z: a.z } : { x: f.x - Math.sin(input.yaw) * 20, y: f.y + 1, z: f.z - Math.cos(input.yaw) * 20 };
@@ -129,7 +132,7 @@ function control(m, i, input) {
   const K = kitOf(f), slow = f.act && f.act.key !== 'atk' ? K[f.act.key].move ?? R.windMove : f.guard ? R.block.move : 1, top = R.run * K.speed * f.slow * slow * (f.hide > 0 ? K.x.fast : 1);
   const k = f.stun > 0 ? (f.ground ? 5 : 1) : f.ground ? 14 : 6, e = 1 - Math.exp(-k * DT);
   let tx = f.stun > 0 ? 0 : mx * top, tz = f.stun > 0 ? 0 : mz * top;
-  if (f.charm > 0 && f.ground && !f.force) { const e = m.f[1 - i], x = e.x - f.x, z = e.z - f.z, d = Math.hypot(x, z) || 1, v = d > 1.6 ? KITS.ly.x.walk : 0; f.yaw = Math.atan2(-x, -z); tx = (x / d) * v; tz = (z / d) * v; } // bị mê hoặc: mặt ngơ ngẩn quay về phía hồ ly mà bước tới
+  if (f.charm > 0 && f.ground && !f.force) { const e = m.f[foe(m, i)], x = e.x - f.x, z = e.z - f.z, d = Math.hypot(x, z) || 1, v = d > 1.6 ? KITS.ly.x.walk : 0; f.yaw = Math.atan2(-x, -z); tx = (x / d) * v; tz = (z / d) * v; } // bị mê hoặc: mặt ngơ ngẩn quay về phía hồ ly mà bước tới
   f.vx += (tx - f.vx) * e; f.vz += (tz - f.vz) * e;
   for (const key of HELD) f.prev[key] = !!input[key];
 }
@@ -139,7 +142,7 @@ function ride(f) {
   const F = f.force, was = [f.x, f.y, f.z]; if (F.t <= 0) { f.force = null; return; } F.t--; [f.x, f.y, f.z] = carry(F, 1 - F.t / F.n); clampArena(f);
   f.vx = (f.x - was[0]) / DT; f.vy = (f.y - was[1]) / DT; f.vz = (f.z - was[2]) / DT; f.ground = f.y <= 0; f.jumps = 1; f.stun = Math.max(f.stun, 2);
 }
-function move(f) {
+export function move(f) {
   if (f.force?.ride) return ride(f);
   if (f.force) { f.vx = f.force.vx; f.vy = f.force.vy; f.vz = f.force.vz; } else f.vy -= RULES.gravity * DT;
   f.x += f.vx * DT; f.y += f.vy * DT; f.z += f.vz * DT; clampArena(f);
@@ -157,7 +160,7 @@ function separate(a, b) {
   a.x -= nx * p; a.z -= nz * p; b.x += nx * p; b.z += nz * p; clampArena(a); clampArena(b);
 }
 
-function timers(f) {
+export function timers(f) {
   for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--;
   if (f.iframes > 0) f.iframes--;
   if (f.hide > 0) f.hide--; if (f.blind > 0) f.blind--;
@@ -191,6 +194,7 @@ function physics(m) {
 }
 
 export function step(m, inputs) {
+  if (m.big !== undefined) return stepRaid(m, inputs);
   m.events = []; m.tick++;
   const keep = () => m.f.forEach((f, i) => { for (const k of HELD) f.prev[k] = !!inputs[i][k]; });
 
