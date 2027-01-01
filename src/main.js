@@ -3,6 +3,7 @@ import { KITS, RULES, TICK, canUlt, tone } from './sim/data.js';
 import { createMatch, idle, step } from './sim/match.js';
 import { doll, prey } from './sim/skills.js';
 import { createBot } from './bot.js';
+import { arena, createLuyen, fresh as newTap } from './luyen.js';
 import { OPT, U } from './view/glsl.js';
 import { buildStage } from './view/stage.js';
 import { FIGURES } from './view/figures.js';
@@ -31,6 +32,7 @@ import { applyPad, createArrange } from './view/arrange.js';
 import { shell } from './view/shell.js';
 import { LORE } from './view/lore.js';
 import * as news from './view/news.js';
+import { createBar, sheet } from './view/luyen.js';
 import { NEED, quest, share } from './view/quest.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
 import { createVet, dinh, giong, khoac, lanh, yeu } from './view/vet.js';
@@ -161,13 +163,29 @@ function begin() {
   canh.end(); stage.clearPost(); sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
   ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping), showOf(...ids)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
-  else { net = null; m = createMatch(...ids, showOf(...ids)); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
+  else if (luyen) { net = null; m = arena(...ids); bot = luyen.dich; tapBar.begin(luyen); }
+  else { net = null; m = createMatch(...ids, showOf(...ids)); bot = createBot(pick.level, newSeed()); }
   store.want(...ids); store.settle(); sound.need(...ids); dress(...ids); fx.clear(); shield.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = ended = false; blend = 1; aimAtFoe();
-  setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); state = 'play'; show = m.show; hud.show(!show); if (!show) hud.say('Hiệp 1', 1.2); grab(); if (net && !TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
+  setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); state = 'play'; show = m.show; hud.show(!show); if (!show && !luyen) hud.say('Hiệp 1', 1.2); grab(); if (net && !TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 function aimAtFoe() { const [a, b] = m.f; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
 function showcase() { store.want(slot ? cur : pick.me, pick.foe); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
-function toMenu() { canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
+function toMenu() { luyen = null; tapBar.end(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
+
+// ---------- Phòng huấn luyện ----------
+const TAP = newTap(), tapBar = createBar(), newSeed = () => (seed = (Date.now() ^ (seed * 7919)) | 0), tapKey = () => [pick.me, pick.foe, TAP.bai].join(); let luyen = null; // luyen: bài đang tập, null là đang đấu thật
+// Bảng chọn bài, cũng là bảng tạm dừng lúc đang tập. Đổi tướng hay đổi bài thì vào lại từ đầu, đổi mục khác thì tập tiếp luôn
+function tapSheet() {
+  const live = !!luyen, same = () => live && luyen.key === tapKey(), label = () => { $('pgo').textContent = same() ? 'Tiếp tục' : 'Vào tập'; };
+  panel('Huấn luyện', '', ['', () => (same() ? resume() : enterTap())], live ? ['Thoát', () => { sound.hush(false); toMenu(); }] : ['Đóng', () => hide()]); label();
+  sheet($('pbody'), { opt: TAP, pick, face: FACE, color: COLOR, shut: quest.locked, change(k, v) { if (k in pick) { pick[k] = v; closet.want(v); names(); if (!live) showcase(); } else TAP[k] = v; label(); } });
+}
+async function enterTap() {
+  const ids = [pick.me, pick.foe]; sound.hush(false); sound.wake();
+  if (m) { $('pgo').disabled = true; $('pgo').textContent = 'Đang tải…'; await closet.wait(ids, 5000); if (ids.some((id) => fit.has(id))) { toMenu(); await change(); } } // đồ của tướng vừa chọn chỉ thay được lúc ở màn chính
+  luyen = createLuyen(TAP, { fight: createBot(pick.level, newSeed()) }); luyen.key = tapKey(); begin();
+}
+$('tap').onclick = tapSheet; const skipFilm = () => { luyen.bo(m); sound.still(); }; tapBar.skip.onclick = skipFilm;
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
 function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); }
@@ -176,9 +194,9 @@ function pause() {
   keys.clear(); mouse = false; document.exitPointerLock?.(); if (net) { aside = true; pad?.reset(); } else { state = 'pause'; sound.hush(true); } halt();
 }
 function halt() { // bảng tạm dừng, cũng là chỗ quay về khi đóng Cài đặt giữa trận
-  if (net) panel('Trận vẫn đang chạy', `<p class="note">Chơi online thì không tạm dừng được.</p>${KEYS()}`, ['Đánh tiếp', resume], ['Bỏ trận', quitRoom]); else panel('Tạm dừng', KEYS(), ['Tiếp tục', resume], ['Bỏ trận', () => { sound.hush(false); toMenu(); }]);
+  if (luyen) tapSheet(); else if (net) panel('Trận vẫn đang chạy', `<p class="note">Chơi online thì không tạm dừng được.</p>${KEYS()}`, ['Đánh tiếp', resume], ['Bỏ trận', quitRoom]); else panel('Tạm dừng', KEYS(), ['Tiếp tục', resume], ['Bỏ trận', () => { sound.hush(false); toMenu(); }]);
   const more = document.createElement('div'), add = (id, text, fn) => { const b = Object.assign(document.createElement('button'), { type: 'button', id, textContent: text, onclick: () => fn(b) }); more.append(b); }; more.className = 'more'; $('pbody').append(more);
-  add('tune', 'Cài đặt', () => settings(halt)); if (TOUCH) add('mute', sound.quiet() ? 'Bật tiếng' : 'Tắt tiếng', (b) => { b.textContent = sound.toggle() ? 'Bật tiếng' : 'Tắt tiếng'; }); // điện thoại không có phím M
+  if (luyen) add('reset', 'Về chỗ cũ', enterTap); add('tune', 'Cài đặt', () => settings(halt)); if (TOUCH) add('mute', sound.quiet() ? 'Bật tiếng' : 'Tắt tiếng', (b) => { b.textContent = sound.toggle() ? 'Bật tiếng' : 'Tắt tiếng'; }); // điện thoại không có phím M
 }
 function resume() { setup.close(); aside = false; state = 'play'; sound.hush(false); $('panel').hidden = true; last = performance.now(); grab(); }
 function result() {
@@ -192,7 +210,7 @@ let room = null, net = null, wait = 0, aside = false; // wait: số giây đứn
 const setFoe = (id) => { closet.want(id); pick.foe = id; names(); if (state === 'menu') showcase(); };
 const note = (t) => { $('rstat').textContent = t; if (state === 'result') { let p = $('pnote'); if (!p) { p = document.createElement('p'); p.id = 'pnote'; p.className = 'note'; p.setAttribute('role', 'status'); $('pbody').append(p); } p.textContent = t; } };
 const tell = () => room.send({ v: VER, id: pick.me, go: room.go });
-function lobby() { const on = !!room; for (const id of ['level', 'online']) $(id).hidden = on; $('cfoe').disabled = on; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('cme').disabled); }
+function lobby() { const on = !!room; for (const id of ['level', 'online', 'tap']) $(id).hidden = on; $('cfoe').disabled = on; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('cme').disabled); }
 function enter(code, host) {
   room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
     open() { note('Gửi link hoặc đọc mã này, rồi giữ game mở để chờ bạn của bạn:'); },
@@ -251,9 +269,9 @@ async function wide() { if (!TOUCH) return; try { if (!document.fullscreenElemen
 const guide = TOUCH ? buildGuide(scene) : null, pad = TOUCH ? createPad({ keys, tapped, mouse: (on) => { mouse = on; }, view: () => m && { f: m.f[ME], e: m.f[1 - ME], yaw }, pause: () => pause(), quit: () => (arrange.on ? settings(back) : net ? quitRoom() : toMenu()) }) : null;
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && !e.repeat && state !== 'load') hud.say(sound.toggle() ? 'Tắt tiếng' : 'Bật tiếng', 0.8);
-  if (e.code === 'Escape' && !e.repeat) { if (state === 'play') aside ? resume() : pause(); else if (state === 'pause') resume(); else if (state === 'menu') { if (!$('panel').hidden) $('pgo').click(); else if (slot) choose(null); } }
+  if (e.code === 'Escape' && !e.repeat) { if (state === 'play') aside ? resume() : pause(); else if (state === 'pause') luyen ? $('pgo').click() : resume(); else if (state === 'menu') { if (!$('panel').hidden) $($('pbody').querySelector('.tapset') ? 'pquit' : 'pgo').click(); else if (slot) choose(null); } }
   if (state !== 'play' || aside) return; if (!e.ctrlKey && !e.metaKey) e.preventDefault(); if (e.repeat) return;
-  if (show || ended) return skipAll(); keys.add(e.code); tapped.add(e.code); // theo vị trí phím, nên bộ gõ Telex không nuốt được
+  if (show || ended) return skipAll(); if (luyen && inCut && e.code === 'Space') return skipFilm(); keys.add(e.code); tapped.add(e.code); // theo vị trí phím, nên bộ gõ Telex không nuốt được
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('mousedown', (e) => { if (TOUCH || state !== 'play' || aside) return; if (document.pointerLockElement !== cv) grab(); if (e.button === 0) { mouse = true; tapped.add('mouse'); } else { e.preventDefault(); if (show || ended) return; keys.add('Mouse' + e.button); tapped.add('Mouse' + e.button); } });
@@ -324,7 +342,7 @@ function tick() {
     const P = from; net.settle(); // tua lại xong mà chỗ đứng đổi thì giữ phần lệch cho hình trượt về từ từ
     m.f.forEach((f, i) => { const M = men[i], dx = P[i][0] - f.x, dy = P[i][1] - f.y, dz = P[i][2] - f.z; if (Math.hypot(dx, dy, dz) < 3) { M.ox += dx; M.oy += dy; M.oz += dz; if (f.lag) { M.px -= dx; M.py -= dy; M.pz -= dz; } } }); from = m.f.map((f) => [f.x, f.y, f.z]);
     if (was === 'over' && room) net.delay = holdFor(room.ping); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
-  } else { const q = readInput(); step(m, [q, m.show > 0 ? q : bot(m, 1 - ME)]); E = m.events; } // màn ra sân: đánh với máy thì mình bấm là máy cũng bấm
+  } else { const q = readInput(); step(m, [q, m.show > 0 ? q : bot(m, 1 - ME)]); E = m.events; if (luyen) { luyen.sau(m, q); for (const o of luyen.lay()) { tapBar.on(o, luyen, m.f[1 - ME].id); if (o.t === 'go') sound.play('tick', 0.9, 0, o.n > 1 ? 0.8 : 1); } } } // màn ra sân: đánh với máy thì mình bấm là máy cũng bấm
   if (show && m.show <= 0) endShow();
   m.f.forEach((f, i) => { if (f.lag !== 2) [men[i].px, men[i].py, men[i].pz] = from[i]; }); // nhịp đứng yên của Nhật Thực thì vẫn trượt nốt đoạn của nhịp trước
   for (const e of E) handle(e);
@@ -399,7 +417,8 @@ function frame(ms) {
     if (show) canh.vao(m, men, ME, (show - m.show + (state === 'play' ? acc / DT : 0)) * DT, cam, post);
     else if (ended) { if (canh.chay(m, men, dt, cam, post) === 'song') men.forEach((M, i) => { animate(M, m.f[i], back, dt * pace, now); puppet(M, i, back, dt * pace, now); }); if (canh.xong && state === 'play') result(); if (canh.on === 'cho') follow(dt, now); }
     else if (inCut) stage.main.scene = cuts.update(Math.min(RULES.cut[m.cut.id], m.cut.t + acc / DT) * DT, cam, post);
-    else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
+    else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (luyen) tapBar.frame(m, luyen, acc / DT); if (state === 'play') hud.awareness(m, cam); }
+    if (luyen) tapBar.skip.hidden = !inCut || state !== 'play';
     guide?.show(state === 'play' && !inCut ? pad.guide(m.f[ME], prey(m, 1 - ME), yaw) : null, m.f[ME]);
     shield.frame(m, tone, men.map((M) => M.fig.root.position), freeze > 0 ? 0 : dt * pace, dt); fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut || canh.film ? cuts.lenses : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
@@ -426,7 +445,7 @@ setTimeout(async () => {
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
 window.__game = { vet,
-  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store,
+  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, get luyen() { return luyen; }, fx, keys, tapped, stage, pad, store,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level }); names(); choose(null); begin(); }, choose,
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },
   run(s, hz = 60) { stage.renderer.setAnimationLoop(null); for (let i = 0; i < s * hz; i++) frame(last + 1000 / hz); last = performance.now(); return m && { phase: m.phase, t: m.tick, hp: m.f.map((f) => Math.round(f.hp)), at: m.f.map((f) => [f.x, f.y, f.z].map((v) => +v.toFixed(1))) }; },
