@@ -250,7 +250,7 @@ export function buildEffects(scene) {
     temp(o, 9, (_, k) => {
       const f = now(), t = k * 9, d = t - t0, on = f.act?.key === key; t0 = t; if (off < 0 && t > 0.03 && !on) off = t; const u = off < 0 ? 0 : t - off; if (u > 0.5) return true;
       if (!u) { const v = f.force ?? f, h = heading(f); at.set(f.x - v.vx * lag, Math.max(0, f.y - v.vy * lag), f.z - v.vz * lag); if (h !== null) o.rotation.y = h; speed = Math.hypot(v.vx, v.vz); } else { const q = 0.55 * Math.exp(-u * 4) * d * speed; at.x += S(o.rotation.y) * q; at.z += Math.cos(o.rotation.y) * q; at.y *= Math.exp(-d * 14); }
-      seat[i] = 1.17; gait += d * (4 + speed * 0.95); set(o, 'uT', gait); o.position.set(at.x, at.y + (speed > 3 ? 0.06 * Math.abs(S(gait * 0.5)) : 0), at.z); set(o, 'uFade', (1 - ease(u / 0.42)) * (0.25 + 0.75 * ease(t / 0.1)));
+      seat[i] = 1.17; gait += d * (4 + speed * 0.95); set(o, 'uT', gait); o.position.set(at.x, at.y + (speed > 3 ? 0.06 * Math.abs(S(gait * 0.5)) : 0), at.z); set(o, 'uFade', (1 - ease(u / 0.42)) * (0.25 + 0.75 * ease(t / 0.1)) * (1 - (riders[i]?.che ?? 0)));
       if (d > 0 && u < 0.25) { const sx = S(o.rotation.y), sz = Math.cos(o.rotation.y); hoof(at, sx, sz, false); if (was.distanceTo(at) > 1.5 && at.y < 0.3) { was.copy(at); gash(id, { x: at.x, y: 0, z: at.z }, sx, sz, 1.5, 0.9, 1.6); } }
     });
   };
@@ -263,7 +263,7 @@ export function buildEffects(scene) {
     let w = v > 1.5 ? Math.atan2(vx, vz) - M.face : 0; w = Math.atan2(S(w), Math.cos(w)); const back = Math.abs(w) > 1.9; if (back) w -= Math.sign(w) * PI; H.turn += (Math.max(-0.6, Math.min(0.6, w)) - H.turn) * (1 - Math.exp(-dt * 10)); // đi ngang hay lùi mà vẫn nhìn địch thì ngựa chỉ chéo mình đi
     const rear = a?.key === 'x' ? 0.55 * S(PI * clamp(T / 0.34)) : a?.key === 'f' ? 0.72 * S((PI / 2) * clamp((T * TICK) / K.f.wind)) : 0, goal = jump || y > 0.4 ? -Math.atan2(jump ? f.force?.vy ?? 0 : f.vy, Math.max(v, 7)) * 0.7 : -rear; H.tilt += (goal - H.tilt) * (1 - Math.exp(-dt * 22));
     const lift = Math.max(0, S(-H.tilt)) * 0.85 * STEED * (y > 0.4 ? 0.3 : 1); seat[i] = 1.17 + lift; H.gait += dt * (back ? -1 : 1) * (v > 0.8 ? 4 + v * 0.95 : 0.6); const dx = S(M.face + H.turn), dz = Math.cos(M.face + H.turn);
-    set(o, 'uT', H.gait); set(o, 'uQ', jump ? S(PI * clamp((T * TICK) / K.c.time)) : clamp(Math.max(rear * 1.7, Math.min(1, y * 0.7) * 0.7))); o.rotation.set(H.tilt - M.pin * 0.7, M.face + H.turn, 0); o.position.set(p.x, y + lift + (v > 3 && y < 0.1 ? 0.06 * Math.abs(S(H.gait * 0.5)) : 0), p.z); set(o, 'uHot', f.ride < K.last ? 0.75 + 0.35 * S(U.uTime.value * 16) : 1); // sắp hết giờ thì lửa chớp
+    set(o, 'uT', H.gait); set(o, 'uQ', jump ? S(PI * clamp((T * TICK) / K.c.time)) : clamp(Math.max(rear * 1.7, Math.min(1, y * 0.7) * 0.7))); o.rotation.set(H.tilt - M.pin * 0.7, M.face + H.turn, 0); o.position.set(p.x, y + lift + (v > 3 && y < 0.1 ? 0.06 * Math.abs(S(H.gait * 0.5)) : 0), p.z); set(o, 'uFade', 1 - (M.che ?? 0)); set(o, 'uHot', f.ride < K.last ? 0.75 + 0.35 * S(U.uTime.value * 16) : 1); // sắp hết giờ thì lửa chớp
     if (dt > 0) { if (v > 2) hoof(o.position, dx, dz, true); emit(1, EMBER, { at: [p.x + dx * 0.9, y + 2.9 + lift, p.z + dz * 0.9], box: 0.45, v: [-dx * v * 0.3, 2.4, -dz * v * 0.3], speed: [0.2, 1.4], life: [0.35, 0.8], size: [0.14, 0.42], g: -3 }); if (H.was.distanceTo(o.position) > 1.6 && y < 0.3) { H.was.copy(o.position); gash('giong+', { x: p.x, y: 0, z: p.z }, dx, dz, 1.6, 0.8, 1.5); } }
   }
   // Gió xanh cuộn thành mũi khoan dọc +z, dài 1: theo mũi giáo đâm, quấn quanh ngựa sắt đang phi
