@@ -34,9 +34,10 @@ export function createShade(renderer) {
       const back = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.setRenderTarget(rt); renderer.autoClear = false; rt.scissorTest = false; rt.viewport.set(0, 0, SIZE * 2, SIZE); renderer.setRenderTarget(rt); renderer.clear(false, true, false);
       roots.forEach((r, i) => {
         if (!r?.visible) { L.uShadeM.value[i].set(0, 0, 0, -9, 0, 0, 0, -9, 0, 0, 0, 0.5, 0, 0, 0, 1); return; }
-        r.updateWorldMatrix(true, true); at.setFromMatrixPosition(r.matrixWorld); at.y += 0.95; cam.position.copy(at).addScaledVector(U.uL.value, 7); cam.up.set(0, 1, 0); cam.lookAt(at); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+        const q = r.userData.shade, h = q?.half ?? HALF; cam.left = cam.bottom = -h; cam.right = cam.top = h; cam.far = (14 * h) / HALF; // trùm to hơn người nên cần ô bóng rộng hơn
+        r.updateWorldMatrix(true, true); if (q?.at) at.copy(q.at); else at.setFromMatrixPosition(r.matrixWorld); at.y += (0.95 * h) / HALF; cam.position.copy(at).addScaledVector(U.uL.value, (7 * h) / HALF); cam.up.set(0, 1, 0); cam.lookAt(at); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
         rt.viewport.set(i * SIZE, 0, SIZE, SIZE); rt.scissor.set(i * SIZE, 0, SIZE, SIZE); rt.scissorTest = true; renderer.setRenderTarget(rt);
-        const hid = []; r.traverse((o) => { if (o.isMesh && (o.userData.noShade || o.material.transparent) && o.visible) { o.visible = false; hid.push(o); } }); const kids = scene.children; scene.children = [r]; renderer.render(scene, cam); scene.children = kids; for (const o of hid) o.visible = true;
+        const hid = []; r.traverse((o) => { if (o.isMesh && (o.userData.noShade || o.material.transparent) && o.visible) { o.visible = false; hid.push(o); } }); const kids = scene.children; scene.children = [r]; scene.overrideMaterial = q?.swap ? null : depth; q?.swap?.(true); renderer.render(scene, cam); q?.swap?.(false); scene.children = kids; for (const o of hid) o.visible = true;
         bias.set(0.25, 0, 0, 0.25 + 0.5 * i, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); L.uShadeM.value[i].copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       });
       rt.scissorTest = false; renderer.setRenderTarget(back); renderer.autoClear = auto; L.uShadeOn.value = 1;

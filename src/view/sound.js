@@ -19,7 +19,7 @@ import { SCORE as CSON } from './canh-son.js';
 import { SCORE as CLOI } from './canh-loi.js';
 import { SCORE as CCAO } from './canh-cao.js';
 import { SCORE as CLY } from './canh-ly.js';
-import { SR } from './synth.js';
+import { RECIPES, SR } from './synth.js';
 
 const bank = {}, last = {}, live = new Set(), late = {}, asked = []; let maker, ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
 const clip = (chans, sampleRate = SR) => { const b = new AudioBuffer({ length: chans[0].length, numberOfChannels: chans.length, sampleRate }); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; };
@@ -45,7 +45,7 @@ export const quiet = () => muted;
 export const hush = (on) => { if (ctx) on ? ctx.suspend() : ctx.resume(); };
 export const still = () => { for (const s of live) s.stop(); live.clear(); for (const k in late) delete late[k]; if (ctx) for (const g of [fx, cine]) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } if (ctx) { wet.gain.cancelScheduledValues(0); wet.gain.value = 0.5; } };
 
-const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|do_|perfect|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|topple|dent|burst|volley|fling|bite|chomp|beam)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley|fling|bite|beam|perfect)/;
+const UI = /^(tap|pick|open|up|down|full|win|lose)/, HIT = /^(ch_(bo|giam|mo|guc|chet|gam)$|nick|hit|heavy|cap|seal|whale|slam|clash|fight|round|tick|blaze|stomp|bamboo|thresh|cage|wheel|stake|trample|rout|tip|block$|do_|perfect|doll|crane|ink$|slit|gulp|hox$|implode|eclipse|wall|crumble|ram$|bounce|rod$|zap$|cloud$|heaven$|topple|dent|burst|volley|fling|bite|chomp|beam)/, BIG = /^(heavy|seal|slam|clash|stomp|thresh|cage|stake|rout$|ink$|implode|eclipse|ram$|cloud$|heaven$|burst|volley|fling|bite|beam|perfect)/;
 const held = {}; // mẫu đang kêu gần nhất của từng tiếng, để cắt được giữa chừng
 // Tắt nhanh một tiếng còn đang kêu: thả nỏ sớm thì tiếng kéo dây phải dừng ngay
 export function drop(name) { const [s, g] = held[name] ?? []; if (s && live.has(s)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); s.stop(ctx.currentTime + 0.06); } }
@@ -80,4 +80,4 @@ for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, C
 // Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
 export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
 // Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối
-export function need(...ids) { const L = ids.flatMap((id) => [...[':vao', ':mung', '+'].flatMap((k) => CUTS[id + k]?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }
+export function need(...ids) { const L = ids.flatMap((id) => [...(id === 'chan' ? Object.keys(RECIPES).filter((k) => k.startsWith('ch_')) : []), ...[':vao', ':mung', '+'].flatMap((k) => CUTS[id + k]?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }

@@ -19,16 +19,20 @@ const YAW = 1e4, AIM = 256, grain = (v, k) => Math.round(v * k) / k + 0;
 const clean = (q) => (Array.isArray(q) ? [num(q[0], 511) & 511, Math.round(num(q[1], 1)), Math.round(num(q[2], 1)), grain(num(q[3], 3.2), YAW), grain(num(q[4], 99), AIM), grain(num(q[5], 99), AIM), grain(num(q[6], 99), AIM)] : NONE);
 const read = (q) => ({ ...Object.fromEntries(KEYS.map((k, n) => [k, !!(q[0] & (1 << n))])), fwd: q[1], side: q[2], yaw: q[3], aim: { x: q[4], y: q[5], z: q[6] } });
 
+// Một nhịp phím gói trong 10 byte
+export function put(v, o, q) { v.setUint8(o, q[0] & 255); v.setUint8(o + 1, (q[0] >> 8) * 9 + (q[1] + 1) * 3 + q[2] + 1); for (let c = 0; c < 4; c++) v.setInt16(o + 2 + c * 2, Math.round(q[3 + c] * (c ? AIM : YAW))); }
+export function get(v, o) { const w = v.getUint8(o + 1); return [v.getUint8(o) + Math.floor(w / 9) * 256, Math.floor((w % 9) / 3) - 1, (w % 3) - 1, ...[0, 1, 2, 3].map((x) => v.getInt16(o + 2 + x * 2) / (x ? AIM : YAW))]; }
 // Gói phím dạng nhị phân, nhỏ hơn chữ khoảng năm lần: đầu gói 19 byte, mỗi nhịp 10 byte. Phím thứ chín (Block) nằm ké trong byte hướng đi
 export function encode(g, { n, k, i, a, d }) {
   const v = new DataView(new ArrayBuffer(19 + i.length * 10)); v.setUint16(0, g); v.setUint32(2, n); v.setUint32(6, k); v.setUint32(10, a); v.setFloat32(14, d); v.setUint8(18, i.length);
-  i.forEach((q, j) => { const o = 19 + j * 10; v.setUint8(o, q[0] & 255); v.setUint8(o + 1, (q[0] >> 8) * 9 + (q[1] + 1) * 3 + q[2] + 1); for (let c = 0; c < 4; c++) v.setInt16(o + 2 + c * 2, Math.round(q[3 + c] * (c ? AIM : YAW))); }); return v.buffer;
+  i.forEach((q, j) => put(v, 19 + j * 10, q)); return v.buffer;
 }
 export function decode(b) {
   if (!(b instanceof ArrayBuffer) || b.byteLength < 19) return null; const v = new DataView(b), c = v.getUint8(18); if (b.byteLength !== 19 + c * 10) return null;
-  return { g: v.getUint16(0), n: v.getUint32(2), k: v.getUint32(6), a: v.getUint32(10), d: v.getFloat32(14), i: Array.from({ length: c }, (_, j) => { const o = 19 + j * 10, w = v.getUint8(o + 1); return [v.getUint8(o) + (w >= 9 ? 256 : 0), Math.floor((w % 9) / 3) - 1, (w % 3) - 1, ...[0, 1, 2, 3].map((x) => v.getInt16(o + 2 + x * 2) / (x ? AIM : YAW))]; }) };
+  return { g: v.getUint16(0), n: v.getUint32(2), k: v.getUint32(6), a: v.getUint32(10), d: v.getFloat32(14), i: Array.from({ length: c }, (_, j) => get(v, 19 + j * 10)) };
 }
 
+export { NONE, clean, num, pack, read, trim };
 export function createRoll(a, b, me, send, delay = 0, show = 0) {
   const m = trim(createMatch(a, b, show)), you = 1 - me, inp = [new Map(), new Map()], used = new Map(), snap = new Map(), evs = new Map(), shown = new Map(); let out = [], ghosts = [], top = -1; // ghosts: việc đã phát mà tính lại không còn thấy, top: nhịp cuối đã có phím của mình
   let got = 0, ack = 0, sure = 0, dirty = Infinity, sync = SYNC, truth = null, mine = 0, theirs = 0, fixes = 0, beat = 0; // got: đã có đủ phím của bạn kia tới trước nhịp này, sure: đã báo xong mọi việc trước nhịp này

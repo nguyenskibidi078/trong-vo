@@ -52,13 +52,13 @@ export function createDo(scene, fx) {
   return {
     // at: chỗ đứng đang vẽ của hai người. Buông thì tắt theo giờ thật, để lúc hạ gục quay chậm mặt trống không treo lơ lửng
     frame(m, id, at, dt, real) {
-      m.f.forEach((f, i) => { const on = f.guard > 0 && m.phase === 'fight'; K[i] += ((on ? 1 : 0) - K[i]) * (1 - Math.exp(on ? -dt * 34 : -real * 16)); const o = face[i], b = burst[i]; o.visible = K[i] > 0.02;
+      m.f.forEach((f, i) => { if (!face[i]) { scene.add(face[i] = disc(), burst[i] = disc()); K[i] = 0; age[i] = 9; } const on = f.guard > 0 && m.phase === 'fight'; K[i] += ((on ? 1 : 0) - K[i]) * (1 - Math.exp(on ? -dt * 34 : -real * 16)); const o = face[i], b = burst[i]; o.visible = K[i] > 0.02;
         if (o.visible) { put(o, f, at[i], 0.95, (f.ride ? 1.5 : 1.12) * (0.7 + 0.3 * K[i])); u(o, 'uK', K[i]); u(o, 'uGrip', f.grip / RULES.block.fade); o.material.uniforms.uHit.value += dt; o.material.uniforms.uHue.value.set(...HUE[id(f)]); }
         b.visible = (age[i] += real) < 0.5; if (b.visible) { const k = age[i] / 0.5; b.scale.setScalar(1.1 + 2.3 * (1 - (1 - k) ** 3)); u(b, 'uOk', OPT.calm ? 0.45 * (1 - k) : 1 - k); u(b, 'uK', 1); } });
     },
     // Đỡ thường: vành trống rung, tia lửa bắn ngược về phía kẻ đánh. Perfect: cả mặt trống loé vàng rồi bung ra
     on(e, m) {
-      const i = e.t === 'perfect' ? e.by : 1 - e.by, d = m.f[i], a = m.f[1 - i], sx = -Math.sin(d.yaw), sz = -Math.cos(d.yaw), p = [d.x + sx * 0.95, d.y + 1.2, d.z + sz * 0.95], { SPARK, GOLD, SMOKE } = fx.KIND, far = Math.hypot(a.x - d.x, a.z - d.z) || 1, ux = (a.x - d.x) / far, uz = (a.z - d.z) / far;
+      const i = e.t === 'perfect' ? e.by : e.to ?? 1 - e.by, d = m.f[i], a = m.f[m.big ?? 1 - i], sx = -Math.sin(d.yaw), sz = -Math.cos(d.yaw), p = [d.x + sx * 0.95, d.y + 1.2, d.z + sz * 0.95], { SPARK, GOLD, SMOKE } = fx.KIND, far = Math.hypot(a.x - d.x, a.z - d.z) || 1, ux = (a.x - d.x) / far, uz = (a.z - d.z) / far;
       if (e.t === 'perfect') {
         age[i] = 0; put(burst[i], d, d, 1, 1.1); u(burst[i], 'uHit', 9); fx.flash(...p, 1.7); fx.ring(d.x, d.z, 2.2);
         fx.emit(46, SPARK, { at: p, box: 0.2, v: [ux * 9, 2, uz * 9], speed: [5, 17], life: [0.22, 0.6], size: [0.6, 2], g: 9 }); fx.emit(26, GOLD, { at: p, box: 0.5, v: [ux * 3, 2, uz * 3], speed: [2, 8], life: [0.5, 1.1], size: [0.06, 0.18], g: 7 });

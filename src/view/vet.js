@@ -112,7 +112,7 @@ export function createVet(renderer) {
       if (e.t === 'slash' && e.y < 0.5 && f.id !== 'cao') { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw), q = e.n === 3 ? 2.1 : 1.9, a = Math.atan2(dz, dx); if (e.n === 3) net(0, e.x + dx * q, e.z + dz * q, 1.5 + 0.5 * Math.random(), 0.092, a + (Math.random() - 0.5) * 0.3, 1); else if (Math.random() < 0.4) net(0, e.x + dx * q, e.z + dz * q, 1.0 + 0.5 * Math.random(), 0.066, a + PI / 2 + (Math.random() - 0.5), 0.85); }
       else if (e.t === 'land' && (e.y ?? 0) < 0.6) { const k = NANG[e.kind] ?? 0.85, r = Math.min(4.6, (e.r ?? 2) * 0.95); if (k) net(1, e.x, e.z, r, r, Math.random() * 6, k); }
       else if (e.t === 'fire' && 'zxcvf'.includes(e.key) && e.y < 0.5 && f.id !== 'cao' && Math.random() < 0.6) { const yaw = f.yaw + PI, dx = Math.sin(yaw), dz = Math.cos(yaw); net(0, e.x + dx * 2.2, e.z + dz * 2.2, 1.7, 0.08, Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.7, 0.9); }
-      else if (e.t === 'hit' && e.capped) { const d = m.f[1 - e.by], v = Math.hypot(d.vx, d.vz) || 1; net(0, e.x + (d.vx / v) * 2.6, e.z + (d.vz / v) * 2.6, 2.4, 0.13, Math.atan2(d.vz, d.vx), 0.8); } // văng xa thì cày một vệt dài
+      else if (e.t === 'hit' && e.capped) { const d = m.f[e.to ?? 1 - e.by], v = Math.hypot(d.vx, d.vz) || 1; net(0, e.x + (d.vx / v) * 2.6, e.z + (d.vz / v) * 2.6, 2.4, 0.13, Math.atan2(d.vz, d.vx), 0.8); } // văng xa thì cày một vệt dài
       else if (e.t === 'cut' && e.id !== 'mount') { const d = m.f[1 - e.by]; net(1, d.x, d.z, 4.4, 4.4, 0, 1); }
     },
   };

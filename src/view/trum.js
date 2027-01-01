@@ -15,16 +15,17 @@ import { DUST, FIRE, STEAM, V } from './chung.js';
 import { LITE } from './prefs.js';
 
 const PI = Math.PI, DT = 1 / TICK, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
+export const SHOW = Math.round(4.2 * TICK); // nhịp: màn trùm giáng xuống sân
 const CLIP = { bo: ['chBo'], quet: ['chQuet', 'chQuetL'], giam: ['chGiam'], lien: ['chBo', 'chQuetL', 'chBo'] }, DOC = V(0.42, 0.72, 0.10), HOT = [2.6, 1.05, 0.22], DOCH = [0.9, 2.2, 0.25]; // DOC: màu khói độc, HOT: lửa đồng, DOCH: ánh nọc
 
-export function createLair({ scene, fx, stage, sound, cam, hud }) {
+export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
   let man = null, tran = null, going = null, M = null, pain = 0, trail = null, gone = 0, t0 = 0, mode = null, seen = '', drip = 0; const marks = createMarks(scene), a = V(), b3 = V(), c3 = V(), from = V(), see = V();
   const art = () => fx.art(), K = fx.KIND;
   // ---------- Tải ----------
   async function fetchOne(n) { const [raw, color, bump, stuff] = await Promise.all([pull(`trum/${n}.bin`), image(`trum/${n}-mau.webp`), image(`trum/${n}-noi.webp`, LITE ? 512 : 0), image(`trum/${n}-chat.webp`)]); return [unpack(await inflate(raw)), { color: texture(color, true), bump: texture(bump), stuff: texture(stuff) }]; }
   const load = () => (going ??= (async () => {
-    const [A, B] = await Promise.all([fetchOne('chan'), fetchOne('tran')]); man = chanTinh(...A); man.root.scale.setScalar(BIG); man.root.visible = false; tran = createTran(...B); tran.root.visible = false; scene.add(man.root, tran.root);
-    const pack = stage.pack([...marks.warm()]), ghost = [man.root, tran.root]; ghost.forEach((o) => { o.visible = true; }); await stage.compile(scene); await stage.compile(pack); await stage.taste(pack); ghost.forEach((o) => { o.visible = false; }); return true;
+    const [A, B] = await Promise.all([fetchOne('chan'), fetchOne('tran')]); man = chanTinh(...A); man.root.scale.setScalar(BIG); man.root.userData.shade = { half: 5.2 }; man.root.position.y = -99; tran = createTran(...B); scene.add(man.root, tran.root); // dựng chìm dưới sân cho máy vẽ thử, kẻo lộ ở màn chính
+    const pack = stage.pack(marks.warm()); await stage.compile(scene); await stage.compile(pack); await stage.taste(pack); shade.draw([man.root, tran.root]); await new Promise((ok) => setTimeout(ok, 120)); man.root.visible = tran.root.visible = false; return true;
   })().catch((e) => { going = null; throw e; }));
   const reset = () => { M = { fig: man, walk: 0, run: 0, flow: createFlow(), px: 0, py: 0, pz: 0, ox: 0, oy: 0, oz: 0, face: null, clip: '', hurt: 0, g: null }; pain = gone = t0 = drip = 0; mode = null; seen = ''; trail?.hide(); marks.clear(); man.rig?.reset(); return M; };
 
@@ -45,7 +46,7 @@ export function createLair({ scene, fx, stage, sound, cam, hud }) {
   function animate(f, back, dt, now, freeze) {
     const k = Math.hypot(f.x - M.px, f.z - M.pz) > 4 ? 0 : back, x = f.x + (M.px - f.x) * k + M.ox, y = f.y + (M.py - f.y) * k + M.oy, z = f.z + (M.pz - f.z) * k + M.oz, q = Math.exp(-dt * 14); M.ox *= q; M.oy *= q; M.oz *= q; pain *= Math.exp(-dt * 9);
     const A = f.act, t = A ? A.t - back : 0, sunk = A?.key === 'hoa' ? ss(70, MOVES.hoa.sink, t) : 0, snake = f.snake && !(A?.key === 'hoa'); man.root.visible = !snake && sunk < 1 && !gone; tran.root.visible = snake && gone < 1;
-    if (snake) { tran.update(f, back, dt, now, pain); trail?.hide(); if (gone > 0) tran.root.position.y = -7 * gone ** 2; else tran.root.position.y = 0; M.fig = tran; return; }
+    if (snake) { tran.update(f, back, dt, now, pain); trail?.hide(); M.fig = tran; return; }
     M.fig = man; const r = man.root, v = Math.hypot(f.vx, f.vz), run = A?.key === 'huc' && A.t > (A.wind ?? 1e9) && !A.stop ? 1 : clamp(v / 5) * 0.75, goal = A || f.fall ? 0 : run, want = f.yaw + PI; M.run += ((A?.key === 'huc' && run ? 1 : goal) - M.run) * (1 - Math.exp(-dt * 9)); M.face ??= want; let d = want - M.face; d = Math.atan2(Math.sin(d), Math.cos(d)); M.face += d * (1 - Math.exp(-dt * 14));
     const step = Math.floor(M.walk / PI); M.walk += dt * (A?.key === 'huc' ? MOVES.huc.speed : v) * 1.15; if (M.run > 0.2 && Math.floor(M.walk / PI) !== step) { sound('ch_buoc', x, z, 0.5 + 0.5 * M.run); M.jolt = 0.22 + 0.25 * M.run; art()?.puff(2, DUST, { at: [x, 0.3, z], box: 1.1, speed: [0.5, 2], size: [0.8, 1.6], life: [0.4, 0.8] }); }
     r.position.set(x, y - 7 * sunk, z); if ((freeze || sunk > 0) && !OPT.calm) { const w = freeze ? 0.05 : 0.07; r.position.x += Math.sin(now * 180) * w; r.position.z += Math.cos(now * 163) * w; } r.rotation.set(0, M.face, 0);
@@ -79,10 +80,11 @@ export function createLair({ scene, fx, stage, sound, cam, hud }) {
       if (e.t === 'mount') { fx.ring(e.x, e.z, 1.6); G?.blast({ x: e.x, y: 0, z: e.z }, 2.6, FIRE); G?.loe(e.x, 1.4, e.z, 2.2, [3, 1.2, 0.25], 0.3); sound('blaze', e.x, e.z, 1); return true; }
       return e.t === 'left';
     }
+    if (e.t === 'hit') { const big = e.dmg >= 60, at = [e.x, e.y, e.z], l = Math.hypot(e.x - f.x, e.z - f.z) || 1, v = [((e.x - f.x) / l) * 9, 3, ((e.z - f.z) / l) * 9]; if (!e.block && e.dmg > 0) { fx.flash(...at, big ? 2.4 : 1.2); fx.emit(big ? 40 : 14, K.SPARK, { at, box: 0.25, v, speed: [2, 10], life: [0.2, 0.5], size: [0.5, 1.5], g: 10 }); G?.loe(...at, big ? 1.3 : 0.7, HOT, 0.14); if (big) { G?.rubble(8, { x: e.x, y: 0, z: e.z }, 1); song(...at, 3, 0.6, 0.3); fx.ring(e.x, e.z, 0.9); } } return false; }
     if (e.t === 'boss') { const key = e.key; sound({ gam: 'ch_gam', hoa: 'ch_hoa', lan: 'ch_lan', siet: 'ch_lan', troi: 'ch_rit', phun: 'ch_khoe', mo: 'ch_rit', quat: 'ch_rit', nhay: 'ch_gu', huc: 'ch_gu2' }[key] ?? (f.snake ? 'ch_rit' : 'ch_gu'), f.x, f.z, 1); if (key === 'gam') hud.say('Chằn Tinh nổi điên!', 1.6); if (key === 'hoa') hud.say('Chằn Tinh hiện nguyên hình!', 2.4); return true; }
     if (e.t === 'slam') {
       const p = { x: e.x, y: 0, z: e.z }, k = e.key; quake(k === 'quet' ? 0.5 : k === 'nhay' || k === 'giam' ? 1.15 : 0.9); sound(f.snake ? 'ch_mo' : k === 'quet' ? 'ch_quet' : k === 'giam' || k === 'nhay' ? 'ch_giam' : 'ch_bo', e.x, e.z, 1);
-      if (k === 'quet') { G?.cut('son', false, { x: f.x, y: 0, z: f.z }, f.yaw + PI, { r: 7.4, geo: 'wide', flip: e.n ? 1 : -1, tilt: 0.12, y: 1.5, life: 0.4, sweep: 0.3 }); G?.puff(8, DUST, { at: [f.x + e.sx * 5, 0.5, f.z + e.sz * 5], box: 2.6, v: [e.sx * 3, 1, e.sz * 3], size: [1, 2.2] }); G?.rubble(8, { x: f.x + e.sx * 5, y: 0, z: f.z + e.sz * 5 }, 1, { box: 2.5 }); song(f.x + e.sx * 4, 1.2, f.z + e.sz * 4, 5, 0.5); return true; }
+      if (k === 'quet') { G?.cut('giong+', false, { x: f.x, y: 0, z: f.z }, f.yaw + PI, { r: 7.4, geo: 'wide', flip: e.n ? 1 : -1, tilt: 0.12, y: 1.5, life: 0.4, sweep: 0.3 }); G?.puff(8, DUST, { at: [f.x + e.sx * 5, 0.5, f.z + e.sz * 5], box: 2.6, v: [e.sx * 3, 1, e.sz * 3], size: [1, 2.2] }); G?.rubble(8, { x: f.x + e.sx * 5, y: 0, z: f.z + e.sz * 5 }, 1, { box: 2.5 }); song(f.x + e.sx * 4, 1.2, f.z + e.sz * 4, 5, 0.5); return true; }
       burst(p, k === 'nhay' ? MOVES.nhay.disc : k === 'giam' ? 4.2 : 2.9, { slabs: k === 'nhay' ? 16 : 9, big: k === 'nhay' ? 1.5 : 1.1 }); if (k !== 'giam' && k !== 'nhay') { const q = MOVES[k].beats[e.n].lane[0]; G?.rip('son', { x: f.x + e.sx, y: 0, z: f.z + e.sz }, e.sx, e.sz, q, 1.5, 3.6, 0, { hot: [1.1, 0.42, 0.08] }); } return true;
     }
     if (e.t === 'shard') { G?.slabs({ x: e.x, y: 0, z: e.z }, 1.6, { n: 8, life: 1.3, high: 2.6 }); G?.rubble(12, { x: e.x, y: 0, z: e.z }, 1.3); G?.loe(e.x, 0.8, e.z, 1.1, HOT, 0.14); sound('crumble', e.x, e.z, 0.7); return true; }
@@ -105,13 +107,13 @@ export function createLair({ scene, fx, stage, sound, cam, hud }) {
   return {
     load, get ready() { return !!tran; }, reset, get M() { return M; }, get man() { return man; }, on, marks,
     hide() { if (man) man.root.visible = tran.root.visible = false; trail?.hide(); marks.clear(); title(false); },
-    shadow: (f) => (f.snake ? null : man?.root),
+    shadow: () => (tran.root.visible ? tran.root : man.root),
     // Rung sân do trùm gây ra, main.js cộng vào độ rung của máy quay
     jolt() { const k = M?.jolt ?? 0; if (M) M.jolt = 0; return k; },
-    frame(m, back, dt, now, freeze) { const f = boss(m); animate(f, back, freeze ? 0 : dt, now, freeze); marks.draw(m, back, dt); stream(m, f, freeze ? 0 : dt); },
+    frame(m, back, dt, now, freeze, ME) { const f = boss(m); animate(f, back, freeze ? 0 : dt, now, freeze); marks.draw(m, back, dt, ME, stage.plain); stream(m, f, freeze ? 0 : dt); },
     sink(m) { M.px = m.f[m.big].x; M.py = m.f[m.big].y; M.pz = m.f[m.big].z; },
     // Chỗ trên thân trùm mà máy tự ngắm và máy quay bám theo
-    target(m, f) { const b = boss(m); if (b.away) return b.act?.spot ? { x: b.act.spot.x, y: 0, z: b.act.spot.z, vx: 0, vz: 0, id: 'chan' } : b; const p = nearest(m, f.x, f.y, f.z); return { x: mix(p.x, b.x, 0.25), y: 0, z: mix(p.z, b.z, 0.25), vx: b.vx, vz: b.vz, id: 'chan' }; },
+    target(m, f) { const b = boss(m); if (b.away) return b.act?.spot ? { x: b.act.spot.x, y: 0, z: b.act.spot.z, vx: 0, vz: 0, id: 'chan' } : b; const q = nearest(m, f.x, f.y, f.z), p = q.x > 1e3 ? { x: b.act?.x ?? b.x, z: b.act?.z ?? b.z } : q; return { x: mix(p.x, b.x, 0.25), y: 0, z: mix(p.z, b.z, 0.25), vx: b.vx, vz: b.vz, id: 'chan' }; },
     // Tâm ngắm đang chỉ vào thân trùm thì trả về quãng đường từ máy quay tới đó
     ray(m, O, D) { let best = 1e9; for (const q of parts(boss(m))) { const ox = O.x - q.x, oz = O.z - q.z, A = D.x * D.x + D.z * D.z, B = ox * D.x + oz * D.z, C = ox * ox + oz * oz - q.r * q.r, d = B * B - A * C; if (A < 1e-6 || d < 0) continue; const t = (-B - Math.sqrt(d)) / A, y = O.y + D.y * t; if (t > 0 && y > q.y - 0.2 && y < q.y + q.h + (boss(m).snake ? 2.5 : 0.4)) best = Math.min(best, t); } return best; },
     // Màn ra sân: trùm từ trên trời giáng xuống, gầm một tiếng. at: số giây đã qua
@@ -121,18 +123,19 @@ export function createLair({ scene, fx, stage, sound, cam, hud }) {
       const C = at < T ? { key: 'chNhay', sw: 0.3, a: 1 } : at < 2.0 ? { key: 'chNhay', sw: clamp(0.56 + (at - T) * 0.25, 0, 0.8), a: 1 } : at < 2.3 ? { key: 'chGam', wu: clamp((at - 2.0) / 0.3), sw: 0, h: at - 2, a: 1 } : { key: 'chGam', sw: clamp(0.05 + (at - 2.3) * 0.42, 0, 0.72), a: 1 }; const name = C.key + (C.sw > 0); if (name !== M.clip) { M.clip = name; M.flow.cut(14); }
       solve(man, M.flow.step(compose(man, { walk: 0, run: 0, air: 0, act: C }, now), dt)); if (man.jade?.uniforms.uGlow) man.jade.uniforms.uGlow.value = ss(2.2, 2.6, at);
       if (at >= T && seen === '') { seen = 'dap'; burst({ x: f.x, y: 0, z: f.z }, 6, { slabs: 20, big: 2 }); fx.ring(f.x, f.z, 1.8); quake(1.6); sound('ch_giam', f.x, f.z, 1); } if (at >= 2.34 && seen === 'dap') { seen = 'gam'; sound('ch_gam', f.x, f.z, 1); song(f.x, 4, f.z, 14, 1.4, 0.7); van(f.x, f.z, 30, [2.2, 0.5, 0.12], 1.4); title(true); } M.jolt = Math.max((M.jolt ?? 0) * Math.exp(-dt * 5), at > 2.34 && at < 3.3 ? 0.35 : 0);
-      a.set(me.x - f.x, 0, me.z - f.z).normalize(); b3.set(-a.z, 0, a.x); const w = ss(1.5, 2.5, at), d = mix(8.6, 6.2, w); cam.position.set(f.x, 0, f.z).addScaledVector(a, d).addScaledVector(b3, mix(-3.4, -1.6, w)).setY(mix(0.9, 1.5, w)); c3.set(f.x, mix(mix(6, 2.2, ss(0.3, T, at)), 4.3, w), f.z); const s = OPT.calm ? 0 : (M.jolt ?? 0) * 0.16; cam.position.x += Math.sin(now * 91) * s; cam.position.y += Math.sin(now * 77) * s; cam.up.set(0, 1, 0); cam.lookAt(c3); cam.fov = mix(64, 50, w); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); post.uBars.value = 1; M.jolt = s ? M.jolt : 0;
+      a.set(me.x - f.x, 0, me.z - f.z).normalize(); b3.set(-a.z, 0, a.x); const w = ss(1.5, 2.5, at), d = mix(8.6, 6.2, w); cam.position.set(f.x, 0, f.z).addScaledVector(a, d).addScaledVector(b3, mix(-3.4, -1.6, w)).setY(mix(0.9, 1.5, w)); c3.set(f.x, mix(Math.min(15, h + 2.4), 4.3, w), f.z); const s = OPT.calm ? 0 : (M.jolt ?? 0) * 0.16; cam.position.x += Math.sin(now * 91) * s; cam.position.y += Math.sin(now * 77) * s; cam.up.set(0, 1, 0); cam.lookAt(c3); cam.fov = mix(64, 50, w); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); post.uBars.value = 1; M.jolt = s ? M.jolt : 0;
     },
     endShow() { mode = null; title(false); M.clip = ''; M.face = null; },
     // Trùm chết: trôi chậm, gào lên rồi tan vào mặt trống. Trả về nhịp thời gian
-    get pace() { return mode === 'ha' ? (t0 < 1.5 ? 0.22 : 1) : 1; }, get ending() { return mode === 'ha'; },
+    get pace() { return mode === 'ha' ? (t0 < 1.3 ? 0.22 : 1) : 1; }, get ending() { return mode === 'ha'; },
     slain(m) { mode = 'ha'; t0 = 0; from.copy(cam.position); cam.getWorldDirection(see).multiplyScalar(8).add(cam.position); const f = boss(m); sound('ch_chet', f.x, f.z, 1); pain = 2; burst({ x: f.x, y: 0, z: f.z }, 6, { slabs: 18, big: 1.8 }); toi(0.7, 1.2); den(f.x, 4, f.z, 26, [3.4, 1.6, 0.4], 1); },
     chay(m, ME, dt, now, post) { // dt: giây thật
-      t0 += dt; const f = boss(m), me = m.f[ME], k = ss(0, 0.5, t0), q = { ...f, act: null, fall: BOSS.poise.fall * 0.5, away: false, yaw: f.yaw }; gone = ss(3.1, 4.5, t0); pain = Math.max(pain, 0.7 * (1 - ss(2.6, 3.2, t0)));
-      if (f.snake) { tran.root.visible = gone < 1; tran.root.position.y = -6 * gone; tran.update(q, 0, dt * (t0 < 1.5 ? 0.3 : 1), now, pain); }
-      if (t0 > 1.5 && seen !== 'sap') { seen = 'sap'; burst({ x: f.x - Math.sin(f.yaw) * 5, y: 0, z: f.z - Math.cos(f.yaw) * 5 }, 4.6, { slabs: 16, big: 1.6 }); quake(1.3); sound('ch_guc', f.x, f.z, 1); } if (t0 > 2.6 && gone < 0.95 && dt > 0) { const u = Math.random() * 7; fx.emit(LITE ? 8 : 16, K.EMBER, { at: [f.x - Math.sin(f.yaw) * u, 1.6, f.z - Math.cos(f.yaw) * u], box: 1, v: [0, 4, 0], speed: [0.5, 3], life: [0.6, 1.5], size: [0.08, 0.3], g: -3 }); fx.emit(5, K.GOLD, { at: [f.x - Math.sin(f.yaw) * u, 1.6, f.z - Math.cos(f.yaw) * u], box: 1.4, v: [0, 3, 0], speed: [0.5, 3], life: [0.8, 1.6], size: [0.05, 0.16], g: -1 }); }
+      t0 += dt; const f = boss(m), me = m.f[ME], k = ss(0, 0.28, t0), q = { ...f, act: t0 < 1.3 ? { key: 'mo', t: 8 + 14 * t0, slow: 9, set: [], id: 0 } : null, fall: t0 < 1.3 ? 0 : Math.max(BOSS.poise.fall * 0.5, BOSS.poise.fall - (t0 - 1.3) * 60), away: false }; gone = ss(3.1, 4.5, t0); pain = Math.min(1, Math.max(pain, 0.16 * (1 - ss(2.6, 3.2, t0))));
+      if (f.snake) { tran.root.visible = gone < 1; tran.update(q, 0, dt * (t0 < 1.3 ? 0.5 : 1), now, pain, 6 * gone * gone); }
+      if (t0 > 1.55 && seen !== 'sap') { seen = 'sap'; burst({ x: f.x - Math.sin(f.yaw) * 5, y: 0, z: f.z - Math.cos(f.yaw) * 5 }, 4.6, { slabs: 16, big: 1.6 }); quake(1.3); sound('ch_guc', f.x, f.z, 1); } if (t0 > 2.6 && gone < 0.95 && dt > 0) { const u = Math.random() * 7; fx.emit(LITE ? 8 : 16, K.EMBER, { at: [f.x - Math.sin(f.yaw) * u, 1.6, f.z - Math.cos(f.yaw) * u], box: 1, v: [0, 4, 0], speed: [0.5, 3], life: [0.6, 1.5], size: [0.08, 0.3], g: -3 }); fx.emit(5, K.GOLD, { at: [f.x - Math.sin(f.yaw) * u, 1.6, f.z - Math.cos(f.yaw) * u], box: 1.4, v: [0, 3, 0], speed: [0.5, 3], life: [0.8, 1.6], size: [0.05, 0.16], g: -1 }); }
       if (t0 > 3.3 && seen === 'sap') { seen = 'sap'; den(f.x, 2, f.z, 16, [2.6, 1.7, 0.6], 0.3); }
-      a.set(me.x - f.x, 0, me.z - f.z); if (a.lengthSq() < 1) a.set(0, 0, 1); a.normalize(); b3.set(-a.z, 0, a.x); const an = 0.5 + t0 * 0.16, R = mix(11, 13, ss(0, 4, t0)); c3.set(f.x, 0, f.z).addScaledVector(a, Math.cos(an) * R).addScaledVector(b3, Math.sin(an) * R).setY(mix(2.2, 4.4, ss(0.4, 4, t0))); cam.position.lerpVectors(from, c3, k); c3.set(f.x, mix(3.4, 1.6, ss(1.2, 2, t0)), f.z).addScaledVector(a, 2); c3.lerpVectors(see, c3, k); const s = OPT.calm ? 0 : (M.jolt ?? 0) * 0.16; M.jolt = (M.jolt ?? 0) * Math.exp(-dt * 5); cam.position.y += Math.sin(now * 77) * s; cam.up.set(0, 1, 0); cam.lookAt(c3); cam.fov = mix(62, 52, k); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); post.uBars.value = k; marks.draw(m, 0, dt);
+      const wx = -Math.sin(f.yaw), wz = -Math.cos(f.yaw), side = (me.x - f.x) * -wz + (me.z - f.z) * wx < 0 ? -1 : 1, an = side * (1.25 - t0 * 0.13), R = mix(11.5, 13, ss(0, 4, t0)), fx0 = wx * Math.cos(an) - wz * Math.sin(an), fz0 = wz * Math.cos(an) + wx * Math.sin(an); // đứng ngang hông trùm để thấy cả người nó đổ xuống
+      c3.set(f.x + wx * 2 + fx0 * R, mix(1.7, 4.2, ss(1.3, 4, t0)), f.z + wz * 2 + fz0 * R); cam.position.lerpVectors(from, c3, k); c3.set(f.x + wx * 2.4, mix(f.snake ? 4.6 : 3, 1.8, ss(1.3, 2, t0)), f.z + wz * 2.4); c3.lerpVectors(see, c3, k); const s = OPT.calm ? 0 : (M.jolt ?? 0) * 0.16; M.jolt = (M.jolt ?? 0) * Math.exp(-dt * 5); cam.position.y += Math.sin(now * 77) * s; cam.up.set(0, 1, 0); cam.lookAt(c3); cam.fov = mix(62, 52, k); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); post.uBars.value = k; marks.draw(m, 0, dt, ME, stage.plain);
     },
   };
 }
