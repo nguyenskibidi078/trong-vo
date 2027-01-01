@@ -33,6 +33,7 @@ import { LORE } from './view/lore.js';
 import * as news from './view/news.js';
 import { NEED, quest, share } from './view/quest.js';
 import { BO, CAP, boCua, goc, mac, nhanMa, sap, tu } from './view/trangphuc.js';
+import { baoHa, thoiBao } from './view/quyen.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
 import { createVet, dinh, giong, khoac, lanh, yeu } from './view/vet.js';
 import { VER, createRoll, holdFor } from './net/roll.js';
@@ -286,7 +287,7 @@ function readInput() {
 }
 
 function handle(e) {
-  fx.look(yaw); fx.on(e, m, ME); vet.on(e, m); const M = e.by != null ? men[e.by] : null, id = M && tone(m.f[e.by], e), [vol, pan] = e.x === undefined ? [1, 0] : near(e.x, e.z), sfx = (name, v = vol, rate = 1) => sound.play(name, v, pan, rate);
+  fx.look(yaw); fx.on(e, m, ME); vet.on(e, m); const M = e.by != null ? men[e.by] : null, id = M && tone(m.f[e.by], e), [vol, pan] = e.x === undefined ? [1, 0] : near(e.x, e.z), sfx = (name, v = vol, rate = 1) => sound.play(name, v, pan, rate, 0, e.by != null ? mac(e.by, m.f[e.by].id) : '');
   if (e.t === 'swing') wind(M, CHAIN[id][e.n], 0.07);
   else if (e.t === 'slash') { swing(M, CHAIN[id][e.n]); sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); if (e.by === ME) jolt(e.n === 3 ? -1.5 : -0.6, [-1, 1, -1, 0][e.n] * 0.022); }
   else if (e.t === 'slice') sfx('slice_' + e.kind);
@@ -318,9 +319,9 @@ function handle(e) {
   else if (e.t === 'tip') { sfx('tip'); shake = Math.max(shake, 0.5 * vol); if (e.by === ME) jolt(-3); }
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
-  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); shield.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === ME); sound.cut(tune, e.id); }
-  else if (e.t === 'round' && e.win >= 0 && m.f[e.win].wins >= RULES.wins && CANH[m.f[e.win].id]) { ended = true; champ = e.win; freeze = stop = stopIn = slow = 0; keys.clear(); mouse = false; pad?.drop(); hud.show(false); sound.play('round'); canh.ha(m, men, ME, e.win, m.f[1 - e.win].hp <= 0, cam); }
-  else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
+  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); shield.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, mac(e.by, e.id), e.by === ME); sound.cut(tune, e.id); }
+  else if (e.t === 'round' && e.win >= 0 && m.f[e.win].wins >= RULES.wins && CANH[m.f[e.win].id]) { ended = true; champ = e.win; freeze = stop = stopIn = slow = 0; keys.clear(); mouse = false; pad?.drop(); hud.show(false); sound.play('round'); canh.ha(m, men, ME, e.win, m.f[1 - e.win].hp <= 0, cam); baoHa(m, e.win, e.win === ME); }
+  else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); const ket = e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp'; if (e.win < 0 || !baoHa(m, e.win, e.win === ME, ket)) hud.say(ket, 2); }
   else if (e.t === 'done') { if (!ended) { champ = m.winner; result(); } }
 }
 function tick() {
@@ -342,7 +343,7 @@ function tick() {
 }
 // Hết màn ra sân, hoặc cả hai cùng bấm bỏ qua: máy quay trượt về sau lưng mình
 function endShow() { show = 0; camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say('Hiệp 1', 1.2); } }
-const skipAll = () => { if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
+const skipAll = () => { thoiBao(); if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
 function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (state === 'play') hud.show(true); tapped.clear(); }
 
 // ---------- Máy quay ----------

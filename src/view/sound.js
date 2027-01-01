@@ -19,7 +19,10 @@ import { SCORE as CSON } from './canh-son.js';
 import { SCORE as CLOI } from './canh-loi.js';
 import { SCORE as CCAO } from './canh-cao.js';
 import { SCORE as CLY } from './canh-ly.js';
-import { SR } from './synth.js';
+import { SCORE as LONG } from './phim-long.js';
+import { SCORE as CLONG } from './canh-long.js';
+import { goc } from './trangphuc.js';
+import { RECIPES, SR } from './synth.js';
 
 const bank = {}, last = {}, live = new Set(), late = {}, asked = []; let maker, ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
 const clip = (chans, sampleRate = SR) => { const b = new AudioBuffer({ length: chans[0].length, numberOfChannels: chans.length, sampleRate }); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; };
@@ -56,7 +59,8 @@ function start(name, t, vol, pan, rate, bus, back, skip = 0) {
 }
 const DRY = /hoa|^(doll|pounce|stoop|crane|dot|ink|slit|seal)$/, VAST = /_ho$|^ho[zxcvf]|^(suck|turn|catch|gulp|implode|eclipse)$|^slice_(maw|eclipse|void)/, heard = {}; // Họa Sư đánh ngay trước mặt, Hố Đen vọng về từ rất xa
 // vol 0..1 theo khoảng cách: càng xa càng nhỏ và càng nhiều vang. wait: giây chờ trước khi kêu
-export function play(name, vol = 1, pan = 0, rate = 1, wait = 0) {
+export function play(name, vol = 1, pan = 0, rate = 1, wait = 0, bo = '') { // bo: trang phục của người ra đòn, có tiếng riêng thì kêu tiếng ấy
+  if (bank[`${name}@${bo}`]) name = `${name}@${bo}`;
   if (!ctx || !bank[name] || vol < 0.05 || (live.size > 28 && vol < 0.6)) return; const t = ctx.currentTime + wait; if (Math.abs(t - (heard[name] ?? -1)) < 0.035) return; heard[name] = t; // hai tiếng y hệt chồng khít chỉ làm to gấp đôi
   start(name, t, vol, pan, rate, UI.test(name) ? main : HIT.test(name) ? hard : soft, UI.test(name) ? 0.06 : (DRY.test(name) ? 0.05 : VAST.test(name) ? 0.42 : 0.2) + 0.3 * (1 - vol));
   if (BIG.test(name)) { const g = soft.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.6 * vol, t, 0.012); g.setTargetAtTime(1, t + 0.16, 0.12); } // cú nặng thì mọi tiếng khác lùi lại một nhịp
@@ -76,8 +80,8 @@ export const CUTS = {
   giong: score([[0, 'charge'], [SOAR.catch, 'stomp', 0.8], [SOAR.catch + 0.06, 'neigh'], [SOAR.climb, 'soar'], [SOAR.crest, 'moon'], [SOAR.dive, 'comet'], [SOAR.out, 'crash'], [SOAR.out + 0.3, 'neigh', 0.55]], null, SOAR.end),
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
-for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, CGIONG, CSON, CLOI, CCAO, CLY]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
+for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, CGIONG, CSON, CLOI, CCAO, CLY, LONG, CLONG]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
 // Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
 export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
 // Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối
-export function need(...ids) { const L = ids.flatMap((id) => [...[':vao', ':mung', '+'].flatMap((k) => CUTS[id + k]?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }
+export function need(...ids) { const L = ids.flatMap((dang) => { const id = goc(dang), rieng = dang === id ? [] : Object.keys(RECIPES).filter((k) => k.endsWith('@' + dang)); return [...rieng, ...[':vao', ':mung', '+'].flatMap((k) => (CUTS[dang + k] ?? CUTS[id + k])?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']; }).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }

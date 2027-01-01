@@ -348,6 +348,30 @@ export const RECIPES = {
   sunfall: [-9.5, () => mix(1.5, [0, 1.2, crack(0.5, 1.5)], [0, 1, blast(0.9, 5200, 1.2)], ...Array.from({ length: 9 }, (_, i) => [i ? rnd(0.03, 0.7) : 0, 1 - i * 0.07, bronze(rnd(150, 420), 0.35, 0.7)]), [0.02, 1.1, chips(1.2, 70, 900, 4200, 0.03, 1.6)])],
 };
 
+// Tiếng riêng của trang phục, tên là "tiếng thường@trang phục". Chỉ dựng khi có người mặc
+const gam = (sec, f, v = 1) => mix(sec, [0, 1.2 * v, roar(sec, [[0, f * 0.8], [sec * 0.18, f * 1.5], [sec * 0.5, f * 1.25], [sec, f * 0.6]], 1.5)], [0, 0.55 * v, song(sec, [[0, f * 1.6], [sec * 0.25, f * 3], [sec, f * 1.2]])], [0, 0.5 * v, bronze(f * 1.5, 0.5, sec)]); // rồng gầm: cổ họng, tiếng hát trong nước và đồng ngân
+const chuong = (f, n, gap, sec) => mix(sec, ...Array.from({ length: n }, (_, i) => [i * gap, 0.9 - i * 0.12, jade(f * GAMUT[[0, 2, 3, 5, 7][i % 5]], 0.3, sec - i * gap)])); // chuỗi khánh ngọc
+Object.assign(RECIPES, Object.fromEntries(Object.entries({
+  swing_thuy: [-23, () => mix(0.5, [0, 1.6, fin(0.28, 700, 3000)], [0.04, 0.5, splash(0.3, 9, 4600)], [0.05, 0.28, jade(rnd(1150, 1320), 0.13, 0.42)], [0.02, 0.3, roar(0.3, [[0, 90], [0.12, 130], [0.3, 70]], 1.3)]), 3],
+  big_thuy: [-17, () => mix(1.1, [0, 1.4, fin(0.38, 480, 2300)], [0.06, 0.8, gam(0.8, 84)], [0.1, 1, splash(0.7, 30)], [0.1, 0.5, chuong(880, 3, 0.05, 0.9)])],
+  nick_thuy: [-23, () => mix(0.3, [0, 1, slap(2300)], [0, 0.45, jade(rnd(1500, 1800), 0.07, 0.28)], [0.005, 0.5, drops(0.2, 7, 700, 2800, 1.4)]), 3],
+  hit_thuy: [-14, () => mix(0.7, [0, 1.3, slap(3000)], [0, 1.6, splash(0.45, 16, 7000)], [0, 0.7, bronze(rnd(290, 330), 0.22, 0.6)], [0.01, 0.5, chips(0.4, 14, 2200, 6400, 0.02, 1.5)]), 3],
+  heavy_thuy: [-9, () => mix(1.9, [0, 1.3, slap(1900)], [0, 0.7, blast(0.9, 3000, 1.2)], [0, 1.2, splash(1.5, 70)], [0, 0.9, gong(147, 1.1, 1.8)], [0.03, 0.7, gam(1.2, 74)], [0.04, 0.6, chips(0.9, 40, 1800, 6400, 0.03, 1.7)]), 2],
+  ready_thuy: [-13, () => mix(1.9, [0, 0.8, conch(1.45, 98)], [0.02, 0.5, conch(1.4, 147)], [0.25, 1.1, gam(1.4, 70)], [0, 1.4, gust([[0, 0], [0.5, 1], [1.4, 0]], [[0, 500], [0.5, 4200], [1.4, 900]], 0.7, LP)], [0.3, 0.6, chuong(587, 5, 0.1, 1.5)])],
+  dash_thuy: [-21, () => mix(0.55, [0, 1, fin(0.3, 420, 1700)], [0, 1, splash(0.46, 18)], [0, 0.45, roar(0.4, [[0, 110], [0.1, 150], [0.4, 70]], 1.4)], [0.02, 0.25, jade(988, 0.14, 0.5)]), 2],
+  thuyz: [-15.5, () => mix(1, [0, 1.6, fin(0.24, 900, 3900)], [0.03, 1, splash(0.6, 24, 7000)], [0, 0.9, gam(0.6, 118)], [0, 0.55, chuong(1175, 4, 0.045, 0.9)], [0.02, 0.3, thump(210, 74, 0.02, 0.06)]), 3],
+  thuyx: [-17, () => mix(1.25, [0, 1.6, spin(gust([[0, 0], [0.18, 0.7], [1, 1], [1.15, 0]], [[0, 300], [1.1, 2400]], 1, LP), [[0, 2.5], [1.15, 8]], 0.75)], [0, 0.8, roar(1.14, [[0, 52], [0.5, 74], [1, 104], [1.14, 88]], 1.3)], [0, 0.35, drops(1.12, 50, 260, 1300, 0.8)], ...[0, 0.3, 0.56, 0.78, 0.96].map((t, i) => [t, 0.3, jade(587 * GAMUT[i], 0.2, 1.24 - t)]))],
+  whirl: [-12.5, () => mix(1.6, ...[0, 0.045, 0.1, 0.17].map((t) => [t, 1, slap(rnd(900, 1800))]), [0, 0.6, blast(0.6, 3200)], [0, 1, gam(1.3, 92)], [0.05, 1.1, splash(1.3, 60)], [0.02, 0.6, gong(196, 0.8, 1.5)])],
+  slice_whirl: [-21, () => mix(0.34, [0, 1.3, slap(rnd(1300, 2300))], [0, 0.6, splash(0.3, 9, 5200)], [0.01, 0.35, jade(rnd(1300, 1800), 0.08, 0.3)]), 3],
+  thuyc: [-14.5, () => mix(1.3, [0, 1.1, gam(0.95, 98)], [0, 1.1, gust([[0, 0], [0.09, 1], [0.42, 0.7], [0.95, 0]], [[0, 500], [0.2, 2900], [0.95, 380]], 0.7, LP)], [0.04, 1, splash(0.95, 44, 5600)], [0.2, 0.8, slap(2400)], [0.2, 0.6, gong(220, 0.6, 1.05)])],
+  thuyv: [-15, () => mix(0.95, [0, 1, roar(0.52, [[0, 46], [0.44, 98], [0.52, 120]], 1.3)], [0, 1.8, gust([[0, 0], [0.44, 1], [0.52, 0]], [[0, 200], [0.5, 2900]], 0.9, LP)], [0.04, 0.4, drops(0.46, 40, 400, 1800, 0.7)], [0, 0.6, glide([[0, 0], [0.44, 1], [0.52, 0]], [[0, 40], [0.52, 62]])])],
+  whale: [-10, () => mix(2, [0, 1.3, gam(1.6, 104)], [0, 0.7, blast(0.7, 3000, 1)], [0, 1.2, splash(1.5, 70)], [0.06, 0.6, chuong(784, 5, 0.06, 1.6)], [0, 0.6, gong(131, 1, 1.9)])],
+  slam: [-8, () => mix(2.2, [0, 1.4, slap(1500)], [0, 0.85, blast(1.1, 2800, 1.4)], [0, 1.3, splash(1.8, 110)], [0, 0.9, gong(98, 1.4, 2.1)], [0.04, 0.9, gam(1.5, 66)], [0.05, 0.6, chips(1.1, 50, 1500, 5600, 0.03, 1.7)])],
+  thuyf: [-12, () => mix(2, [0, 0.5, conch(1.1, 98)], [0, 1.3, gam(1.7, 78)], [0, 1.3, splash(1.6, 56, 6800)], [0, 1.4, gust([[0, 0], [0.12, 1], [0.9, 0.7], [1.6, 0]], [[0, 900], [0.3, 3900], [1.6, 400]], 0.7, LP)], [0, 0.5, thump(120, 44, 0.05, 0.25, 1.2)], [0.1, 0.4, chuong(440, 5, 0.12, 1.8)])],
+  gam: [-10, () => mix(2.3, [0, 1.3, gam(2, 62)], [0.05, 0.8, gam(1.8, 93)], [0, 0.9, quake(1.6, 1)], [0, 0.6, gong(73, 1.5, 2.2)])],
+  ngoc: [-18, () => mix(2, [0, 1, chuong(784, 5, 0.09, 1.9)], [0, 0.7, jade(392, 0.8, 1.9)], [0.02, 0.3, gong(392, 0.9, 1.9)])],
+}).map(([k, v]) => [`${k}@thuy-long`, v])));
+
 // Độ to gần với tai nghe: bớt phần quá trầm, lấy đoạn 60 ms to nhất
 export function loud(x) { let l = 0, h = 0, e = 0, top = 0; const n = floor(SR * 0.06), c = 1 - exp((-TAU * 210) / SR), q = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { l += (x[i] - l) * c; h = x[i] - 0.88 * l; q[i] = h * h; e += q[i] - (i >= n ? q[i - n] : 0); if (e > top) top = e; } return 10 * Math.log10(top / n + 1e-12); }
 function finish(x, db) { // về đúng độ to, chặn đỉnh cho khỏi vỡ tiếng, vuốt đuôi về không
@@ -359,4 +383,4 @@ export function render(name) { const [db, make, n = 1] = RECIPES[name]; seed = [
 export function hall(sec = 1.5) { seed = 99; return [0, 1].map(() => { const d = A(sec); let l = 0; for (let i = floor(0.014 * SR); i < d.length; i++) { const t = i / SR; l += (rnd(-1, 1) - l) * (0.12 + 0.6 * exp(-t * 3.4)); d[i] = l * exp(-t * 4.4) * 0.5; } for (let i = 0; i < 9; i++) d[floor(rnd(0.012, 0.11) * SR)] += rnd(-0.7, 0.7); let e = 0; for (const v of d) e += v * v; return d.map((v) => v / sqrt(e)); }); }
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) { const first = [], done = new Set(); globalThis.onmessage = ({ data }) => first.push(...data);
-  (async () => { postMessage(['hall', hall()]); const all = Object.keys(RECIPES); for (let i = 0; done.size < all.length;) { const name = first.shift() ?? all[i++]; if (!RECIPES[name] || done.has(name)) continue; done.add(name); const list = render(name); postMessage([name, list], list.map((x) => x.buffer)); if (done.size % 6 === 0) await new Promise((ok) => setTimeout(ok)); } close(); })(); }
+  (async () => { postMessage(['hall', hall()]); const all = Object.keys(RECIPES).filter((k) => !k.includes('@')), make = (name) => { if (!RECIPES[name] || done.has(name)) return; done.add(name); const list = render(name); postMessage([name, list], list.map((x) => x.buffer)); }; for (let i = 0; first.length || i < all.length;) { make(first.shift() ?? all[i++]); if (done.size % 6 === 0) await new Promise((ok) => setTimeout(ok)); } globalThis.onmessage = ({ data }) => data.forEach(make); })(); } // tiếng trang phục hỏi lúc nào dựng lúc đó

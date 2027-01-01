@@ -20,8 +20,8 @@ void main(){ vT=uv; float d=-position.z,h=min(${DAU}*uW,uLen*.45),arc=d<${DAU}?d
   vec3 p=b+.5*f*(c-a+f*(2.*a-5.*b+4.*c-e+f*(3.*(b-c)+e-a))),t=normalize(-(.5*(c-a)+f*(2.*a-5.*b+4.*c-e)+1.5*f*f*(3.*(b-c)+e-a))+vec3(0.,0.,1e-5)); if(arc<0.) p-=t*arc;
   vec3 R,Up; if(uPl>.5){ R=normalize(uUp-t*dot(uUp,t)); Up=cross(t,R); } else { Up=normalize(uUp-t*dot(uUp,t)); R=cross(Up,t); } // uPl: uUp là hướng ngang của đường bay nằm gọn trong một mặt phẳng, không thì là hướng lưng
   p+=(R*position.x+Up*position.y)*uW; vec3 n=R*normal.x+Up*normal.y+t*normal.z; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FRAG = `uniform float uTime,uFade,uFoe,uSeed,uLow,uHot; uniform sampler2D tC,tN,tM,tB; varying vec3 vW,vN; varying vec2 vT; varying float vS;\n${NOISE}${LIT}` + /* glsl */`
-void main(){ if(vW.y<uLow||h21(floor(gl_FragCoord.xy))>smoothstep(.9,3.2,distance(vW,cameraPosition))) discard; // sát ống kính thì tan ra
+const FRAG = `uniform float uTime,uFade,uFoe,uSeed,uLow,uHot,uGan,uMu; uniform vec3 uMuC; uniform sampler2D tC,tN,tM,tB; varying vec3 vW,vN; varying vec2 vT; varying float vS;\n${NOISE}${LIT}` + /* glsl */`
+void main(){ float xa=distance(vW,cameraPosition); if(vW.y<uLow||h21(floor(gl_FragCoord.xy))>smoothstep(.9,3.2,xa)*uGan+1.-uGan) discard; // sát ống kính thì tan ra
   vec3 w1=texture2D(tB,vec2(vS*3.-uTime*.55,vT.y*2.+uSeed)).rgb; float left=uFade*1.15-w1.b*.62-w1.r*.40; if(left<0.) discard;
   vec3 V=normalize(cameraPosition-vW),n=normalize(vN); if(!gl_FrontFacing) n=-n;
   vec3 n3=texture2D(tN,vT).xyz,m=texture2D(tM,vT).xyz,base=texture2D(tC,vT).rgb; vec2 b=n3.xy*2.-1.;
@@ -31,14 +31,14 @@ void main(){ if(vW.y<uLow||h21(floor(gl_FragCoord.xy))>smoothstep(.9,3.2,distanc
   float song=pow(.5+.5*sin(vS*17.-uTime*11.+uSeed),6.); // luồng sáng chạy từ mõm xuống đuôi
   c+=base*n3.z*(3.4+2.*uHot+3.*song)+sang*fr*(.34+.55*w1.r+.5*song)*(1.+.5*uHot); c+=vang*song*m.z*.22*(.4+base.r); c+=hat(vW,base,m.y,m.z*.6,N,V,.3);
   c=mix(c,sang*1.5+vec3(.3),smoothstep(.70,.95,w1.r+.15*song)*.38); // bọt nước bám trên vảy
-  c=mix(sang*2.2,c,smoothstep(0.,.14,left+step(1.,uFade))); gl_FragColor=vec4(c*(1.-.3*uDark),1.); }`;
+  c=mix(sang*2.2,c,smoothstep(0.,.14,left+step(1.,uFade))); c=mix(uMuC,c*(1.-.3*uDark),exp(-xa*uMu)); gl_FragColor=vec4(c,1.); }`;
 
 export function createRong(A, R, T) {
   const { temp, set, emit, flash, ring, shards, KIND } = T, { GOLD, STAR } = KIND;
-  const mat = (foe) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: lit({ uP: { value: Array.from({ length: N + 2 }, () => V()) }, uUp: { value: V(0, 1, 0) }, uPl: { value: 0 }, uW: { value: 1 }, uLen: { value: 3 }, uFade: { value: 1 }, uFoe: { value: foe ? 1 : 0 }, uSeed: { value: Math.random() * 9 }, uLow: { value: -0.6 }, uHot: { value: 0 }, uQ: { value: 0 }, uT: { value: 0 }, tC: { value: R.mau }, tN: { value: R.huong }, tM: { value: R.chat }, tB: { value: A.tex.bot } }) });
+  const mat = (foe) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: lit({ uP: { value: Array.from({ length: N + 2 }, () => V()) }, uUp: { value: V(0, 1, 0) }, uPl: { value: 0 }, uW: { value: 1 }, uLen: { value: 3 }, uFade: { value: 1 }, uFoe: { value: foe ? 1 : 0 }, uSeed: { value: Math.random() * 9 }, uLow: { value: -0.6 }, uHot: { value: 0 }, uGan: { value: 1 }, uMu: { value: 0 }, uMuC: { value: V(0.02, 0.045, 0.062) }, uQ: { value: 0 }, uT: { value: 0 }, tC: { value: R.mau }, tN: { value: R.huong }, tM: { value: R.chat }, tB: { value: A.tex.bot } }) });
   // Một con rồng. way(s, t, p): điểm p ở phần s của thân (0 mõm, 1 chót đuôi) lúc t; w: độ to, len: dài mấy mét
-  function rong(foe, { w = 1, len = 3, up = [0, 1, 0], plane = false, low = -0.6, way }) {
-    const m = new THREE.Mesh(R.geo, mat(foe)), u = m.material.uniforms, P = u.uP.value; m.frustumCulled = false; u.uW.value = w; u.uLen.value = len; u.uUp.value.set(...up); u.uPl.value = plane ? 1 : 0; u.uLow.value = low; m.userData.way = way;
+  function rong(foe, { w = 1, len = 3, up = [0, 1, 0], plane = false, low = -0.6, phim = false, way }) { // phim: máy quay sát mặt nên không tan dần khi lại gần
+    const m = new THREE.Mesh(R.geo, mat(foe)), u = m.material.uniforms, P = u.uP.value; m.frustumCulled = false; u.uW.value = w; u.uLen.value = len; u.uUp.value.set(...up); u.uPl.value = plane ? 1 : 0; u.uLow.value = phim ? -1e4 : low; u.uGan.value = phim ? 0 : 1; m.userData.way = way;
     m.uon = (t) => { for (let i = 0; i < N; i++) m.userData.way(i / (N - 1), t, P[i + 1]); P[0].copy(P[1]).multiplyScalar(2).sub(P[2]); P[N + 1].copy(P[N]).multiplyScalar(2).sub(P[N - 1]); }; m.onBeforeRender = () => m.uon(U.uTime.value); return m;
   }
   const boi = (len, sway, rise, rate, seed) => (s, t, p) => { const k = s ** 0.8; return p.set(S(s * 7.5 - t * rate + seed) * sway * k, C(s * 6 - t * rate * 0.8 + seed) * rise * k, 0.35 - s * len); };
@@ -64,6 +64,9 @@ export function createRong(A, R, T) {
   // Rồng lướt sát sân theo một hướng rồi tan, chỉ để kết nhát bổ
   const phong = (foe, p, dx, dz, { d = 3, w = 1, len = 3.4, life = 0.5, y = 0.7 }) => { let k1 = 0; const m = rong(foe, { w, len, low: 0, way: (s, _, q) => { const x = k1 * (d + len) - s * len; return q.set(0.22 * S(s * 7 - k1 * 9) * s, y + 0.9 * S(clamp(x / (d + 0.6)) * PI) - (x < 0 ? -x * 0.9 : 0), x); } }); m.position.set(p.x, p.y ?? 0, p.z); m.rotation.y = Math.atan2(dx, dz); temp(m, life, (_, k) => { k1 = ease(k * 0.9 + 0.05); set(m, 'uFade', 1 - ease((k - 0.5) / 0.5)); set(m, 'uHot', 1 - k); }); };
 
+  // Rồng lớn xuyên qua người bị hạ rồi vút lên trời, trôi chậm theo cú quay chậm
+  const xuyen = (p, d) => { let k1 = 0; const m = rong(false, { w: 2.4, len: 9, low: 0, phim: true, way: (s, _, q) => { const e = k1 * 1.55 - s * 0.62; return q.set(d.x * (e * 13 - 6), 1.1 + 0.5 * S(e * 5) + 7 * Math.max(0, e - 0.55) ** 2, d.z * (e * 13 - 6)); } }); m.position.set(p.x, 0, p.z); temp(m, 0.62, (_, k) => { k1 = k; set(m, 'uHot', 0.8); set(m, 'uFade', 1 - ease((k - 0.72) / 0.28)); }); };
+
   const zone = { ...K.zone,
     // Rồng trồi lên từ dưới mặt trống, đội người trúng đòn bay vòng qua đỉnh rồi lao đầu xuống. Mõm rồng đi đúng đường leap() của phần luật, thân nối theo sau
     whale: (q, foe) => {
@@ -76,7 +79,7 @@ export function createRong(A, R, T) {
     },
   };
 
-  return { ...K, zone, rong, tron, an, vot, ngoc, vang, warm: () => [...K.warm(), rong(false, { way: boi(3, 0.2, 0.2, 9, 0) }), tron(false, 1)],
+  return { ...K, zone, rong, tron, an, vot, xuyen, ngoc, vang, warm: () => [...K.warm(), rong(false, { way: boi(3, 0.2, 0.2, 9, 0) }), tron(false, 1)],
     on(e, m, foe, now, lean, id) {
       const f = m.f[e.by], V_ = e.t === 'land' && e.kind === 'whale', F_ = e.t === 'land' && e.kind === 'slam'; if (!V_ && !F_ && !K.on(e, m, foe, now, lean, id)) return false; const yaw = f.yaw + PI, dx = S(yaw), dz = C(yaw), at = [e.x, (e.y ?? 0) + 0.5, e.z]; // phần chung đã vẽ xong, dưới đây là lớp rồng, vàng và ngọc
       if (V_) { lean[e.by] = 1.3; do_(e, 1.6, foe); mua(e, e.r * 1.2, 7, 1.4, foe); tung('vanh', foe, e, 1.25 * (e.r / 3.7)); tung('vanh', foe, e, 0.7 * (e.r / 3.7), { delay: 0.1, rate: 1.2 }); wet(foe, e, e.r * 1.35, 3); giot(50, [e.x, e.y + 0.4, e.z], [0, 11, 0], 1.5, { box: 1.3, up: true, life: [0.6, 1.25], size: [0.08, 0.30] }); mist(10, at, { box: 1.5, v: [0, 3, 0], size: [0.9, 2] }); ring(e.x, e.z, 1.1); } // cột nước của bản thường che mất con rồng nên chỉ giữ vành

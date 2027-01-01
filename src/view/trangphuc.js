@@ -11,7 +11,7 @@ export const CAP = [null,
 ];
 // Thêm một bộ: khai ở đây, hình người ở heroes.js, hiệu ứng ở kits.js, phần nào không khai thì tự lấy của bản thường
 export const BO = {
-  'thuy-long': { cua: 'thuy', cap: 4, ten: 'Long Vương', anh: ['dai'], ke: 'Vua Thủy Tề khoác giáp vảy rồng, sừng san hô, rồng vàng quấn vai.', ha: 'Long Vương giáng thế' },
+  'thuy-long': { cua: 'thuy', cap: 4, ten: 'Long Vương', anh: ['dai'], dai: 'tuong/thuy-long-dai.webp', tron: 'fx/rong-tron.webp', ke: 'Vua Thủy Tề khoác giáp vảy rồng, sừng san hô, rồng vàng quấn vai.', ha: 'Long Vương giáng thế' },
 };
 export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, boCua = (id) => Object.keys(BO).filter((k) => BO[k].cua === id);
 

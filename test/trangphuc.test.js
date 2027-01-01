@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { KITS } from '../src/sim/data.js';
+import { RECIPES } from '../src/view/synth.js';
+import { BO, CAP, capOf, clean, goc, mac, nhanMa, sap, tu } from '../src/view/trangphuc.js';
+
+const at = (f) => new URL(`../${f}`, import.meta.url), src = (f) => readFileSync(at(`src/${f}`), 'utf8');
+
+test('bộ nào cũng khai đủ, có đủ tệp hình và không nặng quá', () => {
+  for (const [id, B] of Object.entries(BO)) {
+    assert.ok(KITS[B.cua] && CAP[B.cap] && B.ten && B.ke, id); if (B.cap > 1) assert.ok(B.ha, `${id} thiếu lời báo hạ`);
+    const files = ['.bin', '-mau.webp', '-noi.webp', '-chat.webp', ...(B.anh ?? []).map((k) => `-${k}.webp`)].map((k) => `assets/tuong/${id}${k}`); for (const f of [...files, ...[B.dai, B.tron].filter(Boolean).map((f) => `assets/${f}`)]) assert.ok(existsSync(at(f)), f);
+    assert.ok(files.reduce((n, f) => n + statSync(at(f)).size, 0) < 760 * 1024, `${id} nặng quá`);
+  }
+  assert.deepEqual(CAP.slice(1).map((c) => c.chac), [3, 10, 25, 60]); for (let i = 2; i < CAP.length; i++) assert.ok(CAP[i].ti < CAP[i - 1].ti && CAP[i].chac > CAP[i - 1].chac);
+});
+test('luật trận không biết tới trang phục, nên mặc hay không cũng đánh như nhau', () => {
+  for (const d of ['sim', 'net']) for (const f of readdirSync(at(`src/${d}`))) assert.doesNotMatch(readFileSync(at(`src/${d}/${f}`), 'utf8'), /trangphuc|thuy-long/, `${d}/${f}`); assert.doesNotMatch(src('bot.js'), /trangphuc/);
+});
+test('mỗi bên mặc riêng, chưa có đồ thì dùng bản thường', () => {
+  sap('thuy-long', ''); assert.equal(mac(0, 'thuy'), 'thuy-long'); assert.equal(mac(1, 'thuy'), 'thuy'); assert.equal(mac(0, 'son'), 'son'); assert.equal(mac(0, 'giong+'), 'giong+'); sap('', 'thuy-long'); assert.equal(mac(1, 'thuy'), 'thuy-long'); sap(); assert.equal(mac(0, 'thuy'), 'thuy');
+  assert.equal(goc('thuy-long'), 'thuy'); assert.equal(goc('hoa'), 'hoa'); assert.equal(capOf('thuy-long'), 4); assert.equal(capOf('thuy'), 0);
+});
+test('mã lạ từ máy bên kia hay từ bộ nhớ hỏng thì bỏ qua', () => {
+  for (const k of [null, 7, {}, '', 'x', '__proto__', 'constructor', 'toString']) assert.equal(nhanMa(k, 'thuy'), ''); assert.equal(nhanMa('thuy-long', 'son'), ''); assert.equal(nhanMa('thuy-long', 'thuy'), 'thuy-long');
+  for (const x of [null, 3, 'a', { co: 5 }, { co: ['x', '__proto__'], on: { thuy: 'x' } }, { on: { thuy: 'thuy-long' } }]) assert.deepEqual(clean(x), { co: [], on: {} }); assert.deepEqual(clean({ co: ['thuy-long', 'thuy-long'], on: { thuy: 'thuy-long', son: 'thuy-long' } }), { co: ['thuy-long'], on: { thuy: 'thuy-long' } });
+});
+test('phải có đồ mới mặc được, nhận rồi thì mặc được ngay', () => {
+  assert.equal(tu.mac('thuy', 'thuy-long'), false); assert.equal(tu.on('thuy'), ''); assert.equal(tu.nhan('không có'), false); assert.equal(tu.nhan('thuy-long'), true); assert.equal(tu.nhan('thuy-long'), false, 'rơi trùng');
+  assert.equal(tu.mac('son', 'thuy-long'), false); assert.equal(tu.mac('thuy', 'thuy-long'), true); assert.equal(tu.on('thuy'), 'thuy-long'); tu.mac('thuy', ''); assert.equal(tu.on('thuy'), '');
+});
+test('màn ra sân và phim chiêu cuối dài đúng bằng bản thường, không thì online lệch nhịp', () => {
+  const num = (f, k) => +src(`view/${f}.js`).match(new RegExp(`\\b${k} = ([\\d.]+)`))[1]; assert.equal(num('canh-long', 'VAO'), num('canh-thuy', 'VAO')); assert.equal(num('phim-long', 'LEN'), num('phim-thuy', 'LEN'));
+  assert.match(src('view/canh.js'), /KITS|CANH/); for (const k of Object.keys(RECIPES).filter((k) => k.includes('@'))) assert.ok(BO[k.split('@')[1]], `${k} là tiếng của bộ không có`);
+});

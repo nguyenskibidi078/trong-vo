@@ -36,3 +36,5 @@ html.touch { --u: clamp(.74px, calc(100dvh / 390), 1.25px); overscroll-behavior:
 
 .moves.how { grid-template-columns: 34px 1fr; } .moves.how dd { grid-column: 2; } @media (orientation: landscape) { .touch .moves.how { grid-template-columns: repeat(3, 34px 1fr); } .touch .moves.how dd { grid-column: auto; } }
 .touch .setup { grid-template-columns: 1fr; gap: 9px; } .touch .setup fieldset { position: relative; padding-left: 116px; } .touch .setup legend { position: absolute; left: 0; margin: 0; line-height: 44px; } #sort { width: 100%; }
+/* Trang phục: cùng cỡ và cùng chỗ với nút thường */
+.touch .who[data-cap="4"] { --r: calc(40 * var(--u)); } .touch .who[data-cap="4"] .hp { --h: calc(40 * var(--u)); } .touch #skills:is([data-cap="3"], [data-cap="4"]) [data-k=atk] b { background: radial-gradient(#fff3c9, #f0a92e 58%, #9a4d0d); color: #1a0d04; } .touch #skills:is([data-cap="3"], [data-cap="4"]) [data-on] b { box-shadow: 0 0 0 4px #fff; } .touch #ten[data-cap="4"] { padding-left: 62px; } .touch #ten[data-cap="4"] i { left: -40px; width: 92px; height: 92px; margin-top: -46px; } .touch #baoha { top: 18%; padding-block: 12px 14px; }
