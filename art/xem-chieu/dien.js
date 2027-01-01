@@ -8,6 +8,8 @@ import { createShade, tint } from '../../src/view/light.js';
 import { createMatch, idle, step } from '../../src/sim/match.js';
 import { doll, mountUp } from '../../src/sim/skills.js';
 import { KITS, RULES, TICK, kitOf, tone } from '../../src/sim/data.js';
+import { CANH } from '../../src/view/canh.js';
+import { goc, mac, sap } from '../../src/view/trangphuc.js';
 
 const PI = Math.PI, DT = 1 / 60, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tap = (k, ...at) => (t) => ({ [k]: at.includes(t) }), hold = (k, a, b) => (t) => ({ [k]: t >= a && t < b });
 // d: đứng cách nhau, end: số nhịp của một lượt, off: địch đứng lệch sang bên cho chiêu chạy hết đường, aim: 'thẳng' là ngắm thẳng về trước
@@ -29,6 +31,8 @@ export const ACT = {
     v: { d: 2.8, look: 0.7, end: 170, keys: tap('v', 12) }, f: { d: 2.4, look: 0.7, end: 190, keys: tap('f', 34), foe: tap('atk', 14), film: 1 }, fv: { d: 7, look: 0.5, end: 260, keys: tap('f', 72), foe: tap('v', 14), film: 1 }, ne: { d: 5, look: 0.6, end: 90, keys: (t) => ({ f: t % 20 === 10 }) }, phim: { ...PHIM, now: 1, skip: 1 } },
   son: { atk: ATK, z: { d: 11, end: 120, keys: tap('z', 12) }, x: { d: 7, end: 200, keys: tap('x', 12) }, c: { d: 8, end: 130, keys: tap('c', 12) }, v: { d: 9, end: 220, keys: tap('v', 12) }, f: { d: 9, end: 200, keys: tap('f', 12) }, phim: PHIM },
 };
+for (const k in ACT) if (!k.endsWith('+')) for (const r of ['vao', 'mung']) ACT[k][r] = { d: 9, end: 170, keys: () => ({}), now: 1, reel: r, film: 1 }; // màn ra sân và màn kết liễu
+ACT['thuy-long'] = ACT.thuy; // trang phục: cùng luật, chỉ khác hình và tiếng
 const POSE = { thuyz: ['castA', 'castB', 'castC'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['unroll'], hoax: ['flick'], hoac: ['rise'], hoav: ['paint'], hoaf: ['stroke'], hoz: ['reap'], hox: ['gape'], hoc: ['slip', 'grasp'], hov: ['eclipse'], hof: ['push'], giongz: ['stabC'], giongx: ['rally'], giongc: ['wheel'], giongv: ['hurl'], giongf: ['ignite'], 'giong+z': ['sweepR', 'sweepL', 'sweepV'], 'giong+x': ['breathe'], 'giong+c': ['bound'], 'giong+v': ['wrench'], 'giong+f': ['release'], sonz: ['loose'], sonx: ['prise'], sonc: ['canter'], sonv: ['stamp'], sonf: ['uplift'], loiz: ['smite'], loix: ['summon'], loic: ['bolt', 'bolt'], loiv: ['storm'], loif: ['skyfall'], caoz: ['spray'], caox: ['toss'], caoc: ['vault'], caov: ['loft'], caof: ['oracle'], lyz: ['lungeA', 'lungeB', 'lungeC'], lyx: ['charm'], lyc: ['wrest'], lyv: ['tails'], lyf: ['howl'] };
 const CHAIN = { thuy: ['flowR', 'flowL', 'flowS', 'flowV'], hoa: ['brushR', 'brushL', 'brushS', 'brushV'], ho: ['voidR', 'voidL', 'voidS', 'voidV'], giong: ['stabA', 'buttL', 'reapG', 'pound'], 'giong+': ['sweepR', 'sweepL', 'sweepR', 'sweepV'], son: ['hewR', 'hewL', 'hewS', 'hewV'], loi: ['maulR', 'maulL', 'whirl', 'smash'], cao: ['snapA', 'snapB', 'snapA', 'brace'], ly: ['rakeR', 'rakeL', 'twist', 'rend'] };
 const STAY = { canter: 0.5, bolt: 0.2, skyfall: 0.5 };
@@ -43,17 +47,17 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   const fresh = () => ({ g: null, flow: createFlow(), stun: 0, jerk: 0, air: 0, px: 0, py: 0, pz: 0, rise: 0, face: null, pin: 0, gulp: 0, walk: 0, run: 0, dir: [0, 1], up: false });
   const body = (id, ver, slot) => { const k = `${id}/${ver}/${slot}`; if (!bodies[k]) { const fig = figs(id, ver === 'moi'); fig.root.visible = false; scene.add(fig.root); bodies[k] = { fig, life: ver === 'moi' && fig.mesh ? createLife() : null, ...fresh() }; } return bodies[k]; };
   let m = null, men = [], twin = null, ver = 'moi', mode = 'both', pickKey = 'all', hero = 'thuy', skill = 'v', leg = 0, role = 0, world = 'toi', slow = 1, t = 0, acc = 0, time = 2, freeze = 0, stop = 0, stopIn = 0, shake = 0, kick = 0, lift = 0, eyeY = 0, spin = 0, tip = 0, padTop = 0, padLow = 0, padRight = 0, turn = null, high = 0, log = null, film = null, close = false;
-  const order = () => Object.keys(ACT[hero]).filter((k) => !ACT[hero][k].skip), idOf = () => hero.replace('+', '');
+  const order = () => Object.keys(ACT[hero]).filter((k) => !ACT[hero][k].skip), idOf = () => goc(hero.replace('+', ''));
   const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24); }, swing = (M, key) => { M.g = { key, wu: 0, t: 0, go: true }; M.flow.cut(42); };
 
-  const roll = (e, fx) => { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.g = null; }); film = { t: 0, len: RULES.cut[e.id] / TICK, id: e.id }; cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === 0, ver === 'cu'); };
+  const roll = (e, fx) => { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.g = null; }); const bo = mac(e.by, e.id); film = { t: 0, len: e.reel ? CANH[bo][e.reel] : RULES.cut[e.id] / TICK, them: e.reel === 'mung' ? 1.6 : 0.5, id: e.id }; cuts.start(men[e.by].fig, men[1 - e.by].fig, e.reel ? `${bo}:${e.reel}` : bo, e.by === 0, ver === 'cu'); };
   const cutOff = () => { if (!film) return; cuts.end(); stage.clearPost(); film = null; cam.clearViewOffset(); };
   function begin() {
     cutOff();
-    const A = ACT[hero][skill], S = SPOT[world], [x, z] = S.at, id = idOf(), foe = foeId(id); U.uBias.value.set(...S.bias); m = createMatch(role ? foe : id, role ? id : foe); while (m.phase === 'ready') step(m, [idle(), idle()]); m.events.length = 0;
+    const A = ACT[hero][skill], S = SPOT[world], [x, z] = S.at, id = idOf(), foe = foeId(id), dang = hero.replace('+', ''); sap(role ? '' : dang !== id && dang, role ? dang !== id && dang : ''); U.uBias.value.set(...S.bias); m = createMatch(role ? foe : id, role ? id : foe); while (m.phase === 'ready') step(m, [idle(), idle()]); m.events.length = 0;
     m.f.forEach((f, i) => Object.assign(f, { x: x + (i === role ? 0 : A.off ?? 0), y: 0, z: z + (i ? -1 : 1) * A.d / 2, vx: 0, vy: 0, vz: 0, rage: 100, yaw: i ? PI : 0 })); if (hero.endsWith('+')) { mountUp(m.f[role]); if (A.last) m.f[role].ride = 60; } if (A.mark) Object.assign(m.f[1 - role], { mark: A.mark, markT: 999 });
     for (const k in bodies) bodies[k].fig.root.visible = false; for (const k of ['cu', 'moi']) { sides[k].fx.clear(); sides[k].g.visible = k === ver; }
-    men = [body(role ? foe : id, role ? 'moi' : ver, 0), body(role ? id : foe, role ? ver : 'moi', 1)]; men.forEach((M, i) => { Object.assign(M, fresh(), { px: m.f[i].x, pz: m.f[i].z }); M.fig.root.visible = true; M.fig.root.scale.setScalar(1); M.fig.form?.(0); M.fig.ghost?.(0); });
+    men = [body(role ? foe : dang, role ? 'moi' : ver, 0), body(role ? dang : foe, role ? ver : 'moi', 1)]; men.forEach((M, i) => { Object.assign(M, fresh(), { px: m.f[i].x, pz: m.f[i].z }); M.fig.root.visible = true; M.fig.root.scale.setScalar(1); M.fig.form?.(0); M.fig.ghost?.(0); });
     twin = id === 'hoa' && skill === 'x' ? Object.assign(body(id, ver, 2), fresh(), { id: 0 }) : null; t = acc = freeze = stop = stopIn = shake = kick = lift = eyeY = high = 0; turn?.(ver, skill);
   }
   function next() { // xem cũ rồi tới mới, xong mới sang chiêu khác
@@ -61,7 +65,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   }
   function tick(fx) {
     if (freeze > 0) { freeze--; return; } if (stopIn > 0 && --stopIn === 0) { freeze = stop; stop = 0; }
-    m.f.forEach((f, i) => { if (f.lag !== 2) { men[i].px = f.x; men[i].py = f.y; men[i].pz = f.z; } }); const A = ACT[hero][skill], inp = [idle(), idle()], a = m.f[role], b = m.f[1 - role], off = A.aims?.(t); if (A.now && t === 4) { const e = { t: 'cut', by: role, id: idOf() }; log?.(t, e); return roll(e, fx); } const aim = off ? { x: SPOT[world].at[0] + off[0], y: 0.9, z: SPOT[world].at[1] + (role ? -1 : 1) * (A.d / 2 - off[1]) } : A.straight ? { x: a.x, y: 0.9, z: a.z + (role ? 12 : -12) } : { x: b.x, y: b.y + 0.9, z: b.z };
+    m.f.forEach((f, i) => { if (f.lag !== 2) { men[i].px = f.x; men[i].py = f.y; men[i].pz = f.z; } }); const A = ACT[hero][skill], inp = [idle(), idle()], a = m.f[role], b = m.f[1 - role], off = A.aims?.(t); if (A.now && t === 4) { const e = { t: 'cut', by: role, id: idOf(), reel: A.reel }; log?.(t, e); return roll(e, fx); } const aim = off ? { x: SPOT[world].at[0] + off[0], y: 0.9, z: SPOT[world].at[1] + (role ? -1 : 1) * (A.d / 2 - off[1]) } : A.straight ? { x: a.x, y: 0.9, z: a.z + (role ? 12 : -12) } : { x: b.x, y: b.y + 0.9, z: b.z };
     Object.assign(inp[role], A.keys(t)); inp[0].yaw = 0; inp[1].yaw = PI; inp[role].aim = aim; inp[1 - role].aim = { x: a.x, y: a.y + 0.9, z: a.z }; Object.assign(inp[1 - role], A.foe?.(t)); step(m, inp); t++;
     for (const e of m.events) {
       log?.(t, e); if (e.t === 'cut') { if (!ACT[hero][skill].film || !cuts) { t = 1e6; return; } return roll(e, fx); } fx.on(e, m, 0); const M = e.by != null ? men[e.by] : null, id = M && tone(m.f[e.by], e);
@@ -98,7 +102,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   // Phim dựng cho màn ngang; trang này hay cầm dọc nên thu cho vừa bề ngang phần trống
   const WIDE = 2;
   function screen(dt, fx) {
-    film.t += dt; const real = cam.aspect; if (film.t >= film.len + 0.5) return next(); cam.clearViewOffset(); cam.aspect = WIDE; stage.main.scene = cuts.update(Math.min(film.t, film.len), cam, stage.post) ?? scene; stage.post.uBars.value = 0; cam.aspect = real;
+    film.t += dt; const real = cam.aspect; if (film.t >= film.len + film.them) return next(); cam.clearViewOffset(); cam.aspect = WIDE; stage.main.scene = cuts.update(film.them > 1 ? film.t : Math.min(film.t, film.len), cam, stage.post) ?? scene; stage.post.uBars.value = 0; cam.aspect = real;
     const free = 1 - padTop - padLow, W = (real * (1 - padRight)) / free, half = (Math.tan((cam.fov * PI) / 360) * Math.max(1, WIDE / W)) / free; cam.fov = (Math.atan(half) * 360) / PI; cam.setViewOffset(1000 * real, 1000, 500 * real * padRight, 500 * (padLow - padTop), 1000 * real, 1000); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cuts.fit(cam);
     men.forEach((M, i) => U.uFeet.value[i].copy(M.fig.root.position)); fx.sync(m, 0, 0, dt, dt); stage.lens(cuts.lenses); cuts.setPx(stage.px());
   }

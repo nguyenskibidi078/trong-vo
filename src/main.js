@@ -420,11 +420,11 @@ function frame(ms) {
 // Vết nứt chạy tiếp từ chỗ boot.js tải mã xong tới lúc khép kín
 const from = shell.done, bar = (k) => shell.progress(from + (1 - from) * k, 'Đang dựng sân');
 const breath = () => (document.hidden ? null : new Promise((ok) => setTimeout(ok))); // nhường cho thanh tải vẽ. Tab đang ẩn thì trình duyệt kéo mỗi lần chờ thành một giây
-closet.want(pick.me, pick.foe); names(); applyPad(); apply();
+const mang = [pick.me, tu.on(pick.me), pick.foe].filter(Boolean); closet.want(...mang); names(); applyPad(); apply();
 if (findCode(location.hash)) load().catch(() => {}); // mở bằng link mời thì kéo sẵn phần ghép phòng trong lúc dựng sân
 setTimeout(async () => {
   // Hai tướng đứng ở màn chính thì chờ một chút cho kịp mặc đồ mới, còn lại về sau cũng được
-  const dressed = closet.wait([pick.me, pick.foe], 6000).then(() => closet.wait(Object.keys(FIGURES), 1000));
+  const dressed = closet.wait(mang, 6000).then(() => closet.wait(Object.keys(FIGURES), 1000));
   vet.net(0, 0, 0, 1, 1, 0); vet.ghi(); vet.xoa(); vet.ghi(); const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); const P = stage.renderer.info.programs; let baked = 0;
   const watch = setInterval(() => bar(0.75 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
   await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);

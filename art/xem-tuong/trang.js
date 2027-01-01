@@ -8,8 +8,9 @@ import { OPT } from '../../src/view/glsl.js';
 import { tone } from '../../src/sim/data.js';
 import * as sound from '../../src/view/sound.js';
 import { createShow } from '../xem-chieu/dien.js';
+import { goc, mac } from '../../src/view/trangphuc.js';
 
-const $ = (id) => document.getElementById(id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), FOE = (id) => (id === 'son' ? 'thuy' : 'son'); OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), FOE = (id) => (goc(id) === 'son' ? 'thuy' : 'son'); OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Mỗi màn: tên nút, câu giải thích
 const HERO = {
   son: { name: 'Sơn Tinh', acts: {
@@ -112,6 +113,10 @@ const HERO = {
     phim: ['Phim chiêu cuối', 'Chỉ xem đoạn phim.'],
   } },
 };
+for (const k in HERO) if (!k.endsWith('+')) Object.assign(HERO[k].acts, { vao: ['Ra sân', 'Màn mở đầu trận.'], mung: ['Kết liễu', 'Màn ăn mừng sau khi hạ gục.'] });
+HERO['thuy-long'] = { name: 'Long Vương', acts: { ...HERO.thuy.acts,
+  atk: ['Đánh thường', 'Siêu đao miệng rồng, vệt chém viền vàng. Đòn trúng thì tóe vàng.'], z: ['Ba Kiếm Ngư', 'Ba con rồng nước nhỏ phóng nối nhau.'], x: ['Vòi Bạch Tuộc', 'Rồng nước cuộn quanh xoáy rồi siết vào giữa.'], c: ['Cưỡi Cá Mập', 'Cưỡi rồng nước lao xuyên qua địch.'], v: ['Cá Voi Phá Sóng', 'Rồng từ dưới sân cõng địch lên cao rồi lao đầu xuống.'], f: ['Dâng Nước', 'Sóng cuộn cả đàn rồng ập tới.'], phim: ['Phim chiêu cuối', 'Rồng vươn qua trăng, cúi xuống nhìn địch rồi đớp.'],
+  vao: ['Ra sân', 'Rồng phá nước vọt lên, chúi xuống tan thành người.'], mung: ['Kết liễu', 'Rồng quấn kẻ thua treo lên, chầu ngọc trên tay.'] } };
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 
@@ -120,28 +125,29 @@ function group(id, list, pick, first) { const box = $(id); box.replaceChildren()
 // Tiếng: cùng cách gọi với main.js
 const TUNE = { loic: [1, 1.24], caoz: [1.18, 0.92], lyz: [1, 1.1, 0.88] };
 function hear(m, e) {
-  const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r);
+  const id = e.by != null ? tone(m.f[e.by], e) : null, vol = e.x === undefined ? 1 : Math.max(0.3, 1.15 - Math.hypot(e.x - m.f[0].x, e.z - m.f[0].z) / 34), sfx = (n, v = vol, r = 1) => sound.play(n, v, 0, r, 0, e.by != null ? mac(e.by, m.f[e.by].id) : '');
   if (e.t === 'bolt') sfx('bolt', vol * 0.9, 1 + e.n * 0.018); else if (e.t === 'dent') sfx('dent', vol, e.hp < 30 ? 0.85 : 1); else if (e.t === 'slash') sfx((e.n === 3 ? 'big_' : 'swing_') + id, vol, [1, 0.93, 1.07, 1][e.n]); else if (e.t === 'slice') sfx('slice_' + e.kind); else if (e.t === 'cast' && e.key === 'f') sfx('ready_' + id, 1); else if (e.t === 'fire') { sfx(id + e.key, vol, TUNE[id + e.key]?.[e.n ?? 0]); }
-  else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') sound.cut(e.id + '+', e.id);
+  else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') sound.cut(mac(e.by, e.id) + (e.reel ? ':' + e.reel : '+'), e.id);
 }
 
 async function start() {
   const LIST = __TUONG__, stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
   let hero = LIST[0], wish = hero, H = HERO[hero]; const bare = (id) => id.replace('+', '');
   // Đủ đồ của một tướng: người, đối thủ, bộ hiệu ứng và tiếng
-  async function ready(id, tell) { const pair = [id, FOE(id)], from = performance.now(); done = 0; want = store.live.has('chung') ? 7 : 13; sound.need(id); closet.want(...pair); store.want(id); while (!store.ready || !pair.every(closet.has)) { tell(Math.min(1, done / want)); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle(); }
+  async function ready(id, tell) { const pair = [...new Set([goc(id), id, FOE(id)])], from = performance.now(); done = 0; want = store.live.has('chung') ? 7 : 13; sound.need(id); closet.want(...pair); store.want(...new Set([goc(id), id])); while (!store.ready || !pair.every(closet.has)) { tell(Math.min(1, done / want)); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle(); }
   await ready(bare(hero), (k) => say(0.7 * k, 'Đang tải'));
   say(0.72, 'Đang dựng sân'); const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool();
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));
   show.onTurn((_, k) => { sound.still(); $('name').textContent = H.acts[k][0]; $('note').textContent = H.acts[k][1]; for (const b of $('acts').children) b.toggleAttribute('data-now', b.id === `acts-${k}`); }); show.onEvent((_, e) => hear(show.match, e));
-  const acts = () => group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, 'all'); acts();
-  const who = $('who'); who.hidden = LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
+  const acts = (at = 'all') => group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, at); acts();
+  const who = $('who'); ao = LIST.some((k) => goc(k) !== k); who.hidden = ao || LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
   who.onchange = async () => {
     const k = wish = who.value; sound.wake();
-    try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; acts(); show.who(k); show.pick('all'); }
+    try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; const at = ao ? [...$('acts').children].find((b) => b.ariaPressed === 'true')?.id.slice(5) ?? 'all' : 'all'; acts(at); show.who(k); show.pick(at); }
     catch (e) { console.warn(e); if (wish !== k) return; who.value = wish = hero; $('note').textContent = `Chưa tải được ${HERO[k].name}. Bạn chọn lại khi mạng khỏe hơn nhé.`; }
   };
+  $('ao').hidden = !ao; if (ao) group('ao', LIST.map((k) => [k, goc(k) === k ? `${HERO[k].name} thường` : HERO[k].name]), (k) => { who.value = k; who.onchange(); }, hero);
   group('side', [['0', 'Mình đánh'], ['1', 'Bị đánh']], (k) => { sound.wake(); show.side(k); }, '0'); group('ground', [['sao', 'Trời sao'], ['toi', 'Sơn mài'], ['sang', 'Tranh giấy']], (k) => { sound.wake(); show.ground(k); }, 'sao');
   const slow = $('slow'); slow.onclick = () => { const on = slow.getAttribute('aria-pressed') !== 'true'; slow.setAttribute('aria-pressed', on); show.pace(on ? 0.35 : 1); };
   const near = $('near'); near.onclick = () => { const on = near.getAttribute('aria-pressed') !== 'true'; near.setAttribute('aria-pressed', on); show.near(on); };
