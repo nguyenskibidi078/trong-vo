@@ -32,6 +32,7 @@ import { shell } from './view/shell.js';
 import { LORE } from './view/lore.js';
 import * as news from './view/news.js';
 import { NEED, quest, share } from './view/quest.js';
+import { BO, CAP, boCua, goc, mac, nhanMa, sap, tu } from './view/trangphuc.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
 import { createVet, dinh, giong, khoac, lanh, yeu } from './view/vet.js';
 import { VER, createRoll, holdFor } from './net/roll.js';
@@ -48,8 +49,8 @@ if (!document.createElement('canvas').getContext('webgl2')) {
 const stage = buildStage(), { scene, cam, post } = stage, cuts = buildCutscenes(stage), fx = buildEffects(scene), shield = createDo(scene, fx), hud = buildHud(), shade = createShade(stage.renderer), canh = createCanh({ cuts, fx, sound, color: COLOR }), vet = createVet(stage.renderer);
 
 // ---------- Màn hình chính và màn chọn tướng ----------
-const pick = { me: 'thuy', foe: 'hoa', level: 'vua' }, FACE = {}; // FACE: ảnh chân dung, chụp từ chính mô hình lúc tải
-let slot = null, cur = 'thuy', part = 'z', grow = 9; // slot: đang chọn tướng cho ai, cur: tướng đang xem, part: chiêu đang đọc, grow: giây từ lúc Gióng vươn vai
+const pick = { me: 'thuy', foe: 'hoa', ao: '', level: 'vua' }, FACE = {}; // FACE: ảnh chân dung, chụp từ chính mô hình lúc tải
+let thu = '', slot = null, cur = 'thuy', part = 'z', grow = 9; // ao: trang phục của người bên kia, thu: bộ đang ướm ở màn chọn. slot: đang chọn tướng cho ai, cur: tướng đang xem, part: chiêu đang đọc, grow: giây từ lúc Gióng vươn vai
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M5 11h14v10H5Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 $('levels').innerHTML = [['de', 'Dễ'], ['vua', 'Vừa'], ['kho', 'Khó'], ['cuc', 'Cực khó']].map(([k, t]) => `<label><input type="radio" name="level" value="${k}"${pick.level === k ? ' checked' : ''}><span>${t}</span></label>`).join('');
 const stat = (k) => `<p class="stat"><span><b>${k.hp}</b>máu</span><span><b>${Math.round(k.speed * 100)}%</b>tốc độ</span></p>`, moves = (id, say) => `<dl class="moves">${[...'zxcvf'].map((q, i) => `<dt>${icon(id, q)}</dt><dd><b>${(KITS[id] ?? KITS[id.slice(0, -1)].ride)[q].name}</b><span>${say(ABOUT[id][i + 1])}</span></dd>${TOUCH ? '<i></i>' : `<kbd>${keyName(PREFS.keys[q])}</kbd>`}`).join('')}</dl>`;
@@ -57,21 +58,27 @@ const shut = (id) => slot === 'me' && quest.locked(id);
 const pips = () => { const q = quest.now; return `<dl>${[['com', 'Nong cơm'], ['ca', 'Nong cà']].map(([k, t]) => `<dt>${t}</dt><dd aria-hidden="true">${'<i class="on"></i>'.repeat(q[k])}${'<i></i>'.repeat(NEED[k] - q[k])}</dd><dd>${q[k]}/${NEED[k]}</dd>`).join('')}</dl>`; };
 function names() {
   const r = document.documentElement.style; r.setProperty('--me', COLOR[pick.me]); r.setProperty('--foe', COLOR[pick.foe]); const w = !!room && !room.linked; $('foe').classList.toggle('wait', w);
-  $('mname').textContent = KITS[pick.me].name; $('rname').textContent = w ? 'Đang chờ' : KITS[pick.foe].name; if (FACE[pick.me]) { $('mface').src = FACE[pick.me]; $('rface').src = FACE[pick.foe]; }
+  $('mname').textContent = KITS[pick.me].name; $('rname').textContent = w ? 'Đang chờ' : KITS[pick.foe].name; if (FACE[pick.me]) { $('mface').src = FACE[tu.on(pick.me)] ?? FACE[pick.me]; $('rface').src = FACE[pick.ao] ?? FACE[pick.foe]; }
 }
 // Đổi giữa màn chính và màn chọn tướng. who: 'me', 'foe', hay null là về màn chính
 function choose(who, id = pick[who]) {
-  const from = slot; slot = who; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = $('news').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Đông Sơn Đại Chiến';
+  const from = slot; slot = who; thu = ''; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = $('news').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Đông Sơn Đại Chiến';
   if (who) { cur = id; part = 'z'; $('roster').innerHTML = `<legend class="sr">Các tướng</legend>${Object.keys(KITS).map((k) => `<label style="--c:${COLOR[k]}"${shut(k) ? ' class="khoa"' : ''}><input type="radio" name="hero" value="${k}"${k === cur ? ' checked' : ''}><span><img alt="" src="${FACE[k]}">${shut(k) ? LOCK : ''}<b>${KITS[k].name}${shut(k) ? '<span class="sr">, chưa mở khóa</span>' : ''}</b></span></label>`).join('')}`; bio(); $('roster').querySelector(':checked').focus({ preventScroll: true }); }
   else { $('menu').style.cssText = ''; if (from) $(from === 'me' ? 'cme' : 'cfoe').focus({ preventScroll: true }); }
   shell.draw(); showcase();
 }
 function bio() {
   const k = KITS[cur], no = shut(cur); for (const v of ['--c', '--me', '--foe']) $('menu').style.setProperty(v, COLOR[cur]);
-  $('cname').textContent = k.name; [$('ctitle').textContent, $('clore').textContent] = LORE[cur]; $('cstat').innerHTML = stat(k); $('ckit').innerHTML = [...'zxcvf'].map((q) => `<button type="button" data-q="${q}" aria-label="${k[q].name}" aria-pressed="${q === part}">${icon(cur, q)}</button>`).join(''); read();
+  $('cname').textContent = k.name; [$('ctitle').textContent, $('clore').textContent] = LORE[cur]; $('cstat').innerHTML = stat(k); $('ckit').innerHTML = [...'zxcvf'].map((q) => `<button type="button" data-q="${q}" aria-label="${k[q].name}" aria-pressed="${q === part}">${icon(cur, q)}</button>`).join(''); read(); bo();
   $('cquest').hidden = !no; if (no) $('cquest').innerHTML = `<p><b>Chưa chọn được.</b> Gióng còn bé, phải góp gạo nuôi: xong một trận được một nong cơm, thắng thì thêm một nong cà.</p>${pips()}<div class="share"><input id="pass" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Hoặc nhập mật khẩu 4 số" aria-label="Mật khẩu 4 số để mở Thánh Gióng" aria-describedby="passno"><p id="passno" role="status"></p></div>`;
   $('take').hidden = no; $('read').scrollTop = 0;
 }
+// Tủ trang phục của tướng đang xem. Bộ chưa có vẫn ướm thử được, chỉ không mặc vào trận
+function bo() {
+  const L = slot === 'me' ? boCua(cur) : [], on = thu || tu.on(cur), B = BO[on]; $('cao').hidden = !L.length; if (!L.length) return;
+  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${k ? BO[k].ten : 'Bản thường'}</button>`).join('')}</div>${B ? `<p><b>${CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ' Hạ trùm để nhận.'}</p>` : ''}`;
+}
+$('cao').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; thu = tu.mac(cur, k) ? '' : k; bo(); names(); showcase(); if (room) tell(); $('cao').querySelector('[aria-pressed=true]')?.focus(); };
 const read = () => { $('cskill').innerHTML = `<b>${KITS[cur][part].name}.</b> ${hint(ABOUT[cur]['zxcvf'.indexOf(part) + 1])}`; for (const b of $('ckit').children) b.setAttribute('aria-pressed', b.dataset.q === part); };
 const hint = (s) => !TOUCH ? s : s.replace('Giữ phím', 'Giữ nút').replace('tâm ngắm', 'chỗ ngắm');
 function take() { if (shut(cur)) return; pick[slot] = cur; names(); choose(null); if (room) tell(); }
@@ -81,14 +88,15 @@ $('cquest').oninput = ({ target }) => { $('passno').textContent = ''; if (target
 $('ckit').onclick = (e) => { const b = e.target.closest('button'); if (b) { part = b.dataset.q; read(); } };
 // Tiếng bấm chung cho mọi nút. Trình duyệt chỉ cho phát tiếng sau lần bấm đầu tiên
 document.addEventListener('click', (e) => { const b = e.target.closest?.('button, input:not(#code)'); if (!b) return; sound.wake(); if (b.name !== 'hero') sound.play('tap'); }, true);
-$('menu').onchange = (e) => { const { name, value } = e.target; if (name === 'level') pick.level = value; if (name === 'hero') { closet.want(value); cur = value; part = 'z'; sound.play('pick_' + cur); bio(); showcase(); } };
+$('menu').onchange = (e) => { const { name, value } = e.target; if (name === 'level') pick.level = value; if (name === 'hero') { closet.want(value); cur = value; thu = ''; part = 'z'; sound.play('pick_' + cur); bio(); showcase(); } };
 $('menu').onsubmit = (e) => { e.preventDefault(); if (slot) return take(); if (!$('go').disabled) { sound.wake(); if (room) ready(); else if (document.activeElement === $('code')) join(); else begin(); } };
 
 // ---------- Nhân vật trên sân ----------
 const cast = [{}, {}], fit = new Set(); let men = [null, null]; // fit: tướng có đồ mới vừa về, chờ tới lúc rảnh thì thay
 const store = createStore({ fx, cuts, stage }), closet = createCloset((id) => { fit.add(id); if (state === 'menu') change(); }, khoac), life = (id, fig) => (fig.live ? createLife(HEFT[id]) : null);
 const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, guard: 0, knock: 0, parry: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, gulp: 0, flow: createFlow() });
-function dress(a, b) { vet.xoa(); [a, b].forEach((id, i) => { if (men[i]) { men[i].fig.root.visible = false; men[i].fig.ghost?.(0); if (men[i].twin) men[i].twin.fig.root.visible = false; } const fig = (cast[i][id] ??= closet.make(id)); if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); lanh(fig); men[i] = { fig, life: life(id, fig), ...fresh() }; if (id === 'hoa' && m) { const twin = (cast[i].twin ??= closet.make('hoa')); if (!twin.root.parent) scene.add(twin.root); twin.root.visible = false; giong(twin, fig); men[i].twin = { fig: twin, life: life('hoa', twin), ...fresh() }; } }); } // twin: hình nhân của Họa Sư, cùng một mô hình với người thật
+function dress(a, b) { vet.xoa(); [a, b].forEach((id, i) => { if (men[i]) { men[i].fig.root.visible = false; men[i].fig.ghost?.(0); if (men[i].twin) men[i].twin.fig.root.visible = false; } const k = closet.has(mac(i, id)) ? mac(i, id) : id, fig = (cast[i][k] ??= closet.make(k)); // áo chưa kéo về kịp thì mặc bản thường
+   if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); lanh(fig); men[i] = { fig, life: life(id, fig), ...fresh() }; if (id === 'hoa' && m) { const twin = (cast[i].twin ??= closet.make('hoa')); if (!twin.root.parent) scene.add(twin.root); twin.root.visible = false; giong(twin, fig); men[i].twin = { fig: twin, life: life('hoa', twin), ...fresh() }; } }); } // twin: hình nhân của Họa Sư, cùng một mô hình với người thật
 // Đồ mới về: dựng sẵn và dịch shader ở phía sau rồi mới thay, để màn hình không khựng. Chỉ thay lúc ở màn chính, đang đánh thì giữ nguyên người đang đánh
 let changing = false;
 async function change() {
@@ -96,7 +104,7 @@ async function change() {
   while (fit.size && state === 'menu') {
     const [id] = fit; fit.delete(id); const fig = closet.make(id); fig.root.visible = false; fig.form?.(0); await stage.compile(fig.root); if (state !== 'menu') { fit.add(id); toss(fig); break; }
     cast.forEach((c) => { for (const k of id === 'hoa' ? [id, 'twin'] : [id]) if (c[k]) { toss(c[k]); delete c[k]; } }); cast[0][id] = fig; scene.add(fig.root); men = men.map((M) => (M && M.fig.root.parent ? M : null)); for (const M of men) if (M) M.fig.root.visible = false;
-    portraits(id); $('roster').querySelector(`[value=${id}] + span img`)?.setAttribute('src', FACE[id]); showcase();
+    portraits(id); $('roster').querySelector(`[value=${id}] + span img`)?.setAttribute('src', FACE[id]); if (slot) bo(); showcase();
   }
   changing = false;
 }
@@ -159,14 +167,14 @@ const jolt = (k, r = 0) => { if (OPT.calm) return; kick += k; roll += r; };
 const impact = (x, y, z, blur, pop) => { if (OPT.calm) return; hit.at.set(x, y, z); hit.blur = Math.max(hit.blur, blur); if (pop) hit.pop = 0.075; };
 function begin() {
   canh.end(); stage.clearPost(); sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
-  ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe]; wait = 0; aside = false; $('net').textContent = '';
+  ME = room && !room.host ? 1 : 0; const ids = ME ? [pick.foe, pick.me] : [pick.me, pick.foe], ao = ME ? [pick.ao, tu.on(pick.me)] : [tu.on(pick.me), pick.ao]; sap(...ao); wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping), showOf(...ids)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else { net = null; m = createMatch(...ids, showOf(...ids)); bot = createBot(pick.level, (seed = (Date.now() ^ (seed * 7919)) | 0)); }
-  store.want(...ids); store.settle(); sound.need(...ids); dress(...ids); fx.clear(); shield.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = ended = false; blend = 1; aimAtFoe();
+  const dang = ids.map((id, i) => mac(i, id)); store.want(...dang); store.settle(); sound.need(...dang); dress(...ids); fx.clear(); shield.clear(); stage.clearPost(); hud.begin(m, ME, FACE); acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = ended = false; blend = 1; aimAtFoe();
   setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); state = 'play'; show = m.show; hud.show(!show); if (!show) hud.say('Hiệp 1', 1.2); grab(); if (net && !TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 function aimAtFoe() { const [a, b] = m.f; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
-function showcase() { store.want(slot ? cur : pick.me, pick.foe); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
+function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? '' : thu || tu.on(a), pick.ao); closet.want(mac(0, a)); store.want(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
 function toMenu() { canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
@@ -189,9 +197,9 @@ function result() {
 
 // ---------- Chơi với bạn bè ----------
 let room = null, net = null, wait = 0, aside = false; // wait: số giây đứng chờ gói tin, aside: đang mở bảng giữa trận online
-const setFoe = (id) => { closet.want(id); pick.foe = id; names(); if (state === 'menu') showcase(); };
+const setFoe = (id, ao = '') => { closet.want(id, ...(ao ? [ao] : [])); pick.foe = id; pick.ao = ao; names(); if (state === 'menu') showcase(); };
 const note = (t) => { $('rstat').textContent = t; if (state === 'result') { let p = $('pnote'); if (!p) { p = document.createElement('p'); p.id = 'pnote'; p.className = 'note'; p.setAttribute('role', 'status'); $('pbody').append(p); } p.textContent = t; } };
-const tell = () => room.send({ v: VER, id: pick.me, go: room.go });
+const tell = () => room.send({ v: VER, id: pick.me, ao: tu.on(pick.me), go: room.go }); // ao: chỉ để máy kia vẽ cho đúng, không dính tới luật
 function lobby() { const on = !!room; for (const id of ['level', 'online']) $(id).hidden = on; $('cfoe').disabled = on; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = on && (!room.linked || $('cme').disabled); }
 function enter(code, host) {
   room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
@@ -201,7 +209,7 @@ function enter(code, host) {
     msg(p) {
       if (p.g !== undefined) { if (net && p.g === room.game) net.recv(p); else if (p.g > room.game && room.early.length < 600) room.early.push(p); return; }
       if (p.v !== VER) return note('Hai bên đang mở hai bản game khác nhau. Cả hai hãy tải lại trang' + (TOUCH ? '.' : ' bằng Ctrl+F5.'));
-      if (Object.hasOwn(KITS, p.id) && p.id !== pick.foe) setFoe(p.id); room.foeGo = p.go | 0; if (room.foeGo > room.game && room.go === room.game) note('Bạn của bạn đã sẵn sàng.'); both();
+      if (Object.hasOwn(KITS, p.id) && (p.id !== pick.foe || nhanMa(p.ao, p.id) !== pick.ao)) setFoe(p.id, nhanMa(p.ao, p.id)); room.foeGo = p.go | 0; if (room.foeGo > room.game && room.go === room.game) note('Bạn của bạn đã sẵn sàng.'); both();
     },
     back() { tell(); }, wait() { note('Chưa thấy phòng, đang thử lại. Nhắc bạn của bạn mở lại game, hoặc rời phòng để nhập lại mã.'); }, slow() { note('Mạng yếu, đang thử lại…'); },
     gone(lost) { room.linked = false; room.go = room.foeGo = room.game = 0; room.early = []; const live = m && state !== 'menu', t = lost ? 'Mất kết nối với bạn của bạn.' : 'Bạn của bạn đã rời phòng.'; if (!host) return leave(t, live, code); if (live) stopMatch(t, ['Về phòng chờ', toMenu]); lobby(); note(live ? 'Link cũ vẫn dùng được, họ mở lại là vào.' : `${t} Link vẫn dùng được:`); },
@@ -212,7 +220,7 @@ function enter(code, host) {
 function ready() { sound.wake(); wide(); if (!room.linked) return; room.go = room.game + 1; if (state === 'result') { $('pgo').disabled = true; $('pgo').textContent = 'Đang chờ bạn của bạn…'; } tell(); lobby(); both(); }
 function both() { if (room.go > room.game && room.foeGo > room.game) { room.game++; document.title = 'Đông Sơn Đại Chiến'; begin(); lobby(); } }
 function stopMatch(t, go) { if (canh.on) { canh.end(); stage.clearPost(); hud.show(true); } state = 'result'; aside = false; document.exitPointerLock?.(); if (inCut) leaveCut(); panel(t, '', go, ['Chơi với máy', quitRoom]); }
-function leave(t, live, code) { room?.close(); room = null; document.title = 'Đông Sơn Đại Chiến'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
+function leave(t, live, code) { room?.close(); room = null; pick.ao = ''; document.title = 'Đông Sơn Đại Chiến'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
 function quitRoom() { leave(); history.replaceState(null, '', location.pathname + location.search); toMenu(); }
 $('invite').onclick = () => { sound.wake(); enter(newCode(), true); }; $('leave').onclick = quitRoom;
 function join() { sound.wake(); const c = findCode($('code').value); if (c) return enter(c, false); $('room').hidden = false; $('share').hidden = true; note('Mã phòng gồm 6 chữ số, ví dụ 472 918.'); $('code').focus(); }
@@ -378,7 +386,7 @@ function backdrop(now, dt) {
 // Ảnh chân dung: chụp chính mô hình trên đất của họ, nên sửa mô hình thì ảnh tự đúng
 function portraits(only) {
   U.uL.value.set(-0.42, 0.6, 0.68).normalize(); stage.size(240, 300, 1); cam.clearViewOffset(); cam.fov = 26; cam.updateProjectionMatrix();
-  for (const id of only ? [only] : Object.keys(FIGURES)) { const F = cast[0][id], head = new THREE.Vector3(); F.form?.(0); F.rig?.reset(); F.root.visible = true; F.root.position.set(0, 0, 0); F.root.rotation.set(0, -0.4, 0); pose(F, { rest: 1 }, 1); F.root.updateMatrixWorld(true); F.head.getWorldPosition(head); bias.setScalar(-999).setComponent(KITS[id].world, 0); U.uBias.value.copy(bias); U.uFeet.value.forEach((v) => v.set(99, 0, 0)); cam.position.set(head.x, head.y + 0.1, head.z + 2.1); cam.lookAt(head.x, head.y, head.z); shade.draw([F.root]); stage.render(); FACE[id] = stage.renderer.domElement.toDataURL('image/webp', 0.86); F.root.visible = false; }
+  for (const id of only ? [only] : Object.keys(FIGURES)) { const F = cast[0][id], head = new THREE.Vector3(); F.form?.(0); F.rig?.reset(); F.root.visible = true; F.root.position.set(0, 0, 0); F.root.rotation.set(0, -0.4, 0); pose(F, { rest: 1 }, 1); F.root.updateMatrixWorld(true); F.head.getWorldPosition(head); bias.setScalar(-999).setComponent(KITS[goc(id)].world, 0); U.uBias.value.copy(bias); U.uFeet.value.forEach((v) => v.set(99, 0, 0)); cam.position.set(head.x, head.y + 0.1, head.z + 2.1); cam.lookAt(head.x, head.y, head.z); shade.draw([F.root]); stage.render(); FACE[id] = stage.renderer.domElement.toDataURL('image/webp', 0.86); F.root.visible = false; }
   U.uL.value.copy(SUN); stage.size(); names();
 }
 
@@ -426,7 +434,7 @@ setTimeout(async () => {
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
 window.__game = { vet,
-  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store,
+  get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store, closet, pick,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level }); names(); choose(null); begin(); }, choose,
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },
   run(s, hz = 60) { stage.renderer.setAnimationLoop(null); for (let i = 0; i < s * hz; i++) frame(last + 1000 / hz); last = performance.now(); return m && { phase: m.phase, t: m.tick, hp: m.f.map((f) => Math.round(f.hp)), at: m.f.map((f) => [f.x, f.y, f.z].map((v) => +v.toFixed(1))) }; },

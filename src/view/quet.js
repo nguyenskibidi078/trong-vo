@@ -1,6 +1,7 @@
 // Vệt quét của vũ khí: dải sáng dựng từ đúng đường mà lưỡi vừa đi qua, nên dáng vung thế nào thì vệt cong thế ấy
 import * as THREE from 'three';
 import { NOISE, OPT, shared } from './glsl.js';
+import { goc } from './trangphuc.js';
 
 const N = 40, SUB = 6, LAST = 0.15; // số lát, số lát chen giữa hai khung hình, vệt sống mấy giây
 // in, out: đầu trong và đầu ngoài của lưỡi tính dọc cán; upto: nét nào sau phần này của đòn thì thôi vẽ. Tướng nào chưa khai thì chưa có vệt
@@ -9,6 +10,7 @@ const STYLE = {
   loi: { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [0.42, 1.0, 2.9], body: [0.05, 0.11, 0.34] },
   son: { in: -0.62, out: -1.52, upto: 0.56, k: 1, hot: [1.7, 1.3, 0.42], body: [0.30, 0.25, 0.16] },
   thuy: { in: -0.45, out: -1.66, upto: 0.5, k: 2, hot: [0.55, 1.7, 1.9], body: [0.03, 0.26, 0.34] },
+  'thuy-long': { in: -0.45, out: -1.66, upto: 0.5, k: 2, hot: [2.1, 1.35, 0.42], body: [0.03, 0.30, 0.46] },
   giong: { in: -1.45, out: -2.45, upto: 0.78, k: 3, hot: [2.2, 0.95, 0.24], body: [0.34, 0.12, 0.04] },
   'giong+': { in: -0.7, out: -2.2, upto: 0.5, k: 3, hot: [3.0, 1.1, 0.2], body: [0.7, 0.16, 0.03] },
   hoa: { in: -0.95, out: -1.62, upto: 0.56, k: 4, hot: [0.95, 0.88, 0.74], body: [0.012, 0.013, 0.02] },
@@ -36,7 +38,7 @@ function make(scene, st) {
 export const warmSweep = () => Object.values(STYLE).slice(0, 1).map((st) => { const T = make(new THREE.Group(), st); T.m.visible = true; return T.m; });
 // Mỗi khung hình gọi một lần cho mỗi người. T: vệt của lần trước, M: người đang cầm vũ khí
 export function sweep(T, M, id, foe, dt, scene) {
-  const st = STYLE[id], hold = M.fig.hold; if (!st || !hold) { T?.drop(); return null; } if (T && T.st !== st) { T.drop(); T = null; } T ??= make(scene, st); const L = T.list;
+  const st = STYLE[id] ?? STYLE[goc(id)], hold = M.fig.hold; if (!st || !hold) { T?.drop(); return null; } if (T && T.st !== st) { T.drop(); T = null; } T ??= make(scene, st); const L = T.list;
   for (const e of L) e.t += dt; while (L.length && L.at(-1).t > LAST) L.pop();
   const G = M.g, on = M.fig.root.visible && G, sw = on && G.go; hold.updateWorldMatrix(true, false); hold.matrixWorld.decompose(p, q, s);
   if (sw && dt > 0 && G.t < st.upto && T.was) { // quay nhanh thì một khung hình đi cả thước, phải chen lát ở giữa cho cong

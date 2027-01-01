@@ -11,6 +11,7 @@ import { ARROW, dan_ten, oc, vet } from './ten.js';
 import { duoi, lua, san, vuot } from './hon.js';
 import { sweep, warmSweep } from './quet.js';
 import { clearLuc } from './luc.js';
+import { BO, mac } from './trangphuc.js';
 import { KITS, RULES, TICK, tone } from '../sim/data.js';
 import { across, leap, ringOf, swat } from '../sim/skills.js';
 
@@ -414,19 +415,19 @@ export function buildEffects(scene) {
   }
 
   // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
-  const kits = {}, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR };
+  const kits = {}, bo = (by, id) => kits[mac(by, id)] ?? kits[id], rieng = (by, m) => { const id = m.f[by] && tone(m.f[by]), k = id && mac(by, id); return k && k !== id ? kits[k] : null; }, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR };
   return {
     art: () => art, kit: (id) => kits[id], KIND,
     // build: dựng trước một bộ mà chưa dùng, install: đưa bộ đã dựng vào sân. Bộ chung phải đi trước
     build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
-    install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
+    install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; if (BO[id]) return k; /* trang phục: chỉ bên nào mặc mới dùng, không đè lên của bản thường */ Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
     emit, temp, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz
     sync(m, me, back, dt, real = dt) {
       now = m; lenses.length = 0; for (const L of live.values()) L.seen = false;
       const busy = m.phase === 'cut', b = busy ? 0 : back; lag = b; // đang cắt cảnh thì cất hết chiêu còn trên sân, kẻo chúng đứng lù lù giữa hình
-      for (const s of busy ? [] : m.shots) { const c = s.lag === 1 ? 0.5 + b * TICK * 0.5 : s.lag === 2 ? b * TICK * 0.5 : b * TICK, B = c / TICK, L = entity('s' + s.id + s.kind + s.by, makeShot[s.kind], s, s.by !== me, { x: s.x - s.vx * B, y: s.y - s.vy * B, z: s.z - s.vz * B }); if (L.raw) L.g.position.set(0, 0, 0); else face(L.g, dir.set(s.vx, s.kind === 'wave' ? 0 : s.vy, s.vz)); as(m.f[s.by] ? tone(m.f[s.by]) : null, s.by !== me, () => { L.spin?.(); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([L.g.position.clone(), L.lens]); if (s.by !== me && s.kind === 'void') { if (!L.halo) L.g.add((L.halo = glow(GEO.quad, 15))); L.halo.scale.setScalar(s.r * 2); } }
-      for (const q of busy ? [] : m.zones) { if (q.kind === 'cage' && q.t >= q.delay && !live.has('q' + q.id + q.kind + q.by)) continue; /* vòng núi đã sập trong đoạn phim, hết phim đừng dựng lại */ const L = entity('q' + q.id + q.kind + q.by, makeZone[q.kind], q, q.by !== me, q); as(m.f[q.by] ? tone(m.f[q.by]) : null, q.by !== me, () => { L.up((q.t - b * TICK) / TICK); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([V(q.x, q.y + L.lensY, q.z), L.lens]); }
+      for (const s of busy ? [] : m.shots) { const c = s.lag === 1 ? 0.5 + b * TICK * 0.5 : s.lag === 2 ? b * TICK * 0.5 : b * TICK, B = c / TICK, L = entity('s' + s.id + s.kind + s.by, rieng(s.by, m)?.shot?.[s.kind] ?? makeShot[s.kind], s, s.by !== me, { x: s.x - s.vx * B, y: s.y - s.vy * B, z: s.z - s.vz * B }); if (L.raw) L.g.position.set(0, 0, 0); else face(L.g, dir.set(s.vx, s.kind === 'wave' ? 0 : s.vy, s.vz)); as(m.f[s.by] ? tone(m.f[s.by]) : null, s.by !== me, () => { L.spin?.(); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([L.g.position.clone(), L.lens]); if (s.by !== me && s.kind === 'void') { if (!L.halo) L.g.add((L.halo = glow(GEO.quad, 15))); L.halo.scale.setScalar(s.r * 2); } }
+      for (const q of busy ? [] : m.zones) { if (q.kind === 'cage' && q.t >= q.delay && !live.has('q' + q.id + q.kind + q.by)) continue; /* vòng núi đã sập trong đoạn phim, hết phim đừng dựng lại */ const L = entity('q' + q.id + q.kind + q.by, rieng(q.by, m)?.zone?.[q.kind] ?? makeZone[q.kind], q, q.by !== me, q); as(m.f[q.by] ? tone(m.f[q.by]) : null, q.by !== me, () => { L.up((q.t - b * TICK) / TICK); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([V(q.x, q.y + L.lensY, q.z), L.lens]); }
       for (const [k, L] of live) if (!L.seen) { live.delete(k); L.bye && !busy ? as(L.id, L.foe, () => L.bye()) : free(L.g); }
       if (!busy) U.uDark.value += ((m.zones.some((q) => q.kind === 'eclipse' && q.t < q.life) ? 0.6 : m.zones.some((q) => q.kind === 'heaven' && q.t < q.life) ? 0.5 : m.zones.some((q) => q.kind === 'cloud' && q.t < q.life) ? 0.32 : 0) - U.uDark.value) * (1 - Math.exp(-real * 7)); // nhật thực, Trời Giáng: cả sân tối sầm
       for (const k in kits) kits[k].frame?.(m, me, dt, busy);
@@ -435,7 +436,7 @@ export function buildEffects(scene) {
       // chiêu đang gồng
       m.f.forEach((f, i) => {
         const a = f.act, foe = i !== me, key = a && tone(f) + a.key; if (rigs[i]) rigs[i].o.visible = !busy; if (!busy) as(tone(f), foe, () => gallop(f, i, foe, dt)); if (winds[i] && winds[i].key !== key) { free(winds[i].o); winds[i] = null; }
-        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(o); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; if (kits[tone(f)]?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
+        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(o); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; if (bo(i, tone(f))?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
         if (key === 'thuyx' && a.spot && !foe) { const o = W ?? put(decal(8, a.r)); set(o, 'uR', a.r); o.position.set(a.spot.x, a.spot.y + 0.06, a.spot.z); }
         else if (key === 'hov') { const o = W ?? put((() => { const g = new THREE.Group(), s = star(foe); g.add(decal(7, KITS.ho.v.r, foe), s.g); g.userData.set = s.set; return g; })()), k = clamp(t / (KITS.ho.v.wind / TICK)); o.position.set(f.x, f.y + 0.06, f.z); set(o.children[0], 'uQ', k); o.children[1].position.y = 2.4 + (SUN - 2.4) * ease(k); o.userData.set(0.15 + 1.3 * k, 0); if (dt > 0) emit(4, k > 0.6 ? STAR : EMBER, { at: [f.x, f.y + o.children[1].position.y, f.z], inward: 5, life: [0.25, 0.5], size: [0.06, 0.2] }); }
         else if (key === 'hox') { // luồng hút hình nón xoay theo tâm ngắm; đã ngậm được địch thì thôi hút
@@ -452,14 +453,14 @@ export function buildEffects(scene) {
           const K = (f.ride ? KITS.giong.ride : KITS[f.id]).f, k = clamp((t * TICK) / (K.wind ?? RULES.ult.wind)), o = W ?? put(glow(GEO.beam, 12, { foe, seed: 1 })), low = f.id === 'thuy' || f.id === 'giong', d = low ? [a.flat?.[0] ?? 0, 0, a.flat?.[1] ?? 1] : a.dir ?? [0, 0, 1]; o.scale.set(f.id === 'thuy' ? K.half * 2 : K.r * 1.6, 1, (K.range ?? 9) * (0.3 + 0.7 * k)); o.position.set(f.x, low ? 0.08 : f.y + 1.1, f.z); dir.set(...d); face(o, dir); set(o, 'uQ', (foe ? 0.35 : 0.16) * (0.4 + k)); if (dt > 0) emit(3, f.id === 'thuy' ? GOLD : f.id === 'giong' ? EMBER : STAR, { at: [f.x, f.y + 1.1, f.z], inward: 2.4, life: [0.2, 0.4], size: [0.05, 0.16] }); }
       });
       for (let i = temps.length - 1; i >= 0; i--) { const T = temps[i]; T.t += T.raw ? real : dt; if (T.t < 0) continue; T.o.visible = true; if (as(T.id, T.foe, () => T.fn?.(T.o, clamp(T.t / T.life))) === true || T.t >= T.life) { free(T.o); temps.splice(i, 1); } }
-      if (!busy) riders.forEach((M, i) => { const f = m.f[i]; if (f && M?.fig) trails[i] = sweep(trails[i], M, tone(f), i !== me, dt, scene); }); else trails.forEach((q) => q?.hide());
+      if (!busy) riders.forEach((M, i) => { const f = m.f[i]; if (f && M?.fig) trails[i] = sweep(trails[i], M, mac(i, tone(f)), i !== me, dt, scene); }); else trails.forEach((q) => q?.hide());
       art?.tick(); if (!busy) rings.forEach((r, i) => { r.t += dt; const q = U.uRing.value[i]; q.z = r.t * 26; q.w = r.t < 1.6 ? r.p * Math.exp(-r.t * 2.6) : 0; });
     },
     // Hình bắn ra một lần theo sự kiện của nhịp vừa chạy
     on(e, m, me) {
       const f = e.by != null ? m.f[e.by] : null, now = () => m.f[e.by], // chơi online, mỗi lần tua lại là m.f được thay mới, nên hình bám nhân vật phải hỏi lại chứ không giữ f
         id = f && tone(f, e), foe = e.by !== me, matter = MATTER[id], p = [e.x, (e.y ?? 0) + 1, e.z];
-      now.m = () => m; who.id = id; who.foe = foe; if (kits[id]?.on?.(e, m, foe, now, lean, id)) return;
+      now.m = () => m; who.id = id; who.foe = foe; if (bo(e.by, id)?.on?.(e, m, foe, now, lean, id)) return;
       if (e.t === 'cast') { if (RIDES[id]?.includes(e.key)) mount(now, foe, id, e.key, e.by); }
       else if (e.t === 'slash' && id === 'cao') { const yaw = f.yaw + PI, q = [e.x + S(yaw) * 1.35, e.y + 1.42, e.z + Math.cos(yaw) * 1.35], o = oc(0, e.n === 3 ? 1 : 0.55, foe); lean[e.by] = 0; o.position.set(...q); o.rotation.y = yaw; temp(o, 0.24, (_, k) => { o.set('uQ', 0.15 + 0.95 * k); o.set('uFade', 1 - ease((k - 0.5) / 0.5)); }); flash(...q, e.n === 3 ? 1.1 : 0.6); }
       else if (e.t === 'slash') { // đánh thường: phải, trái, xoay người, bổ dọc

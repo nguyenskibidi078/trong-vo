@@ -27,7 +27,7 @@ export function unpackWater(raw) {
 
 // ---------- Tô nước ----------
 const WATER = /* glsl */`
-uniform float uFoe;
+uniform float uFoe; float vien=1.;
 vec3 foamOf(vec3 N){ float w=smoothstep(-.7,.95,dot(N,uL)); vec3 c=uFoe>.5?mix(vec3(.17,.10,.36),vec3(1.06,.66,.84),w):mix(vec3(.05,.27,.38),vec3(.78,1.0,1.04),w); return c*(.72+.30*dome(N,.9)); }
 // thin: chỗ nước mỏng thì sáng và trong, foam: bọt trắng
 vec3 water(vec3 N,vec3 V,float thin,float foam){
@@ -37,6 +37,9 @@ vec3 water(vec3 N,vec3 V,float thin,float foam){
   vec3 c=b*(uKeyC*.30*(.30+.95*max(nl,0.))+dome(N,.6)*.75+.18); c+=lite*thin*thin*.16;
   c+=lite*pow(max(dot(-V,normalize(vec3(uL.x,.2,uL.z))),0.),3.)*thin*.5;
   c+=soi(reflect(-V,N),.12)*(.03+.55*fr); c+=uKeyC*pow(max(dot(N,normalize(uL+V)),0.),70.)*.95;
+  #ifdef LONG
+  c+=lite*thin*(.10+.30*fr); c=mix(c,uFoe>.5?vec3(1.5,.75,.85):vec3(1.9,1.12,.34),smoothstep(.10,.34,foam)*smoothstep(.74,.42,foam)*.62*vien); // viền vàng chạy giữa nước và bọt
+  #endif
   return mix(c,foamOf(N),foam)*(1.-.35*uDark); }
 const vec3 PINK=vec3(1.75,.30,.78);
 `;
@@ -78,7 +81,7 @@ void main(){ vT=uv; vec3 o=(modelMatrix*vec4(0.,0.,0.,1.)).xyz; float s=length(m
 const TUNG_F = HEAD + /* glsl */`uniform sampler2D tT; uniform vec4 uCell; uniform float uN; varying vec2 vT; varying float vF; varying vec3 vX,vY,vZ;
 vec4 at(float i){ vec2 g=vec2(mod(i,8.),floor(i/8.)); vec2 p=vec2(vT.x,1.-vT.y); return texture2D(tT,vec2((g.x+p.x)*uCell.x,uCell.z+(g.y+p.y)*uCell.y)); }
 void main(){ float f=clamp(uQ,0.,.9999)*(uN-1.),i=floor(f),k=f-i; vec4 A=at(i),B=at(i+1.); float a=mix(A.a,B.a,k); a=smoothstep(.22,.60,a)*vF*smoothstep(0.,.07,min(vT.x,1.-vT.x))*smoothstep(0.,.05,1.-vT.y); if(a<.01) discard; vec3 d=(A.rgb*A.a*(1.-k)+B.rgb*B.a*k)/max(A.a*(1.-k)+B.a*k,.001);
-  vec2 n=(d.xy*2.-1.)*1.08; vec3 N=normalize(vX*n.x+vY*n.y+vZ*sqrt(max(1.-dot(n,n),.05))),V=vZ; float b=d.z,foam=smoothstep(.58,1.02,b+.16*(texture2D(tB,vT*1.7+uSeed).r-.3))*.92; vec3 c=water(N,V,smoothstep(.05,.70,b)*.85+.15,foam);
+  vec2 n=(d.xy*2.-1.)*1.08; vec3 N=normalize(vX*n.x+vY*n.y+vZ*sqrt(max(1.-dot(n,n),.05))),V=vZ; float b=d.z,foam=smoothstep(.58,1.02,b+.16*(texture2D(tB,vT*1.7+uSeed).r-.3))*.92; vien=.18; vec3 c=water(N,V,smoothstep(.05,.70,b)*.85+.15,foam);
   a*=uFade; gl_FragColor=vec4(c*a,a); }`;
 
 // ----- Dải nước: nhát chém, đai nước -----
@@ -101,7 +104,11 @@ void main(){ float r=length(vP),a=atan(vP.y,vP.x),R=uR.x*.90,al=0.; vec3 V=norma
     N=normalize(vec3(0.,1.,0.)+vec3(ta.x,0.,ta.y)*dh*-.55+vec3(rd.x,0.,rd.y)*(-.35-.5*dh*.6)+(b.bgr-.5)*.7); float foam=clamp(smoothstep(.62,1.,arm)*(.35+1.1*b.r)+smoothstep(.48,.8,b2.r)*.5*smoothstep(.2,.7,p)+smoothstep(.80,.97,p+.10*(b.b-.5))*(.5+.8*b.r),0.,1.)*smoothstep(.10,.42,p);
     c=water(N,V,smoothstep(.15,1.,p)*.5+.25*arm,foam); c*=smoothstep(-.05,.55,p)*.85+.15; al=smoothstep(R,R*.93,r+.35*(b.b-.5))*smoothstep(0.,.22,uT); }
   else if(uK==1){ // cá voi sắp trồi: vũng nước sẫm dần, bóng cá lớn lên, lưới bong bóng khép lại
-    float k=clamp(uQ,0.,1.); vec2 w=vP/(R*(.30+.62*k)); float hw=.34*smoothstep(-1.05,.15,w.y)*sqrt(max(1.-w.y*w.y,0.))+.035*step(abs(w.y+.4),.6),ax=abs(w.x); float d=max(ax-hw,abs(w.y)-1.); d=min(d,max(abs(w.y-.22+(ax-.25)*.75)-.085*(1.1-ax),ax-.92)); d=min(d,max(abs(w.y+1.0+ax*.30)-.13*(1.-ax*1.7),ax-.55)); float sil=smoothstep(.07,-.05,d);
+    float k=clamp(uQ,0.,1.); vec2 w=vP/(R*(.30+.62*k)); float hw=.34*smoothstep(-1.05,.15,w.y)*sqrt(max(1.-w.y*w.y,0.))+.035*step(abs(w.y+.4),.6),ax=abs(w.x); float d=max(ax-hw,abs(w.y)-1.); d=min(d,max(abs(w.y-.22+(ax-.25)*.75)-.085*(1.1-ax),ax-.92)); d=min(d,max(abs(w.y+1.0+ax*.30)-.13*(1.-ax*1.7),ax-.55)); 
+    #ifdef LONG
+    d=9.; // Long Vương: bóng rồng cuộn do rong.js vẽ
+    #endif
+    float sil=smoothstep(.07,-.05,d);
     vec3 b=texture2D(tB,vP*.16+vec2(uTime*.10,uTime*.07)).rgb,b2=texture2D(tB,vP*.27-vec2(uTime*.13,0.)).rgb; float wob=sin(r*4.-uTime*13.)*k; N=normalize(vec3((b.b-.5)*1.2+(b2.g-.5)*.4+vP.x/max(r,.1)*wob*.35,1.,(b2.b-.5)*1.2+vP.y/max(r,.1)*wob*.35)); c=water(N,V,.25+.35*b.b,smoothstep(.55,.85,b.r)*.30); c*=mix(1.,.12+.25*(1.-k),sil); c+=(uFoe>.5?PINK*.5:vec3(.05,.75,.75))*smoothstep(.09,.0,abs(d))*k*k*.55;
     float net=0.; for(int j=0;j<2;j++){ float n=j==0?26.:19.,rr=R*(1.0-.40*k-.13*float(j)),g=a*n/6.2832+uTime*(j==0?3.:-2.4),id=floor(g),sz=(.10+.13*h21(vec2(mod(id,n),float(j))))*(.7+.6*k); vec2 o=vec2((fract(g)-.5)*6.2832/n*rr,r-rr-.12*sin(id*2.3+uTime*9.)); float l=length(o)/sz; net=max(net,smoothstep(1.,.86,l)*(.22+.78*smoothstep(.55,.95,l))+smoothstep(.30,.10,length(o/sz-vec2(-.35,.35)))); } net=clamp(net,0.,1.); c=mix(c,foamOf(vec3(0.,1.,0.))*1.25,net*.9);
     al=max(smoothstep(R,R*.86,r+.5*(b.b-.5))*(.70+.25*k),net); }
@@ -139,10 +146,11 @@ void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<0.
   float edge=abs(v-tip+.012)-.050*a.g-.030*b.r,foam=max(smoothstep(.045,.0,edge)*(.55+.6*e.r),max(web*.62*(.25+.75*hi),str*.42)); float foot=smoothstep(.0,1.6,2.6*texture2D(tB,vec2(vZ*.055,uTime*.16)).r+.7-vW.y); foam=max(foam,foot*(.45+.7*texture2D(tB,vec2(vZ*.16,vW.y*.22-uTime*.5)).r)); foam=clamp(foam,0.,1.);
   vec3 c=water(N,V,clamp(thin+.18*e.g*near,0.,1.),foam); c+=vec3(.02,.36,.40)*thin*thin*.9; float fr=pow(1.-clamp(dot(N,V),0.,1.),3.); c+=vec3(.95,.55,.20)*fr*.05*(1.-foam)*smoothstep(8.,18.,vW.y); c*=mix(.55,1.,smoothstep(-1.,11.,vW.y))*1.5; c*=mix(vec3(.62,1.02,1.10),vec3(.95,1.,1.),foam*.8); gl_FragColor=vec4(c,1.); }`;
 
-export function createNuoc(A, T) {
+// X: trang phục thay thú (khoi), vòi (grip), màu đèn (LAM, HONG) và thêm defs cho shader; không có thì là Thủy Tinh thường
+export function createNuoc(A, T, X = {}) {
   const { temp, set, emit, ring, flash, lay, shards, streak, KIND } = T, { GOLD, MIST, DROP } = KIND;
-  const mesh = (geo, vert, frag, o, u, order) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...o, uniforms: uni(A, u), vertexShader: vert, fragmentShader: frag })); m.frustumCulled = false; m.renderOrder = order; return m; };
-  const khoi = (k, foe, o = {}) => { const m = mesh(A.geo[k], KHOI_V, KHOI_F, { side: k === 're' ? THREE.DoubleSide : THREE.FrontSide }, { tC: { value: A.tex.khoi }, tN: { value: A.tex.huong }, uK: { value: K[k] }, uLow: { value: o.low ?? -0.6 } }, 0); set(m, 'uFoe', foe ? 1 : 0); return m; };
+  const mesh = (geo, vert, frag, o, u, order) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...o, defines: { ...X.defs }, uniforms: uni(A, u), vertexShader: vert, fragmentShader: frag })); m.frustumCulled = false; m.renderOrder = order; return m; };
+  const khoi = (k, foe, o = {}) => { const r = X.khoi?.(k, foe, o); if (r) return r; const m = mesh(A.geo[k], KHOI_V, KHOI_F, { side: k === 're' ? THREE.DoubleSide : THREE.FrontSide }, { tC: { value: A.tex.khoi }, tN: { value: A.tex.huong }, uK: { value: K[k] }, uLow: { value: o.low ?? -0.6 } }, 0); set(m, 'uFoe', foe ? 1 : 0); return m; };
   // Nước tung: tên tờ, chỗ, cỡ (1 là cỡ dựng), tốc độ
   const tung = (k, foe, p, s, { rate = 1, delay = 0, flip = Math.random() < 0.5 ? -1 : 1, spin = 0, fade = 1, y = 0 } = {}) => { const c = A.tung[k], m = mesh(CARD, TUNG_V, TUNG_F, PRE, { tT: { value: A.tex.tung }, uCell: { value: new THREE.Vector4(c.u, c.v, c.y, 0) }, uN: { value: c.n }, uSize: { value: new THREE.Vector2(c.wide, c.tall) }, uFlip: { value: flip }, uPull: { value: c.wide * 0.42 }, uSpin: { value: spin } }, 5); set(m, 'uFoe', foe ? 1 : 0); m.position.set(p.x, (p.y ?? 0) + y, p.z); m.scale.setScalar(s); return temp(m, c.T / rate, (_, q) => { set(m, 'uQ', q); set(m, 'uFade', fade * (1 - ease((q - 0.8) / 0.2))); }, { delay }); };
   const san = (k, foe, w, h = w) => { const m = mesh(k === 3 ? LANE : QUAD, SAN_V, SAN_F, PRE, { uK: { value: k }, uR: { value: new THREE.Vector2(w, h) } }, 2); set(m, 'uFoe', foe ? 1 : 0); return m; };
@@ -160,7 +168,7 @@ export function createNuoc(A, T) {
   const grip = (q, foe) => { const m = mesh(ARMS, VOI_V, VOI_F, { side: THREE.FrontSide }, { tO: { value: A.tex.voi }, uR: { value: q.r * 1.02 } }, 0); set(m, 'uFoe', foe ? 1 : 0); return seeded(m, q); };
   const WALL = new THREE.CylinderGeometry(1, 0.86, 1, 56, 5, true).translate(0, 0.5, 0);
 
-  const LAM = [0.55, 1.5, 1.75], HONG = [2.3, 0.75, 1.3], sang = (foe, k) => (foe ? HONG : LAM).map((c) => c * k);
+  const { LAM = [0.55, 1.5, 1.75], HONG = [2.3, 0.75, 1.3] } = X, sang = (foe, k) => (foe ? HONG : LAM).map((c) => c * k);
   // Nước đổ ầm xuống: hắt sáng, dội không khí, sóng chạy trên hoa văn sân
   const do_ = (p, k, foe) => { den(p.x, (p.y ?? 0) + 1.4, p.z, 7 + 4 * k, sang(foe, 0.6 * k), 0.45); song(p.x, (p.y ?? 0) + 0.8, p.z, 2.4 + 2.4 * k, 0.5 + 0.4 * k, 0.45); toi(0.14 + 0.13 * k, 0.6); if ((p.y ?? 0) < 0.4) van(p.x, p.z, 6 + 5 * k, sang(foe, 0.7), 1); };
   // Mưa rơi lại sau cột nước, lác đác mấy giây
@@ -184,16 +192,16 @@ export function createNuoc(A, T) {
       const bye = () => { const p = g.position.clone(), a = V().copy(v).normalize(); temp(g, 0.24, (o, k) => { o.position.copy(p).addScaledVector(v, 0.13 * (1 - (1 - k) ** 2)); set(fish, 'uFade', 1 - k); set(b, 'uFade', 0.9 * (1 - k)); }); const h = { x: p.x + a.x * 0.6, y: Math.max(0, p.y - 0.9), z: p.z + a.z * 0.6 }; tung('vanh', foe, h, 0.34 * big, { rate: 1.9 }); if (h.y < 0.4) wet(foe, h, 1.5 * big, 1.6); giot(14, [p.x, Math.max(p.y, 0.1), p.z], [s.vx * 0.25, 2, s.vz * 0.25], 0.9); };
       return { g, spin, bye, trail: () => { const p = [g.position.x, g.position.y, g.position.z]; giot(2, p, [s.vx * 0.4, 0.5, s.vz * 0.4], 0.7, { box: 0.5, life: [0.2, 0.45], g: 8 }); if (Math.random() < 0.5) mist(1, p, { box: 0.3, v: [s.vx * 0.15, 0.3, s.vz * 0.15], size: [0.3, 0.8] }); } }; },
     // Dâng Nước: con sóng nặn sẵn, ngọn cuộn về trước, ba cá kiếm vọt qua ngọn
-    wave: (s, foe) => { const g = new THREE.Group(), w = khoi('song', foe, { low: -0.05 }), born = U.uTime.value, dx = s.vx / F.speed, dz = s.vz / F.speed, pod = [-3.7, 0.7, 4.3].map((x) => { const o = khoi('sword', foe, { low: 0.02 }); o.position.x = x; o.scale.setScalar(1.25); o.rotation.order = 'YXZ'; g.add(o); return o; }); w.position.z = -0.35; g.add(w); lane(foe, { x: s.x, z: s.z }, dx, dz, F.range + 1, F.half * 2.1, 2.7, F.range / F.speed);
-      let next = 0; const spin = () => { const t = U.uTime.value - born; if (t > next) { next = t + 0.11; const a = g.rotation.y, u = (Math.random() - 0.5) * F.half * 1.7; tung('vanh', foe, { x: g.position.x + C(a) * u - S(a) * 1.4, z: g.position.z - S(a) * u - C(a) * 1.4 }, foe ? 0.5 : 0.85, { rate: 1.5 }); den(g.position.x, 1.2, g.position.z, 9, sang(foe, 0.6), 0.2); } set(w, 'uQ', ease(t / 0.16)); pod.forEach((o, i) => { const h = U.uTime.value * 6.5 + i * 2.1; o.position.y = 0.35 + 0.95 * S(h); o.position.z = -0.7 + 0.4 * S(h * 0.7); o.rotation.set(-0.75 * C(h), 0.3 * S(h * 0.5 + i), 0); }); };
+    wave: (s, foe) => { const g = new THREE.Group(), w = khoi('song', foe, { low: -0.05 }), born = U.uTime.value, dx = s.vx / F.speed, dz = s.vz / F.speed, pod = [-3.7, 0.7, 4.3].map((x, i) => { const o = khoi('sword', foe, { low: 0.02, pod: i }); o.position.x = x; o.scale.setScalar(1.25); o.rotation.order = 'YXZ'; g.add(o); return o; }); w.position.z = -0.35; g.add(w); lane(foe, { x: s.x, z: s.z }, dx, dz, F.range + 1, F.half * 2.1, 2.7, F.range / F.speed);
+      let next = 0; const spin = () => { const t = U.uTime.value - born; if (t > next) { next = t + 0.11; const a = g.rotation.y, u = (Math.random() - 0.5) * F.half * 1.7; tung('vanh', foe, { x: g.position.x + C(a) * u - S(a) * 1.4, z: g.position.z - S(a) * u - C(a) * 1.4 }, foe ? 0.5 : 0.85, { rate: 1.5 }); den(g.position.x, 1.2, g.position.z, 9, sang(foe, 0.6), 0.2); } set(w, 'uQ', ease(t / 0.16)); pod.forEach((o, i) => { if (o.userData.way) return; const h = U.uTime.value * 6.5 + i * 2.1; o.position.y = 0.35 + 0.95 * S(h); o.position.z = -0.7 + 0.4 * S(h * 0.7); o.rotation.set(-0.75 * C(h), 0.3 * S(h * 0.5 + i), 0); }); };
       const bye = () => { const p = g.position.clone(); temp(g, 0.34, (_, k) => { g.position.set(p.x + dx * 1.6 * k, 0, p.z + dz * 1.6 * k); set(w, 'uQ', 1 - 0.75 * k * k); [w, ...pod].forEach((o) => set(o, 'uFade', 1 - ease(k))); }); for (let i = -1; i <= 1; i++) tung('vanh', foe, { x: p.x + dz * i * 3.7, z: p.z - dx * i * 3.7 }, 0.62, { rate: 1.3, delay: 0.03 * (i + 1) }); };
       return { g, spin, bye, trail: () => { const a = g.rotation.y, at = (u, y) => [g.position.x + C(a) * u + S(a) * 0.7, y, g.position.z - S(a) * u + C(a) * 0.7]; for (let i = 0; i < 3; i++) { const u = (Math.random() - 0.5) * F.half * 2; giot(3, at(u, 1.05), [S(a) * 13, 3.2, C(a) * 13], 0.8, { box: 0.4, life: [0.25, 0.6] }); } mist(1, at((Math.random() - 0.5) * F.half * 2, 0.8), { box: 0.5, v: [S(a) * 14, 1.8, C(a) * 14] }); if (Math.random() < 0.3) emit(1, GOLD, { at: at((Math.random() - 0.5) * F.half * 2, 1), box: 0.4, v: [S(a) * 9, 2.5, C(a) * 9], speed: [0, 2], life: [0.4, 0.9], size: [0.06, 0.15], g: 9 }); } }; },
   };
 
   const zone = {
     // Vòi Bạch Tuộc: xoáy nước trên sân, đai nước cuộn quanh, tám vòi
-    whirl: (q, foe) => { const g = new THREE.Group(), d = san(0, foe, q.r * 1.12), arms = grip(q, foe), B = [[1.0, 0.62, 1], [0.70, 0.46, 1.25]].map(([r, h, w]) => { const b = dai(WALL, foe, { fly: true, rep: 1, wall: 1 }); b.userData = { r, h, w }; g.add(b); return b; }), end = q.life / TICK; d.position.y = 0.05; g.add(d, arms); const cao = foe ? 1.25 : 2.6; do_(q, 0.7, foe);
-      return { g, up: (t) => { const k = ease(t / 0.3), out = 1 - ease((t - end + 0.12) / 0.12); set(d, 'uFade', out); set(d, 'uT', t); set(arms, 'uT', t); set(arms, 'uQ', ease(t / 0.3) + ease((t - end + 0.13) / 0.13)); arms.scale.y = cao * (0.25 + 0.75 * ease(t / 0.4)); if (t > end - 0.14 && t < end) im(0.75); for (const b of B) { const { r, h, w } = b.userData; b.scale.set(q.r * r * (1.08 - 0.08 * k), q.r * 0.33 * h * k * (1 + 0.12 * S(t * 9 * w)) + 0.01, q.r * r * (1.08 - 0.08 * k)); b.rotation.y = -t * 5.5 * w; b.position.y = 0.02; set(b, 'uFade', out * 0.95); } },
+    whirl: (q, foe) => { const g = new THREE.Group(), d = san(0, foe, q.r * 1.12), arms = X.grip?.(q, foe) ?? grip(q, foe), B = [[1.0, 0.62, 1], [0.70, 0.46, 1.25]].map(([r, h, w]) => { const b = dai(WALL, foe, { fly: true, rep: 1, wall: 1 }); b.userData = { r, h, w }; g.add(b); return b; }), end = q.life / TICK; d.position.y = 0.05; g.add(d, arms); const cao = foe ? 1.25 : 2.6; do_(q, 0.7, foe);
+      return { g, up: (t) => { const k = ease(t / 0.3), out = 1 - ease((t - end + 0.12) / 0.12); set(d, 'uFade', out); set(d, 'uT', t); set(arms, 'uT', t); set(arms, 'uQ', ease(t / 0.3) + ease((t - end + 0.13) / 0.13)); if (!X.grip) arms.scale.y = cao * (0.25 + 0.75 * ease(t / 0.4)); if (t > end - 0.14 && t < end) im(0.75); for (const b of B) { const { r, h, w } = b.userData; b.scale.set(q.r * r * (1.08 - 0.08 * k), q.r * 0.33 * h * k * (1 + 0.12 * S(t * 9 * w)) + 0.01, q.r * r * (1.08 - 0.08 * k)); b.rotation.y = -t * 5.5 * w; b.position.y = 0.02; set(b, 'uFade', out * 0.95); } },
         trail: () => { const a = Math.random() * 6.3, r = q.r * (0.7 + 0.3 * Math.random()); giot(3, [q.x + C(a) * r, q.y + 0.5, q.z + S(a) * r], [-S(a) * 8, 3.4, C(a) * 8], 0.7, { life: [0.3, 0.6] }); if (Math.random() < 0.4) mist(1, [q.x + C(a) * r, q.y + 0.3, q.z + S(a) * r], { v: [-S(a) * 4, 1.2, C(a) * 4] }); } }; },
     // Cá voi húc từ dưới mặt trống lên, cõng người trúng đòn bay vòng qua đỉnh rồi đâm đầu xuống. Đường bay theo leap() của phần luật, y như bản cũ
     whale: (q, foe) => {
@@ -208,7 +216,7 @@ export function createNuoc(A, T) {
   };
 
   return {
-    shot, zone,
+    shot, zone, nghe: { mesh, khoi, tung, san, wet, lane, chem, giot, mist, do_, mua, sang },
     // Cho đoạn phim: thú và chất nước của tường sóng (giữ nguyên phần dựng hình của lưới sóng)
     beast: (k, low = -99) => khoi(k, false, { low }), tung: (k, p, s, o) => tung(k, false, p, s, o), wet: (p, r, life) => wet(false, p, r, life), giot, mist, surf: (m) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: m.vertexShader, fragmentShader: SONG_F, uniforms: { ...uni(A, {}), uCurl: m.uniforms.uCurl, uRise: m.uniforms.uRise } }),
     warm: () => [khoi('shark'), khoi('re'), grip({ x: 0, z: 0, r: 1 }), san(0, false, 1), dai(CUT_GEO.arc, false), mesh(CARD, TUNG_V, TUNG_F, PRE, { tT: { value: A.tex.tung }, uCell: { value: new THREE.Vector4(0.1, 0.1, 0, 0) }, uN: { value: 24 }, uSize: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 1 }, uPull: { value: 0 }, uSpin: { value: 0 } }, 5)],
@@ -223,7 +231,7 @@ export function createNuoc(A, T) {
       if (e.t === 'fire' && e.key === 'v') { const q = { x: e.x + dx * 0.9, y: e.y, z: e.z + dz * 0.9 }; tung('vanh', foe, q, 0.26, { rate: 1.7 }); wet(foe, q, 1.5, 1.6); ring(e.x, e.z, 0.6); return true; }
       if (e.t === 'land' && e.kind === 'whale') { lean[e.by] = 1.3; do_(e, 1.6, foe); mua(e, e.r * 1.2, 7, 1.4, foe); tung('cot', foe, e, (foe ? 1 : 1.45) * (e.r / 3.7)); tung('vanh', foe, e, 1.25 * (e.r / 3.7), { delay: 0.05 }); wet(foe, e, e.r * 1.35, 3); giot(Math.round(60 * few), [e.x, e.y + 0.4, e.z], [0, 11, 0], 1.5, { box: 1.3, up: true, life: [0.6, 1.25], size: [0.08, 0.30] }); mist(16, [e.x, e.y + 0.4, e.z], { box: 1.5, v: [0, 3, 0], size: [0.9, 2.2] }); emit(24, GOLD, { at: [e.x, e.y + 0.3, e.z], box: 1.4, v: [0, 8, 0], speed: [1, 7], up: true, life: [0.8, 1.6], size: [0.05, 0.15], g: 8 }); ring(e.x, e.z, 0.9); return true; }
       if (e.t === 'land' && e.kind === 'slam') { lean[e.by] = 1.5; const s = e.r / 3.7; do_(e, 2.4, foe); mua(e, e.r * 1.6, 8, 1.8, foe); tung('vanh', foe, e, 1.9 * s); tung('cot', foe, e, (foe ? 1 : 1.7) * s, { delay: 0.05 }); tung('vanh', foe, e, 1.02 * s, { delay: 0.16, rate: 1.1 }); wet(foe, e, e.r * 1.9, 3.6); shards(30, e, 1.6); giot(Math.round(110 * few), [e.x, e.y + 0.4, e.z], [0, 8, 0], 2.2, { box: 1.6, up: true, life: [0.5, 1.2], size: [0.08, 0.34] }); for (let i = 0; i < 9; i++) { const a = i * 0.698; mist(4, [e.x + S(a) * 2, 0.4, e.z + C(a) * 2], { v: [S(a) * 7, 1.4, C(a) * 7], size: [1, 2.6], life: [0.5, 1.1] }); } emit(36, GOLD, { at: [e.x, e.y + 0.3, e.z], box: 1.4, v: [0, 9, 0], speed: [2, 8], up: true, life: [0.8, 1.7], size: [0.05, 0.16], g: 8 }); ring(e.x, e.z, 1.8); return true; }
-      if (e.t === 'land' && e.kind === 'whirl') { lean[e.by] = -0.9; const a = grip(e, foe), t0 = KITS.thuy.x.life / TICK, s = e.r / 3.7; a.position.set(e.x, e.y, e.z); const cao = foe ? 1.25 : 2.6; do_(e, 1.5, foe); mua(e, e.r, 5, 1.2, foe); temp(a, 0.62, (_, k) => { a.scale.y = cao * (1 - 0.55 * ease(k / 0.16));  set(a, 'uT', t0 + k * 0.2); set(a, 'uQ', 2); a.position.y = e.y - e.r * 1.1 * ease((k - 0.42) / 0.58); }); tung('vanh', foe, e, (foe ? 1.05 : 1.4) * s, { rate: 1.1 }); tung('cot', foe, e, (foe ? 0.8 : 1.25) * s, { delay: 0.04, rate: 1.05 }); wet(foe, e, e.r * 1.4, 2.8); giot(Math.round(60 * few), [e.x, e.y + 0.4, e.z], [0, 7, 0], 1.6, { box: 1, up: true }); mist(12, [e.x, e.y + 0.4, e.z], { box: 1.2, size: [0.8, 2] }); ring(e.x, e.z, 1); return true; }
+      if (e.t === 'land' && e.kind === 'whirl') { lean[e.by] = -0.9; const a = X.grip?.(e, foe) ?? grip(e, foe), t0 = KITS.thuy.x.life / TICK, s = e.r / 3.7; a.position.set(e.x, e.y, e.z); const cao = foe ? 1.25 : 2.6; do_(e, 1.5, foe); mua(e, e.r, 5, 1.2, foe); temp(a, 0.62, (_, k) => { if (!X.grip) a.scale.y = cao * (1 - 0.55 * ease(k / 0.16));  set(a, 'uT', t0 + k * 0.2); set(a, 'uQ', 2); a.position.y = e.y - e.r * 1.1 * ease((k - 0.42) / 0.58); }); tung('vanh', foe, e, (foe ? 1.05 : 1.4) * s, { rate: 1.1 }); tung('cot', foe, e, (foe ? 0.8 : 1.25) * s, { delay: 0.04, rate: 1.05 }); wet(foe, e, e.r * 1.4, 2.8); giot(Math.round(60 * few), [e.x, e.y + 0.4, e.z], [0, 7, 0], 1.6, { box: 1, up: true }); mist(12, [e.x, e.y + 0.4, e.z], { box: 1.2, size: [0.8, 2] }); ring(e.x, e.z, 1); return true; }
       if (e.t === 'gone' && e.kind === 'blade') return true; // cá kiếm tự vỡ trong bye()
       if (e.t === 'dash') { const p = { x: e.x, y: e.y, z: e.z }; tung('vanh', foe, p, 0.28, { rate: 2 }); mist(8, [e.x, e.y + 0.4, e.z], { box: 0.4, size: [0.3, 0.8] }); return true; }
       if (e.t === 'hit' && e.dmg > 0) { const big = e.dmg >= 90, mid = e.dmg >= 28, k = foe ? -1 : 1, an = -lean[e.by] * k + (Math.random() - 0.5) * 0.25, l = Math.hypot(e.x - f.x, e.z - f.z) || 1, ux = (e.x - f.x) / l, uz = (e.z - f.z) / l;

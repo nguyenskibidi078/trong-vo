@@ -41,6 +41,9 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         { float w=fbm3(vec2(vT.x*30.,vT.y*30.)),k=smoothstep(.24,.62,(dot(N,uL)*.5+.5)*mix(.66,1.,sh)*(.55+.45*m.x)+(w-.5)*.15); vec3 t=uKeyC*.17+uSkyC*.42+uMidC*.10; t=mix(vec3(dot(t,vec3(.33))),t,.45); vec3 s=base*mix(vec3(.36,.37,.42),vec3(1.12),k)*t; // mảng mực loang thay cho bóng mượt
           float e=smoothstep(.40,.14,max(dot(n,V),0.)+(w-.5)*.22); s=mix(s,vec3(.02,.022,.03),e*.55*smoothstep(.03,.25,dot(base,vec3(.33)))); c=mix(c,s,.72); c+=uKeyC*.10*pow(max(dot(reflect(-V,N),uL),0.),26.)*smoothstep(.45,.2,m.y)*sh; }
         #endif
+        #ifdef LONG
+        { float di=pow(.5+.5*sin(vW.y*5.2-uTime*3.1+vW.x*1.3),8.),fr=pow(1.-max(dot(N,V),0.),2.2); c+=base*n3.z*(1.5+3.2*di); c+=vec3(.08,.85,1.2)*di*smoothstep(.25,.6,m.z)*(.10+.55*fr); c+=vec3(.25,.55,.95)*fr*m.z*.28*m.x; } // mạch nước sáng chạy từ chân lên đầu, lướt qua vảy
+        #endif
         #ifdef HEAT
         float hot=uGlow*smoothstep(.25,.45,m.z),lock=uGlow*smoothstep(.07,.10,m.z)*smoothstep(.22,.18,m.z); vec2 q=vec2(vW.x+vW.z*.8,vW.y);
         if(hot>0.){ float w=fbm3(q*vec2(5.,3.2)-vec2(0.,uTime*1.1)),e=fbm3(q*vec2(13.,8.)-vec2(0.,uTime*2.2)); c=mix(c,c*vec3(1.5,.72,.5)+vec3(1.25,.17,.012)*smoothstep(.22,.78,w),hot); c+=vec3(2.6,.70,.09)*hot*(rim*.9+.55*smoothstep(.50,.80,e*.6+w*.5)); }
@@ -76,6 +79,18 @@ function cloak(torso) {
   m.position.set(0, 0.585, 0); m.renderOrder = 3; m.frustumCulled = false; m.userData.noShade = true; torso.add(m); return cloakU;
 }
 
+// Áo choàng của Long Vương: vẫn dáng bay và dòng chảy của áo choàng nước cũ, nhưng nước tự sáng, gân vàng rực hơn và có một con rồng bơi lượn trong áo
+function longCloak(torso, dai) {
+  const U_ = cloak(torso), m = torso.children.at(-1), S_ = m.material; S_.uniforms.tD = { value: dai };
+  S_.vertexShader = S_.vertexShader.replace('mix(.52,1.42,pow(v,.8))', 'mix(.56,1.74,pow(v,.8))').replace('-v*(1.40-', '-v*(1.47-');
+  S_.fragmentShader = S_.fragmentShader.replace('vec3(1.5,1.7,1.4)*sp', 'vec3(.7,.9,.8)*sp').replace('uniform float uTime', 'uniform sampler2D tD; uniform float uTime').replace('c=mix(c*(1.-.3*uDark)', `
+        c=c*1.25+vec3(.02,.42,.62)*pow(smoothstep(.42,.80,flow)+1e-4,2.)*(.55+.45*v)+vec3(1.5,.90,.26)*gold*.55+vec3(.10,.9,1.15)*fr*.5;
+        { float s=(v-.10)/.74,t=uTime*1.15,cx=.5+.20*sin(s*7.4-t*2.)*(.35+.65*s)+.05*sin(t*.7),sl=.20*7.4/.74*cos(s*7.4-t*2.)*(.35+.65*s); float w=(vT.x-cx)*mix(.56,1.74,pow(max(v,1e-4),.8))/1.47/sqrt(1.+sl*sl*1.0); // uốn tấm ảnh rồng thẳng theo đường lượn, đầu ở phía vai
+          vec2 q=vec2(1.-s*.97-.015,.5+w*4.1); vec2 dx=vec2(dFdx(vT.y),0.)*1.3,dy=vec2(dFdy(vT.y),0.)*1.3; vec4 d=s>0.&&s<1.&&q.y>.02&&q.y<.98?textureGrad(tD,q,dx,dy):vec4(0.);
+          float nhip=.75+.25*sin(uTime*2.+s*9.); c=mix(c,mix(d.rgb*1.5,vec3(2.0,1.18,.36)*(.35+1.1*dot(d.rgb,vec3(.4,.5,.1))),.72)*nhip,d.a*.92); c+=vec3(1.3,.75,.2)*exp(-abs(w)*17.)*step(0.,s)*step(s,1.)*.22; }
+        c=mix(c*(1.-.3*uDark)`); S_.needsUpdate = true; return U_;
+}
+
 // body: kết quả unpack(), map: { color, bump, stuff }
 function figure(size, body, map, defs, more) {
   const J = joints(size), mat = skinMat(map, defs, more), R = rig(J, body), mesh = new THREE.SkinnedMesh(body.geo, mat); mesh.frustumCulled = false; J.body.add(mesh); mesh.bind(R.skel, new THREE.Matrix4());
@@ -84,6 +99,10 @@ function figure(size, body, map, defs, more) {
 }
 export function thuyTinhMoi(body, map) {
   const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map); return Object.assign(F, { cloakU: cloak(F.torso), grip: [-0.4, 0.62], name: 'thuy' });
+}
+// Trang phục Long Vương: cùng bộ khớp, cỡ người và chỗ nắm với Thủy Tinh
+export function longVuongMoi(body, map) {
+  const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map, { LONG: 1 }); return Object.assign(F, { cloakU: longCloak(F.torso, map.dai), grip: [-0.4, 0.62], name: 'thuy', bo: 'thuy-long' });
 }
 // form(k): 0 là lúc đi bộ, 1 là lúc cưỡi ngựa cháy: giáp đỏ rực, tóc bốc lửa (tô ngay trong skinMat), lưng khoác lửa, giáo đổi thành bó tre. bare: tay không cầm gì
 export function thanhGiongMoi(body, map) {
@@ -125,4 +144,4 @@ export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0
 // Hồ Ly Tinh: hai vuốt gắn cứng trên cẳng tay nên hướng vũ khí luôn đi theo cẳng tay
 export const hoLyMoi = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map), { grip: [-0.05, 0.05], claw: true, name: 'ly', double: () => hoLyMoi(body, map) }); // double: bầy phân thân trong phim
 export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi };
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi };

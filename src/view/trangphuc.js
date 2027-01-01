@@ -1,0 +1,37 @@
+// Trang phục: chỉ đổi hình và tiếng, không đổi máu, tầm đánh hay nhịp chiêu. Luật trong src/sim/ không hề biết ai đang mặc gì.
+// Cả game gọi tướng bằng mã (thuy, hoa…). Trang phục có mã riêng (thuy-long); chỗ nào vẽ hay phát tiếng thì hỏi mac() xem bên ấy đang mặc mã nào, chưa có đồ riêng thì dùng của bản thường
+import { store } from './prefs.js';
+
+// Bốn cấp, cấp trên có luôn mọi thứ của cấp dưới. ti: tỉ lệ rơi, chac: hạ ngần này trùm thì chắc chắn có; phần đấu trùm sẽ dùng hai số này
+export const CAP = [null,
+  { ten: 'Men Lam', ti: 0.35, chac: 3, quyen: ['Khung tên và ảnh chân dung riêng'] },
+  { ten: 'Thổ Cẩm', ti: 0.12, chac: 10, quyen: ['Thông báo hạ gục riêng', 'Vệt chém đổi màu'] },
+  { ten: 'Sơn Son Thếp Vàng', ti: 0.05, chac: 25, quyen: ['Nút chiêu và thanh máu riêng', 'Đòn trúng tóe vàng'] },
+  { ten: 'Hóa Thần', ti: 0.015, chac: 60, quyen: ['Năm chiêu hiệu ứng riêng', 'Màn ra sân, màn kết liễu và tiếng riêng'] },
+];
+// Thêm một bộ: khai ở đây, hình người ở heroes.js, hiệu ứng ở kits.js, phần nào không khai thì tự lấy của bản thường
+export const BO = {
+  'thuy-long': { cua: 'thuy', cap: 4, ten: 'Long Vương', anh: ['dai'], ke: 'Vua Thủy Tề khoác giáp vảy rồng, sừng san hô, rồng vàng quấn vai.', ha: 'Long Vương giáng thế' },
+};
+export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, boCua = (id) => Object.keys(BO).filter((k) => BO[k].cua === id);
+
+// ---------- Ai đang mặc gì trong trận ----------
+const dang = ['', '']; // mã trang phục của bên 0 và bên 1, trống là bản thường
+export const sap = (a, b) => { dang[0] = a || ''; dang[1] = b || ''; };
+// id có thể là 'giong+' lúc cưỡi ngựa; bộ nào có dạng ấy thì khai thêm mã kèm dấu cộng
+export function mac(by, id) { const d = dang[by], up = id?.endsWith('+') ? '+' : ''; return d && BO[d].cua === (up ? id.slice(0, -1) : id) ? d + up : id; }
+
+// ---------- Tủ đồ của người chơi, lưu trong máy ----------
+const NAME = 'trong-vo-trang-phuc', at = globalThis.location, OPEN = /^(localhost|127\.0\.0\.1)$/.test(at?.hostname ?? '') && new URLSearchParams(at.search).has('mo'); // ?mo trên máy mình: có sẵn mọi bộ để thử
+export const clean = (raw) => { const co = (Array.isArray(raw?.co) ? raw.co : []).filter((k) => Object.hasOwn(BO, k)), on = {}; for (const [h, k] of Object.entries(raw?.on ?? {})) if (co.includes(k) && BO[k].cua === h) on[h] = k; return { co: [...new Set(co)], on }; };
+let q = clean(store((s) => JSON.parse(s.getItem(NAME)))), all = OPEN;
+const save = () => store((s) => s.setItem(NAME, JSON.stringify(q)));
+export const tu = {
+  co: (k) => all || q.co.includes(k),
+  on: (id) => (q.on[id] && tu.co(q.on[id]) ? q.on[id] : ''),
+  mac(id, k) { if (k && (BO[k]?.cua !== id || !tu.co(k))) return false; if (k) q.on[id] = k; else delete q.on[id]; save(); return true; },
+  nhan(k) { if (!Object.hasOwn(BO, k) || q.co.includes(k)) return false; q.co.push(k); save(); return true; }, // hạ trùm rơi đồ thì gọi chỗ này
+  mo() { all = true; }, // bản chơi thử
+};
+// Mã do máy bên kia gửi sang: chỉ nhận bộ có thật và đúng tướng họ chọn
+export const nhanMa = (k, id) => (typeof k === 'string' && Object.hasOwn(BO, k) && BO[k].cua === id ? k : '');

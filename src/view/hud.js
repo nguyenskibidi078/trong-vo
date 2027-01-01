@@ -4,6 +4,7 @@ import { hole, out, prey } from '../sim/skills.js';
 import { TOUCH } from './device.js';
 import { icon } from './icons.js';
 import { PREFS, keyName } from './prefs.js';
+import { capOf, mac } from './trangphuc.js';
 
 const $ = (id) => document.getElementById(id), p = new THREE.Vector3(), q = new THREE.Vector3();
 export const COLOR = { thuy: 'var(--thuy)', hoa: 'var(--hoa)', ho: 'var(--ho)', giong: 'var(--giong)', son: 'var(--tan)', loi: 'var(--loi)', cao: 'var(--cao)', ly: 'var(--ly)' };
@@ -36,7 +37,7 @@ export function buildHud() {
     },
     begin(m, i, face) {
       me = i;
-      [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; side[s].querySelector('img').src = face[m.f[k].id]; });
+      [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; side[s].querySelector('img').src = face[mac(k, m.f[k].id)] ?? face[m.f[k].id]; side[s].dataset.cap = capOf(mac(k, m.f[k].id)); });
       this.skills(m.f[i].id); $('nums').textContent = ''; $('combo').className = '';
     },
     say(t, sec = 1.1) { text($('say'), t); $('say').className = 'on'; sayT = sec; },

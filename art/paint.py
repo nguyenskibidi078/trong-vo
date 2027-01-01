@@ -51,7 +51,8 @@ def glyphs(H, name, p, uv):  # các ô hồi văn đắp trên mảnh tên name
 def paint(mat, p, uv, n, ao, near, edge, H, name):
     pal = H.get('pal', {}); two = lambda k, a, b: tuple(C(*q) for q in pal.get(k, (a, b)))
     k = len(p); one = np.ones(k, np.float32); z = np.zeros(k, np.float32); h = z.copy(); em = z.copy(); wear = ss(0.012, 0.10, 1 - edge) * ss(0.35, 0.8, near); big = fbm(p * 7, 3); fine = fbm(p * 60, 3); grime = ss(0.75, 0.25, near)
-    if mat == 'gold' or mat == 'medal':
+    if H.get('long') and mat in ('longvay', 'longvayn', 'longvang', 'longngoc', 'sanho', 'bom', 'mang', 'toc', 'luoi', 'gam', 'lua', 'nanh', 'mieng', 'bung'): c, ro, me, em, h = rong(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)
+    elif mat == 'gold' or mat == 'medal':
         c = mix(*two('gold', (.60, .30, .075), (.96, .62, .24)), ss(.25, .75, fbm(p * 22, 2))); ro = 0.30 + 0.20 * fine; me = one * 0.96; h += 0.0010 * fbm(p * 95, 2)
         if mat == 'medal':
             q = uv / 0.060; r = np.hypot(q[:, 0], q[:, 1]); a = np.arctan2(q[:, 1], q[:, 0]); tri = np.abs(((a / (2 * np.pi) * 14) % 1) - 0.5) * 2; star = ss(-0.03, 0.03, (0.36 + 0.30 * tri) - r) * ss(0.26, 0.30, r); ring = sum(ss(0.022, 0.010, np.abs(r - x)) for x in (0.72, 0.92)); dots = ss(0.05, 0.03, np.hypot(((a / (2 * np.pi) * 28) % 1 - 0.5) * 2 * np.pi / 28 * 0.82, r - 0.82)) ; m = np.clip(star + ring + dots, 0, 1); h += 0.0022 * m; c = mix(c * .40, c * 1.12, m); ro = mix(ro + .15, ro, m); em = 0.25 * ss(0.36, 0.24, r)
@@ -222,6 +223,34 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
             tr = lambda s_: np.abs(((s_ + ph) % 2) - 1) * 2 - 1; d = np.abs(q - x0 - am * (.7 * tr(y_ * fr) + .3 * tr(y_ * fr * 2.7))); s = ss(.0042, .0012, d) * ok; g = np.exp(-(d / .012) ** 2) * ok * .25; c = mix(c, C(.62, .86, 1.), np.clip(s + g, 0, 1)); em = np.maximum(em, .85 * s + .30 * g)
     return c, np.clip(ro, .06, 1), np.clip(me, 0, 1), np.clip(em, 0, 1), h
 
+def rong(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
+    """Chất liệu của bộ Long Vương: vảy rồng viền vàng, vàng khắc vảy, san hô sáng ngọn, ngọc trai, bờm nước, lưỡi nước, gấm thêu"""
+    me = z
+    if mat in ('longvay', 'longvayn'):  # vảy chồng như ngói: lòng vảy lam thẫm ngả tím, gờ giữa xanh ngọc, mép thếp vàng; khe giữa các vảy hắt sáng nước
+        w = {'than': .084, 'dauvay': .058}.get(name, .046 if mat == 'longvay' else .030); a, e, i = scales(uv, w); q = np.clip(a / (w * .15), 0, 1); c = mix(C(.004, .022, .090), C(.012, .150, .360), .20 + .80 * i * (.45 + .55 * big)); c = mix(c, C(.022, .33, .44), ss(.60, 1., q) * (.22 + .45 * i)); c = mix(c, C(.20, .10, .42), ss(.62, .95, i) * .35); c = mix(c, C(1., .62, .20), np.clip(e * 1.25, 0, 1) * .96); gap = ss(.16, .02, q) * (1 - e); em = .17 * gap * ss(.35, .75, near) + .03 * ss(.8, 1., q); c = mix(c, C(.03, .42, .55), gap * .40)
+        h += a * 1.15; ro = .24 + .14 * fine - .06 * e; me = .38 + .58 * e; c = mix(c, C(.60, .95, 1.), wear * .35); c = c * (1 - .42 * grime)[:, None]
+    elif mat == 'longvang':  # thân rồng vàng: vảy nhỏ khắc chìm, sống lưng sáng
+        a, e, i = scales(uv, .020 if name[:3] not in ('con', 'cha') else .026); c = mix(C(.50, .20, .035), C(1., .66, .20), .25 + .5 * i + .35 * ss(0, .003, a)); c = mix(c, C(1., .88, .52), e * .6 + wear * .6); c = mix(c, C(.16, .045, .020), np.clip(grime * .8 + ss(.0012, 0, a) * .6, 0, 1)); ro = .26 + .16 * fine; me = .96 * one; h += a * .75; em = .05 * e
+    elif mat == 'sanho':  # san hô: gốc đỏ thẫm, thân son, ngọn hồng vàng sáng rực, lấm tấm mắt san hô
+        t = np.clip(uv[:, 1] / max(float(uv[:, 1].max()), 1e-6), 0, 1); tip = ss(.25, 1., t); d1, gap, i, _ = cells(p, .0075 if name == 'horn' else .0050, 4); pit = ss(.34, .16, d1) * (i > .35); c = mix(C(.46, .018, .020), C(.98, .135, .070), .25 + .5 * big + .35 * tip); c = mix(c, C(1., .62, .36), tip ** 2 * .85); c = mix(c, C(1., .80, .62), pit * .55); ro = .30 + .18 * fine; h += .0016 * ss(.1, .5, gap) + .0010 * pit; em = .10 + .30 * tip ** 1.4 + .08 * pit; c = c * (1 - .45 * grime)[:, None]
+    elif mat == 'longngoc':  # long châu: ngọc trai, xà cừ xoay màu, tự sáng
+        f = fbm(p * 26, 3); c = mix(C(.42, .86, .95), C(1., .96, .88), ss(.3, .7, f)); c = mix(c, C(.95, .70, .95), ss(.62, .8, f) * .5); ro = .08 * one; em = .34 * one
+    elif mat in ('bom', 'mang'):  # bờm và màng vây bằng nước: gốc lam sâu, ngọn trắng xanh phát sáng, thớ chảy dọc
+        q = np.clip(uv[:, 1] / max(float(uv[:, 1].max()), 1e-6), 0, 1); s = vn(np.stack([uv[:, 0] * (240 if mat == 'mang' else 150), uv[:, 1] * 11, z], 1)); k = np.clip(q + .30 * (s - .5), 0, 1); c = mix(C(.004, .060, .190), C(.020, .46, .62), ss(.05, .55, k)); c = mix(c, C(.62, .98, 1.), ss(.55, 1., k)); ro = .22 + .12 * s; em = .06 + .30 * ss(.35, 1., k) * (.55 + .6 * s); h += .0022 * s
+    elif mat == 'toc':  # tóc ngọc trai dài, ngọn ngả xanh nước và sáng dần
+        s = vn(np.stack([uv[:, 0] * 420, uv[:, 1] * 5, p[:, 0] * 9], 1)); t = vn(np.stack([uv[:, 0] * 150, uv[:, 1] * 3, p[:, 0] * 9 + 5], 1)); g = .5 * s + .5 * t; tip = ss(1.66, 1.20, p[:, 1]); c = mix(C(.12, .22, .32), C(.56, .74, .82), ss(.22, .75, g)); c = mix(c, C(.05, .55, .74), tip * (.45 + .5 * g)); ro = .34 + .18 * (1 - g); h += .0021 * g; em = .42 * tip * ss(.35, .9, g)
+    elif mat == 'luoi':  # lưỡi đao là một tia nước ép mỏng: sống lam đen, thớ nước chảy về mũi, mép trắng sáng
+        u, v = uv[:, 0], uv[:, 1]; s = vn(np.stack([u * 22 + 4 * vn(np.stack([v * 6, u * 2, z], 1)), v * 6, z], 1)); s2 = vn(np.stack([u * 60 + 7 * s, v * 16, z + 4], 1)); k = np.clip(u + .42 * (s - .5), 0, 1); c = mix(C(.004, .045, .160), C(.010, .34, .52), ss(.05, .55, k)); c = mix(c, C(.55, .97, 1.), ss(.58, .95, k)); ln = ss(.035, .010, np.abs(((k * 3.2) % 1) - .5)) * ss(.03, .12, v); c = mix(c, C(1., .76, .34), ln * .85 * ss(.75, .5, u)); ro = .12 + .14 * s; me = .15 * one + .7 * ln * ss(.75, .5, u); em = np.clip(.05 + .26 * ss(.45, .95, k) + .12 * s2 * ss(.2, .6, k) + .45 * ss(.95, 1., u), 0, 1); h += .0022 * s + .0008 * s2
+    elif mat == 'gam':  # gấm lam đen thêu sóng vàng, gấu thủy ba năm màu
+        w = vn(np.stack([p[:, 0] * 42, p[:, 1] * 6, p[:, 2] * 42], 1)); c = mix(C(.004, .018, .070), C(.014, .075, .210), .2 + .7 * w); T = .060; j = np.floor(uv[:, 1] / (T * .5)); u = uv[:, 0] / T + .5 * (j % 2); du = (u - np.floor(u) - .5) * T; dv = uv[:, 1] - (j + 1) * T * .5; r = np.hypot(du, dv); arcs = ss(.0024, .0010, np.abs((r / .0088) % 1 - .5) * .0088) * (r < T * .52); c = mix(c, C(.95, .62, .22), arcs * .62); me = .8 * arcs; ro = .60 - .22 * arcs; h += .0040 * w + .0006 * arcs; em = .05 * arcs; c = c * (1 - .4 * grime)[:, None]
+    elif mat == 'lua':  # lụa san hô
+        w = vn(np.stack([uv[:, 0] * 34 + 1.4 * vn(np.stack([uv[:, 1] * 12, z, z], 1)), uv[:, 1] * 7, z + 3], 1)); c = mix(C(.42, .020, .020), C(.96, .130, .075), .2 + .7 * w); ro = .46 * one; h += .0038 * w; c = mix(c, C(1., .55, .32), wear * .4); c = c * (1 - .35 * grime)[:, None]
+    elif mat == 'bung':  # bụng rồng: đốt vàng xếp ngang, khe hắt sáng
+        t = uv[:, 1] / .052; q = t - np.floor(t); c = mix(C(.62, .28, .050), C(1., .78, .34), ss(.05, .75, q)); jn = ss(.14, .02, q); c = mix(c, C(.05, .50, .62), jn * .8); ro = .30 + .12 * fine; me = .9 * (1 - jn); em = .30 * jn + .05; h += .010 * q
+    elif mat == 'nanh': c = mix(C(.70, .64, .50), C(.98, .96, .88), fine); ro = .25 * one; em = .06 * one; c = c * (1 - .3 * grime)[:, None]
+    else: c = C(.10, .035, .04) * np.ones((len(p), 1), np.float32); ro = .5 * one
+    return c, ro, me, em, h
+
 def nothan(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
     """Chất liệu của Cao Lỗ: mai rùa, lụa son, sơn mài son, đai đen, lông chim, hổ phách, dây nỏ"""
     if mat == 'mai':  # mai rùa: ô lục giác, mỗi ô vân tuổi đồng tâm, rãnh giữa các ô thếp vàng
@@ -290,7 +319,7 @@ def run(P, H, pos, pt, nrm, occ, cov):
     for i, p in enumerate(P):
         m = pid == i
         if not m.any(): print('  mất mảnh', p['n']); continue
-        if p['mat'] in ('gold', 'lac', 'ember'): ao[m] = .5 + .5 * ao[m]; near[m] = .45 + .55 * near[m]  # nẹp mỏng chìm nửa thân trong giáp nên bóng khe đo được bị quá tối
+        if p['mat'] in ('gold', 'lac', 'ember', 'longvang'): ao[m] = .5 + .5 * ao[m]; near[m] = .45 + .55 * near[m]  # nẹp mỏng chìm nửa thân trong giáp nên bóng khe đo được bị quá tối
         a = paint(p['mat'], pos[m], pt[m][:, :2], nrm[m], ao[m], near[m], edge[m], H, p['n']); col[m], ro[m], me[m], em[m], hh[m] = a
     # sáng tối vẽ tay: khe tối ngả tím, trên sáng dưới sẫm, mặt ngửa lên hứng sáng
     PL = H.get('pal', {}); SH = C(*PL.get('shadow', (.24, .22, .38)))
