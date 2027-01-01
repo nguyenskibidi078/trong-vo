@@ -13,6 +13,7 @@ const STYLE = {
   'giong+': { in: -0.7, out: -2.2, upto: 0.5, k: 3, hot: [3.0, 1.1, 0.2], body: [0.7, 0.16, 0.03] },
   hoa: { in: -0.95, out: -1.62, upto: 0.56, k: 4, hot: [0.95, 0.88, 0.74], body: [0.012, 0.013, 0.02] },
   ho: { in: -0.35, out: -1.86, upto: 0.5, k: 5, hot: [2.4, 0.95, 0.3], body: [0.05, 0.015, 0.13] },
+  chan: { in: -1.5, out: -4.3, upto: 0.5, k: 1, hot: [2.3, 0.85, 0.2], body: [0.24, 0.17, 0.08] }, // chùy của trùm, số đo đã nhân cỡ người
   ly: { in: 0.02, out: -0.42, upto: 0.5, k: 6, hot: [0.45, 1.8, 1.7], body: [0.04, 0.2, 0.2] },
 };
 const VERT = `attribute vec2 aT; varying vec2 vT; varying float vF; void main(){ vT=aT; vec4 w=modelMatrix*vec4(position,1.); vF=smoothstep(.9,3.4,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`;
