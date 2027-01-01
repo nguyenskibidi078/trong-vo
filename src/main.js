@@ -476,7 +476,7 @@ setTimeout(async () => {
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
 window.__game = { vet,
   get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store,
-  start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level }); names(); choose(null); begin(); }, choose,
+  start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level, trum: false }); names(); choose(null); begin(); }, choose,
   async trum(ids, level = 'vua') { Object.assign(pick, { me: ids[0], level, trum: true }); await lair.load(); names(); choose(null); team = ids.length > 1 ? ids : null; begin(); }, lair, mates(fn) { mates = fn; },
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },
   run(s, hz = 60) { stage.renderer.setAnimationLoop(null); for (let i = 0; i < s * hz; i++) frame(last + 1000 / hz); last = performance.now(); return m && { phase: m.phase, t: m.tick, hp: m.f.map((f) => Math.round(f.hp)), at: m.f.map((f) => [f.x, f.y, f.z].map((v) => +v.toFixed(1))) }; },
