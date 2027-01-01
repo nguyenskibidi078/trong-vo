@@ -11,7 +11,7 @@ const NOTE = (o) => (o.bai === 'do' ? `Perfect là bấm trong ${String(RULES.bl
 
 // Nội dung bảng. change(name, value): người chơi vừa đổi một mục
 export function sheet(box, { opt, pick, face, color, shut, change }) {
-  box.innerHTML = `<div class="tapset"><fieldset class="bai"><legend class="sr">Bài tập</legend>${row('bai', opt.bai)}</fieldset>${heroes('me', 'Tướng của bạn', pick.me, face, color, shut)}${heroes('foe', 'Hình nộm', pick.foe, face, color, () => false)}${Object.entries(FOR).map(([bai, ks]) => ks.map((k) => `<fieldset data-bai="${bai}"><legend>${NAMES[k]}</legend>${row(k, opt[k])}</fieldset>`).join('')).join('')}<p class="note" role="status"></p></div>`;
+  box.innerHTML = `<div class="tapset"><fieldset class="bai"><legend class="sr">Bài tập</legend>${row('bai', opt.bai)}</fieldset>${heroes('me', 'Tướng của bạn', pick.me, face, color, shut)}${heroes('foe', 'Hình nộm', pick.foe, face, color, () => false)}<div class="muc">${Object.entries(FOR).map(([bai, ks]) => ks.map((k) => `<fieldset data-bai="${bai}"><legend>${NAMES[k]}</legend>${row(k, opt[k])}</fieldset>`).join('')).join('')}</div><p class="note" role="status"></p></div>`;
   const root = box.firstChild, show = () => { for (const f of root.querySelectorAll('[data-bai]')) f.hidden = f.dataset.bai !== opt.bai; root.lastChild.textContent = NOTE(opt); root.lastChild.hidden = !NOTE(opt); }; show();
   root.onchange = ({ target: t }) => { const k = t.name.slice(2); change(k, t.value); if (pick[k]) t.closest('fieldset').querySelector('b').textContent = KITS[t.value].name; show(); };
 }
