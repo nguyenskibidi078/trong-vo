@@ -5,7 +5,7 @@ from PIL import Image
 from kit import *
 import paint
 T0 = time.time(); lap = lambda s: print(f'{time.time() - T0:6.1f}s {s}', flush=True)
-hero, OUT = sys.argv[1], sys.argv[2]; SZ = int(os.environ.get('SZ', 2048)); FIN = 1024; os.makedirs(OUT, exist_ok=True)
+hero, OUT = sys.argv[1], sys.argv[2]; SZ = int(os.environ.get('SZ', 2048)); FIN = int(os.environ.get("FIN", 1024)); os.makedirs(OUT, exist_ok=True)
 H = importlib.import_module(hero).make(); P = H['pieces']; lap(f'{len(P)} mảnh')
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'
 def obj(name, m, pid=0):
@@ -27,7 +27,7 @@ objs, tris = [], 0
 for i, p in enumerate(P):
     o = obj(p['n'], p['m'])
     if p.get('lod'):
-        src = obj('src', p['m']); apply(o, 'DECIMATE', ratio=p['lod'], use_collapse_triangulate=True)
+        src = obj('src', p.get('src', p['m'])); apply(o, 'DECIMATE', ratio=p['lod'], use_collapse_triangulate=True)
         md = o.modifiers.new('n', 'DATA_TRANSFER'); md.object = src; md.use_loop_data = True; md.data_types_loops = {'CUSTOM_NORMAL'}; md.loop_mapping = 'POLYINTERP_NEAREST'; only(o); bpy.ops.object.modifier_apply(modifier='n'); bpy.data.objects.remove(src)
     else: only(o); bpy.ops.object.shade_smooth_by_angle(angle=np.radians(p.get('crease', 48)))
     n = sum(len(f.vertices) - 2 for f in o.data.polygons); tris += n * (2 if p['mirror'] else 1); objs.append(o)

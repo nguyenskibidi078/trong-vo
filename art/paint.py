@@ -49,6 +49,7 @@ def glyphs(H, name, p, uv):  # các ô hồi văn đắp trên mảnh tên name
     return m
 
 def paint(mat, p, uv, n, ao, near, edge, H, name):
+    if mat in H.get('to', {}): return H['to'][mat](p, uv, n, ao, near, edge, name)  # chất liệu riêng của một mẫu thì mẫu đó tự khai
     pal = H.get('pal', {}); two = lambda k, a, b: tuple(C(*q) for q in pal.get(k, (a, b)))
     k = len(p); one = np.ones(k, np.float32); z = np.zeros(k, np.float32); h = z.copy(); em = z.copy(); wear = ss(0.012, 0.10, 1 - edge) * ss(0.35, 0.8, near); big = fbm(p * 7, 3); fine = fbm(p * 60, 3); grime = ss(0.75, 0.25, near)
     if mat == 'gold' or mat == 'medal':
