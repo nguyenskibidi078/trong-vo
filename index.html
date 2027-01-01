@@ -37,6 +37,7 @@
   <header>
     <button type="button" id="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Quay lại</button>
     <h1 id="mtitle">Đông Sơn Đại Chiến</h1>
+    <button type="button" id="news" aria-label="Có gì mới"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-16 12 12)"><path class="b" d="M8.5 8.5 18 4v15L8.5 14.5Z"/><path d="M8.5 8.5H4.5a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h4M6 15l1.3 5.5h3.2L9.3 15M21.5 9.5v4"/></g></svg><span>Có gì mới</span></button>
     <button type="button" id="info">Xem chiêu</button>
     <button type="button" id="setup">Cài đặt</button>
   </header>
@@ -71,7 +72,7 @@
     <button type="button" class="go" id="take">Chọn</button>
   </section>
 </form>
-<div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row foot"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
+<div id="panel" hidden><div tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ptitle"><h1 id="ptitle"></h1><div id="pbody"></div><div class="row foot"><button class="go" id="pgo"></button><button id="pquit"></button></div></div></div>
 <noscript>Game cần JavaScript để chạy.</noscript>
 <script type="module" src="./src/boot.js"></script>
 </body>

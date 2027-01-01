@@ -1,0 +1,26 @@
+// Bảng "Có gì mới". Ra bản mới thì thêm một mục lên ĐẦU danh sách NEWS là đủ, ai mở game cũng tự thấy, kể cả người đã bấm Không hiện lại ở bản trước. Bản chỉ sửa lỗi nhỏ thì không cần thêm.
+// Đừng xóa mục cũ: máy người chơi nhớ đã xem tới mục thứ mấy, bớt đi một mục là mục kế tiếp không tự hiện
+import { KITS } from '../sim/data.js';
+import { TOUCH } from './device.js';
+import { icon } from './icons.js';
+import { PREFS, keyName, store } from './prefs.js';
+
+// heroes: tướng mới, mỗi người một câu, bản không có tướng mới thì bỏ. list: [tên, lời], lời là hàm thì được tính lúc mở bảng
+export const NEWS = [
+  { day: '1/1/2027', name: 'Ba tướng mới',
+    heroes: { loi: 'Búa sét, chậm mà đau', cao: 'Nỏ thần, mạnh khi đứng xa', ly: 'Nhanh, đánh lén đau hơn' },
+    list: [
+      ['Block', () => `Giữ ${TOUCH ? `nút <i class="nutdo">${icon('', 'block')}</i>` : `<kbd>${keyName(PREFS.keys.block)}</kbd>`} để đỡ, giữ càng lâu đỡ càng yếu. Bấm đúng lúc trúng đòn thì không mất máu. Chiêu cuối và đòn từ sau lưng thì không đỡ được.`],
+      ['Ra sân và hạ gục', 'Mỗi tướng có màn ra sân, cú hạ gục quay chậm và kiểu ăn mừng riêng. Giáp nứt và vết chém trên sân còn nguyên tới hết trận.'],
+      ['Chiêu thức', 'Cả tám tướng có động tác mới, hiệu ứng to và đậm hơn.'],
+      ['Máy', 'Máy biết Block và được chỉnh lại ở cả bốn độ khó.'],
+    ] },
+];
+
+const KEY = 'trong-vo-co-gi-moi', keep = (n) => !!store((s) => { s.setItem(KEY, n); return true; });
+let seen = +store((s) => s.getItem(KEY)) || 0; // đã tắt tới mục thứ mấy, đếm từ mục cũ nhất
+if (!keep(seen)) seen = NEWS.length; // không ghi được thì có bấm Không hiện lại cũng chẳng nhớ, nên thôi không tự hiện. Vẫn mở được bằng nút loa
+export const due = () => seen < NEWS.length;
+export const mute = () => keep(seen = NEWS.length);
+
+export const page = (face, color) => NEWS.map((n) => `<section class="moi"><header><h2>${n.name}</h2><p class="note">${n.day}</p></header>${n.heroes ? `<ul>${Object.entries(n.heroes).map(([id, t]) => `<li style="--c:${color[id]}"><img alt="" src="${face[id] ?? ''}"><b>${KITS[id].name}</b><span>${t}</span></li>`).join('')}</ul>` : ''}<dl>${n.list.map(([k, t]) => `<dt>${k}</dt><dd>${typeof t === 'function' ? t() : t}</dd>`).join('')}</dl></section>`).join('');

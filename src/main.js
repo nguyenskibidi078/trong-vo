@@ -30,6 +30,7 @@ import { createSettings } from './view/settings.js';
 import { applyPad, createArrange } from './view/arrange.js';
 import { shell } from './view/shell.js';
 import { LORE } from './view/lore.js';
+import * as news from './view/news.js';
 import { NEED, quest, share } from './view/quest.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
 import { createVet, dinh, giong, khoac, lanh, yeu } from './view/vet.js';
@@ -60,7 +61,7 @@ function names() {
 }
 // Đổi giữa màn chính và màn chọn tướng. who: 'me', 'foe', hay null là về màn chính
 function choose(who, id = pick[who]) {
-  const from = slot; slot = who; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Đông Sơn Đại Chiến';
+  const from = slot; slot = who; $('menu').dataset.view = who ? 'pick' : 'home'; $('home').hidden = $('setup').hidden = $('news').hidden = !!who; $('roster').hidden = $('bio').hidden = $('back').hidden = !who; $('mtitle').textContent = who ? (who === 'me' ? 'Chọn tướng' : 'Chọn đối thủ') : 'Đông Sơn Đại Chiến';
   if (who) { cur = id; part = 'z'; $('roster').innerHTML = `<legend class="sr">Các tướng</legend>${Object.keys(KITS).map((k) => `<label style="--c:${COLOR[k]}"${shut(k) ? ' class="khoa"' : ''}><input type="radio" name="hero" value="${k}"${k === cur ? ' checked' : ''}><span><img alt="" src="${FACE[k]}">${shut(k) ? LOCK : ''}<b>${KITS[k].name}${shut(k) ? '<span class="sr">, chưa mở khóa</span>' : ''}</b></span></label>`).join('')}`; bio(); $('roster').querySelector(':checked').focus({ preventScroll: true }); }
   else { $('menu').style.cssText = ''; if (from) $(from === 'me' ? 'cme' : 'cfoe').focus({ preventScroll: true }); }
   shell.draw(); showcase();
@@ -220,6 +221,14 @@ const COPY = TOUCH && navigator.share ? 'Gửi link' : 'Chép link'; $('copy').t
 $('copy').onclick = async () => { const link = linkTo(room.code, location); if (COPY === 'Gửi link') return navigator.share({ title: 'Đông Sơn Đại Chiến', text: `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
 const invited = () => { const c = findCode(location.hash); if (c && state === 'menu') enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => room?.close());
 $('info').onclick = $('peek').onclick = () => { const id = slot ? cur : pick.me, k = KITS[id]; panel(k.name, `<p>${ABOUT[id][0]}</p>${stat(k)}${moves(id, hint)}${k.ride ? `<h2>${ABOUT[id + '+'][0]}</h2>${moves(id + '+', hint)}` : ''}<h2>Cách bấm</h2>${KEYS()}`, ['Đóng', () => { $('panel').hidden = true; }]); $('panel').firstChild.scrollTop = 0; };
+
+function whatsNew() {
+  const end = () => { $('panel').hidden = true; $('news').focus(); };
+  panel('Có gì mới', news.page(FACE, COLOR), ['Đóng', end], news.due() && ['Không hiện lại', () => { news.mute(); end(); }]); $('panel').firstChild.scrollTop = 0;
+}
+$('news').onclick = whatsNew;
+// Tự hiện một lần lúc mở game, chờ trống vỡ xong đã. Người vào bằng link mời, đang mở bảng khác hay đã bấm Đấu thì thôi
+const greet = () => setTimeout(() => { if (!news.due() || state !== 'menu' || slot || room || findCode(location.hash) || !$('panel').hidden) return; whatsNew(); $('panel').firstChild.focus(); }, 1000); // không đặt sẵn vào nút Đóng, kẻo ai đang gõ trống bằng phím cách thì đóng luôn
 
 // ---------- Cài đặt ----------
 let back = null; const hide = () => { $('panel').hidden = true; }; // back: đóng Cài đặt thì về đâu
@@ -412,7 +421,7 @@ setTimeout(async () => {
   await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);
   bar(0.72); await dressed; const C = cast[0]; for (const id in FIGURES) { C[id] = closet.make(id); C[id].root.visible = false; scene.add(C[id].root); if (closet.has(id)) fit.delete(id); } await stage.compile(scene); // ai chưa về kịp thì mặc tạm đồ cũ
   shade.draw([]); stage.render(); cool(); let n = 0; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts, id] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]], ['giong', 'son', [0.4, 1.4, 2.3, 3, 3.7]], ['son', 'giong', [0.6, 1.8, 2.5, 3.7]], ['giong', 'son', [0.3, 0.9, 1.4, 1.9], 'mount'], ['loi', 'son', [0.3, 1, 1.7, 2.1, 2.6, 3.1, 3.8]]]) { cuts.start(C[a], C[b], id); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.25 * ++n / 40); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
-  booted(); for (const id in C) C[id].root.visible = false; portraits(); state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame); change();
+  booted(); for (const id in C) C[id].root.visible = false; portraits(); state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); greet(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame); change();
 }, 60);
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
