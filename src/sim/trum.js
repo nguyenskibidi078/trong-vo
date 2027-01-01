@@ -28,13 +28,13 @@ export const MOVES = {
 };
 
 export const BOSS = {
-  name: 'Chằn Tinh', r: 1.7, tall: 5.4, hp: 6000, more: 1.2, party: 4, // more: mỗi người thêm thì máu trùm dài thêm chừng này phần
+  name: 'Chằn Tinh', r: 1.7, tall: 5.4, hp: 6000, more: 1.2, party: 4, show: s(4.2), // more: mỗi người thêm thì máu trùm dài thêm chừng này phần
   run: [4.4, 5.6], turn: [2.4, 3], stages: [0.66, 0.33], heal: 0.25, // stages: máu còn chừng này thì sang giai đoạn sau. heal: qua giai đoạn mỗi người được hồi
   lock: s(0.24), rest: [s(0.75), s(0.45), s(0.55)],
   poise: { hit: 0.055, perfect: 13, ult: 30, charm: 14, ease: 2.5, calm: s(3), fall: s(4), more: 1.5, harder: 1.18 }, // thế trụ: đầy 100 thì trùm gục fall nhịp, ăn đòn nhân more. harder: lần sau khó gục hơn
   save: { near: 2.6, time: s(2.6), slow: 0.5, hp: 0.4 }, // đứng cạnh đồng đội ngã đủ lâu thì đồng đội dậy. slow: ngã lần sau thì cứu lâu hơn
   pool: { r: 2.4, life: s(5.5), every: s(0.5), dmg: 10 },
-  boon: { hoa: 1.32, ho: 1.22, son: 1.38, loi: 1.1, ly: 1.05, giong: 0.95, thuy: 0.92 }, // trùm không choáng, không bị kéo đi, nên tướng sống nhờ khống chế được bù sát thương
+  boon: { hoa: 1.36, ho: 1.33, son: 1.24, loi: 1.03, ly: 1.05, giong: 1.05, thuy: 0.92, cao: 1.07 }, // trùm không choáng, không bị kéo đi, nên tướng sống nhờ khống chế được bù sát thương
   crowd: { hurt: 0.3, rest: 0.17, poise: 0.75 }, // mỗi người thêm: đòn đau hơn, nghỉ ngắn hơn, thế trụ vững hơn
   shard: { r: 2.5, delay: s(0.95), dmg: 52 }, // đánh đông người thì mỗi cú giáng làm mảnh trống bật lên dưới chân những người không bị nhắm
   levels: { de: { hurt: 0.6, hp: 0.75, slow: 1.22, rest: 1.5 }, vua: { hurt: 0.78, hp: 0.95, slow: 1.1, rest: 1.15 }, kho: { hurt: 1, hp: 1.12, slow: 1, rest: 1 }, cuc: { hurt: 1.2, hp: 1.2, slow: 0.9, rest: 0.78 } },
@@ -145,7 +145,8 @@ const face = (b, x, z, top) => { const w = Math.atan2(-(x - b.x), -(z - b.z)), d
 // Các vệt báo đang hiện trên sân. u: 0 tới 1 là lúc giáng, left: còn mấy nhịp
 export function marks(m) {
   const b = m.f[m.big], a = b.act, out = m.haz.filter((q) => q.kind === 'shard').map((q) => ({ id: q.id, x: q.x, y: 0, z: q.z, disc: BOSS.shard.r, u: q.t / BOSS.shard.delay, left: BOSS.shard.delay - q.t })); if (!a || b.fall) return out; const M = MOVES[a.key], [dx, dz] = fwd(b);
-  const add = (q, from, T, more) => { if (a.t >= from && a.t < T) out.push({ id: `${a.id}:${out.length}:${T}`, y: 0, ...q, u: (a.t - from + 1) / (T - from), left: T - a.t, ...more }); };
+  const add = (q, from, T, more) => { // id: mỗi vệt giữ nguyên một tên từ lúc hiện tới lúc giáng
+    if (a.t >= from && a.t < T) out.push({ id: `${a.id}:${from}`, y: 0, ...q, u: (a.t - from + 1) / (T - from), left: T - a.t, ...more }); };
   if (M.beats) M.beats.forEach((q, j) => { const T = beatAt(a, q), from = j ? Math.max(beatAt(a, M.beats[j - 1]) + 4, T - 48) : 0; add({ ...(a.set[j] ?? { x: b.x, z: b.z, dx, dz }), ...(q.lane ? { lane: q.lane } : q.arc ? { arc: q.arc } : { disc: q.disc }) }, from, T, { red: q.red }); });
   else if (a.key === 'nhay' && a.spot) add({ ...a.spot, disc: M.disc }, 0, a.land, { red: true });
   else if (a.key === 'huc') add({ x: b.x, z: b.z, dx, dz, lane: [a.far ?? 20, M.half] }, 0, a.wind, { red: true });

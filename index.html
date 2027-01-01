@@ -44,11 +44,12 @@
   <div id="home">
     <section id="mine"><button type="button" class="hero" id="cme"><img alt="" id="mface"><span><small>Tướng của bạn</small><b id="mname"></b><u>Đổi tướng</u></span></button><button type="button" id="peek">Xem chiêu</button></section>
     <section id="foe">
-      <button type="button" class="hero" id="cfoe"><img alt="" id="rface"><span><small>Đối thủ</small><b id="rname"></b><u>Đổi tướng</u></span></button>
+      <fieldset id="mode"><legend class="sr">Kiểu chơi</legend><div class="row"><label><input type="radio" name="mode" value="dau" checked><span>Đấu tướng</span></label><label><input type="radio" name="mode" value="trum"><span>Đấu trùm</span></label></div></fieldset>
+      <button type="button" class="hero" id="cfoe"><img alt="" id="rface"><span><small id="rkind">Đối thủ</small><b id="rname"></b><u>Đổi tướng</u></span></button>
       <fieldset id="level"><legend class="sr">Độ khó của máy</legend><div class="row" id="levels"></div></fieldset>
     </section>
     <section id="net0">
-      <h2>Đấu online</h2>
+      <h2 id="nhead">Đấu online</h2>
       <div id="room" hidden>
         <p class="note" id="rstat" role="status"></p>
         <div class="share" id="share"><output id="rcode" aria-label="Mã phòng"></output><button type="button" id="copy">Chép link</button></div>

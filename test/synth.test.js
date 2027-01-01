@@ -21,5 +21,6 @@ test('trận đấu gọi tiếng nào thì có tiếng đó', () => {
   for (const id of FORMS) want.push(...[...'zxcvf'].map((k) => id + k), ...[...(KITS[id] ? ['pick_'] : []), 'swing_', 'big_', 'nick_', 'hit_', 'heavy_', 'dash_', 'ready_', 'step_', 'do_'].map((k) => k + id));
   for (const m of src('main.js').replaceAll("$('menu')", '').matchAll(/(?:sound\.play|sfx)\(([^;]*)/g)) for (const q of m[1].matchAll(/'([a-z]+)'/gi)) if (!['f', 'v', 'dash', 'land', 'jump', 'crush', 'stroke'].includes(q[1]) || q[1] === 'land') want.push(q[1]);
   for (const f of ['sound', 'phim-hoa', 'phim-ho', 'phim-giong', 'phim-son', 'phim-thuy', 'phim-loi', 'phim-cao', 'phim-ly']) for (const m of src(`view/${f}.js`).matchAll(/\[[\w. +*-]+, '([\w+]+)'/g)) want.push(m[1]);
+  for (const [, k] of src('view/trum.js').matchAll(/'(ch_\w+|slam|down|up|blaze|crumble|ram)'/g)) want.push(k); want.push('nick_chan', 'hit_chan', 'heavy_chan');
   assert.deepEqual([...new Set(want)].filter((k) => !RECIPES[k]), []); assert.deepEqual(Object.keys(RECIPES).filter((k) => !want.includes(k)), [], 'tiếng dựng ra mà không ai gọi');
 });

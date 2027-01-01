@@ -618,7 +618,7 @@ export function runZones(m) {
     } else if (q.kind === 'volley') {
       if (q.t < q.delay - k.f.lock) { const e = prey(m, foe(m, q.by)), x = e.x - q.x, z = e.z - q.z, d = Math.atan2(q.sz * x - q.sx * z, q.sx * x + q.sz * z), g = Math.max(-k.f.turn * DT, Math.min(k.f.turn * DT, d)), c = Math.cos(g), s = Math.sin(g); [q.sx, q.sz] = [q.sx * c + q.sz * s, q.sz * c - q.sx * s]; }
       if (q.t === q.delay) { strike(m, q.by, (e) => { const x = e.x - q.x, z = e.z - q.z, l = Math.hypot(x, z); return l < q.r + RULES.body && e.y < 6 && (l < 1.2 || (x * q.sx + z * q.sz) / l >= k.f.cos); }, { ult: true, key: 'f' }); land(); } }
-    else if (q.kind === 'cage') { if (q.t === 1) q.in = Math.hypot(dx, dz) < q.r; if (q.t < q.delay && q.t % 17 === 1) slice(); if (q.t === q.delay) { strike(m, q.by, (e) => q.in && e === d, { ult: true, key: 'f' }); land(); } }
+    else if (q.kind === 'cage') { if (q.t === 1) q.in = Math.hypot(dx, dz) < q.r; if (q.t < q.delay && q.t % 17 === 1) slice(); if (q.t === q.delay) { strike(m, q.by, (e) => q.in && (e === d || m.big !== undefined), { ult: true, key: 'f' }); land(); } }
     else { // các chiêu V: bắt lấy, kéo đi, rồi mới tới cú kết
       const { dmg, slam, stun, air, over = 0 } = k.v; if (q.kind === 'bamboo' && q.t < q.delay && m.f[q.by].act?.key !== 'v') return false;
       if (q.kind === 'stake' && q.t > q.delay && q.t < q.delay + air && (q.t - q.delay) % (air / (k.v.n + 1)) === 0) { strike(m, q.by, (e) => held(e, q.id), { dmg: k.v.tick, stun: 0, key: 'v' }); m.events.push({ t: 'land', by: q.by, kind: 'trample', x: q.x, y: 0, z: q.z, r: q.r }); }

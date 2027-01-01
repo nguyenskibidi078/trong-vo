@@ -15,7 +15,6 @@ import { DUST, FIRE, STEAM, V } from './chung.js';
 import { LITE } from './prefs.js';
 
 const PI = Math.PI, DT = 1 / TICK, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
-export const SHOW = Math.round(4.2 * TICK); // nhịp: màn trùm giáng xuống sân
 const CLIP = { bo: ['chBo'], quet: ['chQuet', 'chQuetL'], giam: ['chGiam'], lien: ['chBo', 'chQuetL', 'chBo'] }, DOC = V(0.42, 0.72, 0.10), HOT = [2.6, 1.05, 0.22], DOCH = [0.9, 2.2, 0.25]; // DOC: màu khói độc, HOT: lửa đồng, DOCH: ánh nọc
 
 export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
@@ -27,7 +26,7 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
     const [A, B] = await Promise.all([fetchOne('chan'), fetchOne('tran')]); man = chanTinh(...A); man.root.scale.setScalar(BIG); man.root.userData.shade = { half: 5.2 }; man.root.position.y = -99; tran = createTran(...B); scene.add(man.root, tran.root); // dựng chìm dưới sân cho máy vẽ thử, kẻo lộ ở màn chính
     const pack = stage.pack(marks.warm()); await stage.compile(scene); await stage.compile(pack); await stage.taste(pack); shade.draw([man.root, tran.root]); await new Promise((ok) => setTimeout(ok, 120)); man.root.visible = tran.root.visible = false; return true;
   })().catch((e) => { going = null; throw e; }));
-  const reset = () => { M = { fig: man, walk: 0, run: 0, flow: createFlow(), px: 0, py: 0, pz: 0, ox: 0, oy: 0, oz: 0, face: null, clip: '', hurt: 0, g: null }; pain = gone = t0 = drip = 0; mode = null; seen = ''; trail?.hide(); marks.clear(); man.rig?.reset(); return M; };
+  const reset = () => { man.root.scale.setScalar(BIG); M = { fig: man, walk: 0, run: 0, flow: createFlow(), px: 0, py: 0, pz: 0, ox: 0, oy: 0, oz: 0, face: null, clip: '', hurt: 0, g: null }; pain = gone = t0 = drip = 0; mode = null; seen = ''; trail?.hide(); marks.clear(); man.rig?.reset(); return M; };
 
   // ---------- Hình ----------
   // Đòn của luật đang ở nhịp nào thì dáng ở đúng chỗ ấy, nên máy quay chậm, mạng trễ hay tua lại thì chùy vẫn giáng đúng lúc trúng
@@ -112,6 +111,8 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
     jolt() { const k = M?.jolt ?? 0; if (M) M.jolt = 0; return k; },
     frame(m, back, dt, now, freeze, ME) { const f = boss(m); animate(f, back, freeze ? 0 : dt, now, freeze); marks.draw(m, back, dt, ME, stage.plain); stream(m, f, freeze ? 0 : dt); },
     sink(m) { M.px = m.f[m.big].x; M.py = m.f[m.big].y; M.pz = m.f[m.big].z; },
+    // Màn chính: đứng thở ở phía đối thủ, nhỏ lại cho vừa khung
+    stand(on, x, z, yaw, now) { man.root.visible = on; if (!on) return; tran.root.visible = false; man.root.scale.setScalar(1.55); man.root.position.set(x, 0, z); man.root.rotation.set(0, yaw, 0); solve(man, compose(man, { walk: 0, run: 0, air: 0 }, now)); },
     // Chỗ trên thân trùm mà máy tự ngắm và máy quay bám theo
     target(m, f) { const b = boss(m); if (b.away) return b.act?.spot ? { x: b.act.spot.x, y: 0, z: b.act.spot.z, vx: 0, vz: 0, id: 'chan' } : b; const q = nearest(m, f.x, f.y, f.z), p = q.x > 1e3 ? { x: b.act?.x ?? b.x, z: b.act?.z ?? b.z } : q; return { x: mix(p.x, b.x, 0.25), y: 0, z: mix(p.z, b.z, 0.25), vx: b.vx, vz: b.vz, id: 'chan' }; },
     // Tâm ngắm đang chỉ vào thân trùm thì trả về quãng đường từ máy quay tới đó

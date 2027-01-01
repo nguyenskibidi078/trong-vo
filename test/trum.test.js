@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KITS, RULES } from '../src/sim/data.js';
+import { idle, step } from '../src/sim/match.js';
+import { BOSS, MOVES, boss, createRaid, inside, marks, maul } from '../src/sim/trum.js';
+import { createBot } from '../src/bot.js';
+
+const open = (ids, level = 'kho', seed = 3) => { const m = createRaid(ids, level, seed); while (m.phase === 'ready') step(m, ids.map(() => idle())); return m; };
+const all = (m, fn) => m.f.slice(0, m.big).map((_, i) => ({ ...idle(), aim: { x: 0, y: 1, z: 0 }, ...fn?.(i) }));
+// Bắt trùm tung đúng một đòn vào người đứng ở (x, z)
+function force(m, key, x = 0, z = 4) { const b = boss(m), f = m.f[0]; Object.assign(b, { x: 0, z: 0, yaw: Math.atan2(-(x - 0), -(z - 0)), rest: 0, on: 0, act: null, snake: ['mo', 'quat', 'lan', 'siet'].includes(key) }); if (b.snake) b.stage = 3; Object.assign(f, { x, z, y: 0, vx: 0, vz: 0 }); for (let i = 0; i < 4000 && b.act?.key !== key; i++) { b.act = null; b.rest = 0; b.last = ''; b.since = 0; Object.assign(b, { x: 0, z: 0, y: 0, away: false }); Object.assign(f, { x, z, y: 0, vx: 0, vz: 0, hp: f.max, stun: 0, force: null }); m.haz = []; step(m, all(m)); } assert.equal(b.act?.key, key); }
+
+test('trận đấu trùm tính ở đâu cũng ra như nhau, chép ra chữ rồi đọc lại vẫn đánh tiếp đúng', () => {
+  const play = (cut) => { let m = createRaid(['son', 'loi', 'ly'], 'kho', 11); const B = [0, 1, 2].map((i) => createBot('kho', i + 1)); for (let t = 0; t < 2400; t++) { if (cut && t % 400 === 399) m = JSON.parse(JSON.stringify(m)); step(m, B.map((b, i) => b(m, i))); m.events = []; } return JSON.stringify(m); };
+  assert.equal(play(false), play(false)); const [a, b] = [JSON.parse(play(false)), JSON.parse(play(true))]; assert.deepEqual(a, b);
+});
+test('đứng ngoài vệt báo thì không trúng, đứng giữa thì trúng', () => {
+  for (const [key, x, z] of [['bo', 0, 4], ['quet', 0, 4], ['giam', 0, 2.6], ['mo', 0, 7]]) for (const out of [false, true]) {
+    const m = open(['thuy']), f = m.f[0]; force(m, key, x, z); const hp = f.hp, T = Math.round(MOVES[key].beats[0].at * boss(m).act.slow); let seen = null;
+    for (let t = 0; boss(m).act?.key === key && boss(m).act.t < T + 1; t++) { const q = marks(m).find((w) => w.left <= 20); if (q) seen = q; if (out && seen) { const away = [[11, 0], [-11, 0], [0, 11], [0, -11]].find(([a, c]) => !inside(seen, { ...f, x: a, z: c }, 0.3)); [f.x, f.z] = away; } else if (!out) { f.x = x; f.z = z; } f.vx = f.vz = 0; step(m, all(m)); }
+    assert.ok(seen, `${key} không có vệt báo`); out ? assert.equal(f.hp, hp, `${key} trúng cả người đứng ngoài`) : assert.ok(f.hp < hp, `${key} không trúng người đứng giữa`);
+  }
+});
+test('vệt báo nào cũng hiện đủ lâu để kịp tránh, kể cả mức khó nhất', () => {
+  const m = open(['cao'], 'cuc', 5), B = createBot('kho', 2), first = new Map(); m.f[0].max = m.f[0].hp = 1e6; for (let t = 0; t < 60 * 200; t++) { if (t === 3000) boss(m).hp = Math.ceil(boss(m).max * 0.5); if (t === 6000) boss(m).hp = Math.ceil(boss(m).max * 0.32); step(m, [B(m, 0)]); for (const q of marks(m)) { const o = first.get(q.id) ?? { k: 0 }; o.k++; o.u = q.u; first.set(q.id, o); } }
+  const full = [...first.values()].filter((o) => o.u > 0.95).map((o) => o.k).sort((a, b) => a - b); assert.ok(full.length > 20); assert.ok(full[0] >= 20, `có vệt chỉ hiện ${full[0]} nhịp`); assert.ok(full[full.length >> 1] >= 38, `thường chỉ hiện ${full[full.length >> 1]} nhịp`); // vệt ngắn nhất là nhát nối giữa một chuỗi đòn, người chơi đã được báo từ nhát đầu
+});
+test('đòn vàng đỡ được, đòn đỏ thì không', () => {
+  const take = (key, guard, x, z) => { const m = open(['son']), f = m.f[0]; force(m, key, x, z); const hp = f.hp; let red = false; for (let t = 0; t < 200 && f.hp === hp && boss(m).act; t++) { Object.assign(f, { vx: 0, vz: 0, ...(key !== 'nhay' && { x, z }) }); f.yaw = Math.atan2(-(boss(m).x - f.x), -(boss(m).z - f.z)); step(m, all(m, () => ({ block: guard, yaw: f.yaw }))); red ||= m.events.some((e) => e.t === 'hit' && e.red); } return [hp - f.hp, red]; };
+  const [a] = take('bo', false, 0, 4), [b] = take('bo', true, 0, 4); assert.ok(a > 0 && b < a * 0.8, `không đỡ ${a}, đỡ ${b}`); const [c, r] = take('nhay', false, 0, 6), [d] = take('nhay', true, 0, 6); assert.ok(r, 'nhảy dập phải là đòn đỏ'); assert.equal(c, d);
+});
+test('qua mỗi mốc máu trùm đổi giai đoạn, không nhảy cóc, cả đội được hồi máu', () => {
+  const m = open(['ho', 'hoa']), b = boss(m); m.f[0].hp = 100; maul(m, 0, { dmg: 1e6, key: 'z' }); assert.equal(b.hp, Math.ceil(b.max * BOSS.stages[0])); for (let t = 0; t < 400 && b.stage === 1; t++) step(m, all(m)); assert.equal(b.stage, 2); assert.ok(m.f[0].hp > 100);
+  for (let t = 0; t < 400 && b.invuln > 0; t++) step(m, all(m)); b.invuln = 0; maul(m, 1, { dmg: 1e6, key: 'z' }); assert.equal(b.hp, Math.ceil(b.max * BOSS.stages[1])); for (let t = 0; t < 600 && !b.snake; t++) step(m, all(m)); assert.ok(b.snake); assert.equal(b.stage, 3);
+});
+test('chiêu cuối đánh thẳng vào trùm, không dừng trận để chiếu phim', () => {
+  for (const id of Object.keys(KITS).filter((k) => !['giong', 'ly'].includes(k))) { let hit = false; for (let s = 0; s < 4 && !hit; s++) { const m = open([id], 'de', s + 1), f = m.f[0], b = boss(m), B = createBot('cuc', s); f.max = f.hp = 1e5; for (let t = 0; t < 900 && !hit; t++) { if (!f.act) f.rage = RULES.rageMax; b.rest = 30; step(m, [B(m, 0)]); assert.notEqual(m.phase, 'cut'); hit = m.events.some((e) => e.t === 'ult'); } } assert.ok(hit, `${id} không tung trúng chiêu cuối`); }
+});
+test('đánh trúng nhiều thì trùm gục, lúc gục ăn đau hơn', () => {
+  const m = open(['loi']), b = boss(m); let n = 0; while (!b.fall && n++ < 60) { b.hp = b.max; maul(m, 0, { dmg: 80, key: 'z' }); } assert.ok(b.fall > 0 && n > 8, `sau ${n} đòn`); const hp = b.hp; maul(m, 0, { dmg: 100, key: 'z' }); const down = hp - b.hp; b.fall = 0; const was = b.hp; maul(m, 0, { dmg: 100, key: 'z' }); assert.ok(down > (was - b.hp) * 1.3);
+});
+test('đồng đội ngã thì đứng cạnh cứu được, ngã hết thì thua', () => {
+  const m = open(['thuy', 'ly']), [a, c] = m.f, b = boss(m); const still = () => { b.rest = 99; b.act = null; Object.assign(b, { x: 0, z: -11 }); m.haz = []; }; a.hp = 1; const kill = (f) => { f.hp = 0; f.down = 1; f.falls++; f.save = 0; }; kill(a); Object.assign(a, { x: 6, z: 6 }); Object.assign(c, { x: 7, z: 6 });
+  for (let t = 0; t < BOSS.save.time + 30 && a.down; t++) { still(); step(m, all(m)); } assert.equal(a.down, 0); assert.ok(a.hp >= a.max * BOSS.save.hp - 1); kill(a); kill(c); still(); step(m, all(m)); assert.equal(m.phase, 'over'); assert.equal(m.won, false); let done = false; for (let t = 0; t < 600 && !done; t++) { step(m, all(m)); done = m.events.some((e) => e.t === 'done'); } assert.ok(done);
+});
+test('hạ được trùm thì báo đúng một lần', () => {
+  const m = open(['cao'], 'de'), b = boss(m); b.stage = 3; b.snake = true; b.hp = 1; maul(m, 0, { dmg: 10, key: 'z' }); const seen = []; for (let t = 0; t < 600; t++) { step(m, all(m)); seen.push(...m.events.map((e) => e.t)); } assert.equal(seen.filter((t) => t === 'slain').length, 1); assert.equal(seen.filter((t) => t === 'done').length, 1); assert.ok(m.won);
+});
+test('đông người hơn thì trùm trâu hơn, mức khó hơn thì đau hơn', () => {
+  const hp = (n, l = 'vua') => boss(createRaid(['thuy', 'hoa', 'ho', 'son'].slice(0, n), l)).max; assert.ok(hp(1) < hp(2) && hp(2) < hp(3) && hp(3) < hp(4)); const L = BOSS.levels; assert.ok(L.de.hurt < L.vua.hurt && L.vua.hurt < L.kho.hurt && L.kho.hurt < L.cuc.hurt); assert.ok(hp(1, 'de') < hp(1, 'cuc'));
+});
