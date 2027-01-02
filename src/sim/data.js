@@ -99,7 +99,7 @@ export const KITS = {
     f: { name: 'Bầy Hồ Ly', window: s(0.5), hut: 0.5, most: 90, dmg: 200, safe: s(0.5) }, // đòn phản: trúng đòn xong trong window nhịp bấm F thì đòn ấy chỉ trúng ảo ảnh, bấm lúc khác là hụt, chỉ còn lại hut phần nộ, trả lại nhiều nhất most máu, rồi cả bầy đánh trả dmg. safe: xong phim được miễn đòn chừng này nhịp, để đạn đang bay không trúng ngay
   },
   lac: { // kiếm khách cầm kiếm sắt nung: đánh trúng đều tay thì hình xăm rồng sáng dần, đủ khúc thì rồng bò xuống lưỡi kiếm, chém dài và đau hơn hẳn. Áp sát thì mạnh, bị giữ xa thì hình xăm tắt dần
-    name: 'Lạc Long Quân', world: 0, home: [0, 1], hp: 1180, speed: 1, atk: 3.6,
+    name: 'Lạc Long Quân', goi: 'Long Quân', world: 0, home: [0, 1], hp: 1180, speed: 1, atk: 3.6, // goi: tên ngắn cho thẻ chọn tướng, chín thẻ một hàng nên hẹp
     basic: { dmg: [24, 24, 24, 40] },
     xam: { max: 5, keep: s(5), fade: s(0.9), life: s(6), more: 1.3, far: 1.3 }, // keep: không trúng ai chừng này nhịp thì hình xăm tắt dần, mỗi fade nhịp một khúc. life: rồng nằm trên kiếm bao lâu, more: đau hơn mấy lần, far: chém xa hơn mấy lần
     z: { name: 'Ba Khúc Ngư Tinh', cd: s(5.5), wind: s(0.14), n: 3, gap: s(0.2), move: 0.6, range: 4.4, cos: 0.3, dmg: [24, 24, 34], stun: s(0.3), lunge: [7, 7, 11], fan: 0.42, long: 7, half: 0.75, delay: s(0.26), burst: 40, up: 6, push: 3 }, // ba nhát đầu, thân, đuôi, mỗi nhát rạch một đường nứt dài long mét lệch nhau fan rad; nhát thứ ba xong delay nhịp thì cả ba đường cùng phụt lửa
