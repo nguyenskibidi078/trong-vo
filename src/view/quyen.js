@@ -4,8 +4,9 @@ import { asset } from './assets.js';
 import { BO, capOf, mac } from './trangphuc.js';
 
 const url = (f) => (f && asset(f) ? `url("${new URL(asset(f), document.baseURI).href}")` : '');
+const MAU = ['--quang', '--n1', '--n2', '--n3', '--toi']; // màu hắt sáng, ba màu mặt nút chiêu cuối, màu nền tối
 // Ảnh chỉ tải khi có người mặc, vì chỉ lúc ấy mới gắn đường dẫn vào
-export function khoac(el, id) { const B = BO[id]; el.dataset.cap = capOf(id); el.style.setProperty('--dai', url(B?.dai)); el.style.setProperty('--an', url(B?.tron)); }
+export function khoac(el, id) { const B = BO[id]; el.dataset.cap = capOf(id); el.style.setProperty('--dai', url(B?.dai)); el.style.setProperty('--an', url(B?.tron)); MAU.forEach((k, i) => (B?.mau ? el.style.setProperty(k, B.mau[i]) : el.style.removeProperty(k))); }
 
 let box = null;
 // Báo hạ gục, từ cấp 2. Trả về false thì nơi gọi hiện câu báo thường

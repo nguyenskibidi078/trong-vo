@@ -12,6 +12,8 @@ export const CAP = [null,
 // Thêm một bộ: khai ở đây, hình người ở heroes.js, hiệu ứng ở kits.js, phần nào không khai thì tự lấy của bản thường
 export const BO = {
   'thuy-long': { cua: 'thuy', cap: 4, ten: 'Long Vương', anh: ['dai'], dai: 'tuong/thuy-long-dai.webp', tron: 'fx/rong-tron.webp', ke: 'Vua Thủy Tề khoác giáp vảy rồng, sừng san hô, rồng vàng quấn vai.', ha: 'Long Vương giáng thế' },
+  'son-lua': { cua: 'son', cap: 4, ten: 'Hỏa Diệm Sơn', dai: 'tuong/son-lua-dai.webp', tron: 'fx/nham-tron.webp', mau: ['#ff6a1a', '#ffd27a', '#d8430c', '#3d0a04', '#190906'], ke: 'Núi Tản thức giấc: giáp đá núi lửa nứt dung nham, miệng núi phun lửa trên đầu và hai vai.', ha: 'Hỏa Diệm Sơn bừng giấc' },
+  'giong-nga': { cua: 'giong', cap: 4, ten: 'Tre Ngà', dai: 'tuong/giong-nga-dai.webp', tron: 'fx/nga-tron.webp', mau: ['#7dff5a', '#fff0a8', '#3f9a2c', '#0b3318', '#08170d'], ke: 'Giáp nan tre đằng ngà, măng vàng quanh đầu, đôi cánh lá tre sau vai và cây giáo tre ngà.', ha: 'Tre Ngà vươn tới trời' },
 };
 export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, boCua = (id) => Object.keys(BO).filter((k) => BO[k].cua === id);
 

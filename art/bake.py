@@ -81,7 +81,7 @@ cs = cov.reshape(SZ // 2, 2, SZ // 2, 2).any((1, 3)); occ = paint.fill(occ.copy(
 occ = np.stack([np.asarray(Image.fromarray(occ[..., i]).resize((SZ, SZ), Image.BILINEAR)) for i in range(3)], -1)
 np.savez(f'/tmp/{hero}-bake.npz', pos=pos.astype(np.float32), pt=pt.astype(np.float32), nrm=nrm.astype(np.float16), occ=occ.astype(np.float16), cov=cov)
 rgb, nor, orm = paint.run(P, H, pos, pt, nrm, occ, cov); lap('tô')
-kb = paint.save(rgb, nor, orm, cov, OUT, hero); lap(f'ảnh {[round(k / 1024) for k in kb]} KB')
+kb = paint.save(rgb, nor, orm, cov, OUT, hero, q3=H.get('q3', (84, 82, 80))); lap(f'ảnh {[round(k / 1024) for k in kb]} KB')
 
 # ---------- Gắn xương ----------
 names = H['names'] + list(H['extra']); ix = {n: i for i, n in enumerate(names)}

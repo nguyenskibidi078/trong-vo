@@ -31,17 +31,17 @@ void main(){ float r=length(vP); vec2 u=vP*.5+.5,e=vec2(1./1024.,0.); vec3 pat=t
   float core=exp(-r*r*20.),glow=exp(-r*2.3); c+=vec3(2.2,.95,.22)*(core*1.0+glow*.30*(.6+.6*n))*uHeat; c+=vec3(2.0,1.0,.32)*max(wv,0.)*.7; c*=1.-.45*max(-wv,0.);
   vec3 v=voro(vP*4.6+.35*vn(vP*9.)); float fr=smoothstep(uCrk*1.5,uCrk*1.5-.35,r+.25*(v.z-.5)),ck=smoothstep(.055,.0,v.y)*fr*uCrk+pat.b*fr*uCrk; c+=vec3(3.6,1.6,.42)*ck; c=mix(c,vec3(.050,.016,.009)*(1.+3.*n)*(.6+.8*max(dot(N,uL),0.))+vec3(1.1,.26,.03)*smoothstep(.07,.0,v.y)*.55,back*step(.001,vB)); float left=uFade-n*1.1; if(left<0.) discard; c+=vec3(3.,1.1,.2)*smoothstep(.10,.0,left)*step(uFade,.999); gl_FragColor=vec4(c,1.); }`;
 
-const SZ = 1.35, SEAT = 1.17 / 1.2, HIT = 0.60, RUN = 0.68, TOSS = 1.44, SLOW = 1.78, FACE = 2.02, BAT = 2.26, KNOCK = 2.36, GONG = 2.52, BREAK = 2.74, OUT = 3.02, SLAM = 3.15, LAST = 3.30, LEN = 4.4;
+export const SEAT = 1.17 / 1.2; const SZ = 1.35, HIT = 0.60, RUN = 0.68, TOSS = 1.44, SLOW = 1.78, FACE = 2.02, BAT = 2.26, KNOCK = 2.36, GONG = 2.52, BREAK = 2.74, OUT = 3.02, SLAM = 3.15, LAST = 3.30, LEN = 4.4;
 // Tiếng của phim: [giây, tên tiếng, to nhỏ, trái phải, nhanh chậm], rồi quãng phải im phăng phắc, rồi độ dài
 export const SCORE = {
   'giong+': [[[0, 'charge'], [HIT, 'rout', 0.9], [RUN, 'giong+x', 0.9], ...[0.78, 0.93, 1.07, 1.2, 1.32].map((t, i) => [t, 'bamboo', 0.55, i % 2 ? 0.5 : -0.5, 0.9 + 0.08 * i]), [TOSS, 'neigh', 0.7], [SLOW, 'moon', 0.8], [FACE, 'giong+c', 0.7], [KNOCK, 'thresh'], [GONG, 'sunhit'], [BREAK - 0.04, 'sunfall'], [OUT, 'comet', 0.5, 0, 2.2], [SLAM, 'crash'], [LAST + 0.3, 'neigh', 0.5]], [KNOCK - 0.09, KNOCK], LEN],
   'mount+': [[[0, 'trong', 0.8], [0.16, 'giongc', 0.6, 0, 1.3], [0.36, 'stake'], [0.52, 'ignite'], [0.60, 'forge'], [0.74, 'neigh'], [1.18, 'bamboo', 0.9], [1.30, 'thresh', 0.45], [1.46, 'giong+c', 0.6], [2.16, 'stomp'], [2.18, 'trong', 0.8]], null, 2.6],
 };
-const iron = (M, hot) => { const h = close(M.iron({ foe: false, hot })); h.rotation.order = 'YXZ'; return h; }, tre = (M) => { const m = close(M.clump({ foe: false })); m.rotation.order = 'YXZ'; return m; };
+export const iron = (M, hot) => { const h = close(M.iron({ foe: false, hot })); h.rotation.order = 'YXZ'; return h; }; export const tre = (M) => { const m = close(M.clump({ foe: false })); m.rotation.order = 'YXZ'; return m; };
 // Ngựa đứng ở p, ngẩng đầu lean radian; người ngồi đúng yên
-const mount = (C, h, F, p, lean, yaw = 0, sz = SZ, roll = 0) => { h.position.copy(p); h.position.y += Math.max(0, S(lean)) * 0.85 * sz; h.rotation.set(-lean, C.face + yaw, roll); h.scale.setScalar(sz); h.visible = true; h.updateMatrixWorld(true); if (F) C.put(F, h.localToWorld(V(0, SEAT, 0)), yaw, -lean, roll); };
+export const mount = (C, h, F, p, lean, yaw = 0, sz = SZ, roll = 0) => { h.position.copy(p); h.position.y += Math.max(0, S(lean)) * 0.85 * sz; h.rotation.set(-lean, C.face + yaw, roll); h.scale.setScalar(sz); h.visible = true; h.updateMatrixWorld(true); if (F) C.put(F, h.localToWorld(V(0, SEAT, 0)), yaw, -lean, roll); };
 // Bụi tre nằm trong tay: gốc ở chỗ nắm, ngọn theo hướng vũ khí
-const grab = (() => { const q = new THREE.Quaternion(), flip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), PI), d = new THREE.Vector3(); return (F, m, s, down = 0.9) => { F.root.updateWorldMatrix(true, true); F.hold.getWorldPosition(m.position); F.hold.getWorldQuaternion(q).multiply(flip); m.quaternion.copy(q); m.position.addScaledVector(d.set(0, 1, 0).applyQuaternion(q), -down * s); m.scale.setScalar(s); m.visible = true; }; })();
+export const grab = (() => { const q = new THREE.Quaternion(), flip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), PI), d = new THREE.Vector3(); return (F, m, s, down = 0.9) => { F.root.updateWorldMatrix(true, true); F.hold.getWorldPosition(m.position); F.hold.getWorldQuaternion(q).multiply(flip); m.quaternion.copy(q); m.position.addScaledVector(d.set(0, 1, 0).applyQuaternion(q), -down * s); m.scale.setScalar(s); m.visible = true; }; })();
 
 export const buildSun = (o) => reel({ ...o, len: LEN }, (C) => {
   const { art, fx } = C, M = fx.kit('giong').models, sky = backdrop(DUSK_F, DUSK), horse = iron(M, 1), groves = Array.from({ length: 7 }, () => tre(M)), club = tre(M), a = V(), b = V(), c = V(), P = V(), Hd = V();

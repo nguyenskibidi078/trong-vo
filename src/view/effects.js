@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NOISE, OPT, U, shared } from './glsl.js';
+import { NOISE, OPT, U, shared, SAC } from './glsl.js';
 import { holeMesh, lance, mat } from './figures.js';
 import { ARC, CUT_GEO, GASH, RIFT, STREAK, STYLE, blade, surge } from './slash.js';
 import { beast } from './beasts.js';
@@ -9,9 +9,10 @@ import { BENDS, inked } from './ink.js';
 import { tia } from './tia.js';
 import { ARROW, dan_ten, oc, vet } from './ten.js';
 import { duoi, lua, san, vuot } from './hon.js';
+import { nhuom } from './nhuom.js';
 import { sweep, warmSweep } from './quet.js';
 import { clearLuc } from './luc.js';
-import { BO, mac } from './trangphuc.js';
+import { BO, goc, mac } from './trangphuc.js';
 import { KITS, RULES, TICK, tone } from '../sim/data.js';
 import { across, leap, ringOf, swat } from '../sim/skills.js';
 
@@ -149,19 +150,19 @@ const once = (make) => { let o; return () => (o ??= make()).clone(); };
 const aHole = once(holeMesh);
 
 // ---------- Hạt: vị trí tính trên card đồ hoạ, chỉ gửi dữ liệu lúc sinh ra ----------
-const GOLD = 0, WATER = 1, INK = 2, EMBER = 3, STAR = 4, SMOKE = 5, FOAM = 6, SHARD = 7, SPARK = 8, FLICK = 9, SPRAY = 10, MOSS = 11, GUST = 12, DROP = 13, MIST = 14;
+const GOLD = 0, WATER = 1, INK = 2, EMBER = 3, STAR = 4, SMOKE = 5, FOAM = 6, SHARD = 7, SPARK = 8, FLICK = 9, SPRAY = 10, MOSS = 11, GUST = 12, DROP = 13, MIST = 14, LA = 15;
 function buildParticles(N = 7000) {
   const g = new THREE.BufferGeometry(), at = (n) => { const a = new THREE.BufferAttribute(new Float32Array(N * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); const P = at('aP'), W = at('aV'), K = at('aK'); for (let i = 0; i < N; i++) P.array[i * 4 + 3] = -99;
   const uniforms = shared({ uPx: { value: 1000 }, uBorn: { value: -9 } }); // hạt sinh từ uBorn trở về trước coi như đã dọn
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ ...PRE, uniforms,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uPx,uBorn; attribute vec4 aP,aV,aK; varying vec4 vR; varying float vL,vK,vA;
-      void main(){ float t=uTime-aP.w,l=t/aV.w; vA=0.; if(t<0.||l>=1.||aP.w<=uBorn){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
-        vec3 p=aP.xyz+aV.xyz*(1.-exp(-1.7*t))/1.7; p.y-=.5*aK.z*t*t; if(aP.y>=0.) p.y=max(p.y,.03); float s=aK.w; if(aK.x<.5||(aK.x>4.5&&aK.x<6.5)) p.xz+=vec2(sin(t*3.+s*40.),cos(t*2.6+s*70.))*.18*t;
-        vR=vec4(s,fract(s*7.13),fract(s*23.7),fract(s*51.3)); vL=l; vK=aK.x; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; float gs=(aK.x>4.5&&aK.x<6.5)||aK.x>13.5?1.+2.2*l:aK.x>7.5?1.-.55*l:1.; if(aK.x>7.5||(aK.x>1.5&&aK.x<2.5)){ vec3 v=aV.xyz*exp(-1.7*t); v.y-=aK.z*t; vec4 e=projectionMatrix*viewMatrix*vec4(p+v*.02,1.); vec2 q=e.xy/e.w-gl_Position.xy/gl_Position.w; q.x*=projectionMatrix[1][1]/projectionMatrix[0][0]; vA=atan(q.y,q.x); } gl_PointSize=min(aK.y*gs*uPx/-mv.z,aK.x>13.5?170.:aK.x>12.5?34.:aK.x>7.5?260.:140.); if(aK.x>6.5&&aK.x<7.5&&mv.z>-3.) gl_PointSize=0.; }`,
-    fragmentShader: NOISE + /* glsl */`
-      uniform float uTime; varying vec4 vR; varying float vL,vK,vA;
+      uniform float uTime,uPx,uBorn; attribute vec4 aP,aV,aK; varying vec4 vR; varying float vL,vK,vA,vH;
+      void main(){ float kx=mod(aK.x,16.); vH=floor(aK.x/16.+.01); float t=uTime-aP.w,l=t/aV.w; vA=0.; if(t<0.||l>=1.||aP.w<=uBorn){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
+        vec3 p=aP.xyz+aV.xyz*(1.-exp(-1.7*t))/1.7; p.y-=.5*aK.z*t*t; if(aP.y>=0.) p.y=max(p.y,.03); float s=aK.w; if(kx<.5||(kx>4.5&&kx<6.5)) p.xz+=vec2(sin(t*3.+s*40.),cos(t*2.6+s*70.))*.18*t;
+        vR=vec4(s,fract(s*7.13),fract(s*23.7),fract(s*51.3)); vL=l; vK=kx; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; float gs=(kx>4.5&&kx<6.5)||kx>13.5?1.+2.2*l:kx>7.5?1.-.55*l:1.; if(kx>7.5||(kx>1.5&&kx<2.5)){ vec3 v=aV.xyz*exp(-1.7*t); v.y-=aK.z*t; vec4 e=projectionMatrix*viewMatrix*vec4(p+v*.02,1.); vec2 q=e.xy/e.w-gl_Position.xy/gl_Position.w; q.x*=projectionMatrix[1][1]/projectionMatrix[0][0]; vA=atan(q.y,q.x); } gl_PointSize=min(aK.y*gs*uPx/-mv.z,kx>14.5?64.:kx>13.5?170.:kx>12.5?34.:kx>7.5?260.:140.); if(kx>6.5&&kx<7.5&&mv.z>-3.) gl_PointSize=0.; }`,
+    fragmentShader: NOISE + SAC + /* glsl */`
+      uniform float uTime; varying vec4 vR; varying float vL,vK,vA,vH;
       void main(){ vec2 p=gl_PointCoord-.5; float r=length(p)*2.; vec3 c; float a; float out1=smoothstep(1.,.6,vL);
         if(vK<.5){ float an=vR.x*6.28+uTime*(vR.y-.5)*9.; p=mat2(cos(an),-sin(an),sin(an),cos(an))*p; p.y/=.25+.75*abs(cos(uTime*(3.+vR.z*7.)+vR.w*20.)); float d=max(max(abs(p.x),abs(p.y)),dot(abs(p),vec2(.62+.3*vR.z,.8)))*2.; if(d>.85) discard; float fl=pow(abs(sin(uTime*(3.+vR.z*7.)+vR.w*20.)),8.); c=mix(vec3(.75,.36,.07),vec3(1.25,.85,.38),vR.w)+vec3(3.,2.,.9)*fl*step(.35,vR.y); a=out1; c*=a; }
         else if(vK<1.5){ if(r>1.) discard; a=smoothstep(1.,.7,r)*.85*out1; c=mix(vec3(.02,.34,.32),vec3(.5,1.4,1.2),smoothstep(.5,.0,length(p-vec2(-.12,-.14))))*a+vec3(.9,.8,.5)*smoothstep(.14,.0,length(p-vec2(-.14,-.16)))*out1; }
@@ -169,6 +170,7 @@ function buildParticles(N = 7000) {
         else if(vK<3.5){ float n=vn(p*6.+vR.x*20.+uTime*3.); r*=1.+.8*(n-.3); a=smoothstep(.55,.0,r); c=mix(vec3(1.3,.20,.02),vec3(3.4,1.9,.7),a*(1.-vL))*(a*a+.12*smoothstep(1.,.2,r))*(1.-vL)*1.25; a=0.; }
         else if(vK<4.5){ float s=exp(-r*7.)*1.4+exp(-abs(p.x)*38.)*exp(-abs(p.y)*7.)+exp(-abs(p.y)*38.)*exp(-abs(p.x)*7.); c=mix(vec3(1.7,1.0,.6),vec3(.8,1.0,1.7),vR.y)*s*out1*smoothstep(1.,.8,r)*smoothstep(0.,.1,vL); a=0.; }
         else if(vK<5.5){ float n=vn(p*5.+vR.x*20.+vL*2.); a=smoothstep(1.,.2,r+n*.5)*.55*(1.-vL)*smoothstep(0.,.08,vL); c=vec3(.016,.018,.025)*a; }
+        else if(vK>14.5){ float an=vR.x*6.28+uTime*(vR.y-.5)*7.; p=mat2(cos(an),-sin(an),sin(an),cos(an))*p; p.y/=.22+.78*abs(cos(uTime*(1.5+vR.z*4.)+vR.w*20.)); float x=p.x+.5,w=.30*pow(max(x,0.),.6)*(1.-x),d=abs(p.y)/max(w,.0005); if(d>1.||x>1.) discard; a=out1; c=mix(mix(vec3(.02,.20,.05),vec3(.22,.55,.10),vR.z),vec3(1.5,1.05,.26),step(.55,vR.w)*.9+.1*x)*(.65+.5*step(p.y,0.))+vec3(1.3,1.0,.35)*smoothstep(.16,.0,d); c*=a; } // lá tre xoay trong gió
         else if(vK>13.5){ float n=vn(p*4.+vR.x*20.+vL); a=smoothstep(1.,.05,r+n*.45); a=a*a*.26*(1.-vL)*smoothstep(0.,.12,vL); c=vec3(.50,.78,.86)*a; a*=.6; }
         else if(vK>12.5){ float cs=cos(vA),sn=sin(vA); p.y=-p.y; p=mat2(cs,-sn,sn,cs)*p; float w=.15*smoothstep(-.48,.20,p.x)*sqrt(max(0.,1.-pow(max(p.x-.12,0.)/.34,2.))),d=abs(p.y)/max(w,.0005); if(d>1.) discard; a=smoothstep(1.,.75,d)*out1; float h=smoothstep(.9,.2,length(vec2(d,(p.x-.18)*5.))); c=mix(vec3(.015,.24,.32),vec3(.55,1.05,1.05),smoothstep(.35,.95,d)*.55+h*.9)*a; a*=.85; }
         else if(vK>7.5){ float cs=cos(vA),sn=sin(vA); p.y=-p.y; p=mat2(cs,-sn,sn,cs)*p; float w=.030*smoothstep(-.5,.32,p.x)*smoothstep(.5,.40,p.x),d=abs(p.y)/max(w,.0005); // tia dài nằm dọc hướng bay
@@ -176,7 +178,7 @@ function buildParticles(N = 7000) {
         else if(vK>6.5){ float an=vR.x*6.28+uTime*(vR.y-.5)*24.; p=mat2(cos(an),-sin(an),sin(an),cos(an))*p; float d=0.,lit=0.; for(int i=0;i<5;i++){ float h=h21(vec2(float(i)+.5,vR.z*97.)),q=float(i)*1.2566+h*.8,k=dot(p,vec2(cos(q),sin(q)))/(.20+.22*h); if(k>d){ d=k; lit=h; } } if(d>1.) discard; lit=.25+.9*lit; // đa giác lồi năm cạnh, mỗi mặt một độ sáng
           c=mix(vec3(.010,.008,.010),mix(vec3(.10,.045,.035),vec3(.075,.07,.08),step(.5,vR.w)),lit)+vec3(1.5,.52,.10)*smoothstep(.78,1.,d)*(1.-vL)*step(.55,vR.z); a=1.; }
         else { float n=vn(p*6.+vR.x*20.); a=smoothstep(1.,.2,r+n*.5)*.40*(1.-vL); c=vec3(.72,.86,.80)*a; }
-        gl_FragColor=vec4(c,a); }` }));
+        gl_FragColor=vec4(sac(c,vH),a); }` }));
   m.frustumCulled = false; m.renderOrder = 5; let head = 0;
   const R = (a) => a[0] + (a[1] - a[0]) * Math.random();
   // at: tâm, box: độ rải, v: vận tốc chung, speed: toả đều, up: chỉ toả nửa trên
@@ -197,15 +199,15 @@ function buildParticles(N = 7000) {
 export function buildEffects(scene) {
   const parts = buildParticles(); scene.add(parts.m);
   // Bộ vật liệu dựng sẵn (chung.js) tải xong thì khói, đá, vết nứt, nhát chém đều lấy ở đó. who: tướng đang ra chiêu, để khói bụi đúng chất của người ấy
-  let art = null; const who = { id: null, foe: false }, models = {}, as = (id, foe, fn) => { const a = who.id, b = who.foe; who.id = id; who.foe = foe; try { return fn(); } finally { who.id = a; who.foe = b; } };
-  const emit = (n, kind, o) => { if (!art?.swap(n, kind, o, who)) parts.emit(n, kind, o); }, fab = (k, o) => models[k]?.(o) ?? fabled(k, o), inkd = (k, o) => models[k]?.(o) ?? inked(k, o), cel = (k, o) => models[k]?.(o) ?? celestial(k, o), hole = (o) => models.hole?.({ foe: who.foe, ...o }) ?? aHole();
+  let art = null; const who = { id: null, foe: false, k: null }, models = {}, as = (id, foe, fn, K = null) => { const a = who.id, b = who.foe, c = who.k; who.id = id; who.foe = foe; who.k = K; try { return fn(); } finally { who.id = a; who.foe = b; who.k = c; } }, mau = (k) => who.k?.models?.[k] ?? models[k]; // who.k: bộ trang phục người ấy đang mặc, không mặc thì null
+  const emit = (n, kind, o) => { if (art?.swap(n, kind, o, who)) return; const k = who.k; kind = k?.hat?.[kind] ?? kind; parts.emit(n, kind === LA ? LA : kind + 16 * (k?.sac ?? 0), o); }, fab = (k, o) => mau(k)?.(o) ?? fabled(k, o), inkd = (k, o) => mau(k)?.(o) ?? inked(k, o), cel = (k, o) => mau(k)?.(o) ?? celestial(k, o), hole = (o) => mau('hole')?.({ foe: who.foe, ...o }) ?? aHole();
   const live = new Map(), temps = [], winds = [null, null]; let ripple = 0, now = null; const rings = U.uRing.value.map(() => ({ t: 9, p: 0 }));
   const free = (o) => { scene.remove(o); o.traverse((c) => { if (c.material?.uniforms?.uSeed) c.material.dispose(); }); };
-  const temp = (o, life, fn, { delay = 0, raw = false } = {}) => { scene.add(o); o.visible = !delay; temps.push({ o, t: -delay, life, fn, raw, id: who.id, foe: who.foe }); fn?.(o, 0); return o; };
+  const temp = (o, life, fn, { delay = 0, raw = false } = {}) => { scene.add(nhuom(o, who.k, who.foe)); o.visible = !delay; temps.push({ o, t: -delay, life, fn, raw, id: who.id, foe: who.foe, k: who.k }); fn?.(o, 0); return o; };
   const set = (o, k, v) => { o.material.uniforms[k].value = v; };
   const ring = (x, z, p) => { if (art) p *= 0.32; ripple = (ripple + 1) % 3; rings[ripple] = { t: 0, p: OPT.calm ? p * 0.35 : p }; U.uRing.value[ripple].set(x, z, 0, 0); };
   const flash = (x, y, z, s) => { if (art) return art.flash(x, y, z, s, who); const f = glow(GEO.quad, 14); f.position.set(x, y, z); f.scale.setScalar(s); temp(f, 0.12, (o, k) => { set(o, 'uQ', k); o.material.uniforms.uFade.value = OPT.calm ? 0.35 : 1; }); };
-  const mark = (k, r, p, life, seed) => { if (models.mark && (k === 3 || k === 6)) return models.mark(k, r, p, life, who.foe); const d = decal(k, r); if (seed !== undefined) set(d, 'uSeed', seed); d.position.set(p.x, p.y + 0.05, p.z); return temp(d, life, (o, q) => { set(o, 'uQ', k === 2 ? 2 : q); set(o, 'uT', q * life); set(o, 'uFade', 1 - ease((q - 0.45) / 0.55)); }); };
+  const mark = (k, r, p, life, seed) => { if (mau('mark') && (k === 3 || k === 6)) return mau('mark')(k, r, p, life, who.foe); const d = decal(k, r); if (seed !== undefined) set(d, 'uSeed', seed); d.position.set(p.x, p.y + 0.05, p.z); return temp(d, life, (o, q) => { set(o, 'uQ', k === 2 ? 2 : q); set(o, 'uT', q * life); set(o, 'uFade', 1 - ease((q - 0.45) / 0.55)); }); };
   const pop = (x, y, z, s) => { const h = hole({ small: true }); h.position.set(x, y, z); temp(h, 0.32, (o, k) => o.scale.setScalar((s / 0.155) * Math.max(0.01, S(PI * Math.pow(k, 0.6))))); };
   // ---- Bộ đồ nghề chém ----
   let view = 0, lag = 0; // lag: giây từ lúc này lùi về nhịp vừa tính, để hình bám nhân vật không rung
@@ -231,7 +233,7 @@ export function buildEffects(scene) {
 
   // Tường mực: vành toả quanh điểm p, hoặc hai bờ chạy dọc hướng yaw
   // tường mực của địch thấp một nửa để không che mất địch
-  const wall = (p, r, h, life, foe, { yaw, delay = 0 } = {}) => { if (p.y > 0.4) return; if (art && who.id !== 'hoa') return; if (models.wall) return models.wall(p, r, h, life, foe, { yaw, delay }); for (const s of yaw === undefined ? [1] : [1, -1]) { const o = surge(r, foe ? h * 0.5 : h, { line: yaw !== undefined, foe, clear: true }); o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = yaw ?? 0; o.scale.x = s; temp(o, life, (_, k) => set(o, 'uQ', k), { delay }); } };
+  const wall = (p, r, h, life, foe, { yaw, delay = 0 } = {}) => { if (p.y > 0.4) return; if (art && who.id !== 'hoa') return; if (mau('wall')) return mau('wall')(p, r, h, life, foe, { yaw, delay }); for (const s of yaw === undefined ? [1] : [1, -1]) { const o = surge(r, foe ? h * 0.5 : h, { line: yaw !== undefined, foe, clear: true }); o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = yaw ?? 0; o.scale.x = s; temp(o, life, (_, k) => set(o, 'uQ', k), { delay }); } };
 
   // Cá mập đội Thủy Tinh lao đi; hết đà thì trườn thêm một đoạn rồi chúi xuống
   const ride = (now, foe, [dx, dz]) => {
@@ -269,13 +271,13 @@ export function buildEffects(scene) {
   }
   // Gió xanh cuộn thành mũi khoan dọc +z, dài 1: theo mũi giáo đâm, quấn quanh ngựa sắt đang phi
   const GALE = new THREE.LatheGeometry(Array.from({ length: 22 }, (_, i) => { const s = i / 21; return new THREE.Vector2(Math.max(0.001, 0.5 * S(PI * s ** 0.62) ** 0.8), s); }), 30).rotateX(PI / 2);
-  const gale = (foe) => { if (models.gale) return models.gale(foe); const o = new THREE.Mesh(GALE, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: shared({ uQ: { value: 1 }, uFade: { value: 1 }, uFoe: { value: foe ? 1 : 0 }, uSeed: { value: Math.random() * 9 } }), vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  const gale = (foe) => { if (mau('gale')) return mau('gale')(foe); const o = new THREE.Mesh(GALE, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: shared({ uQ: { value: 1 }, uFade: { value: 1 }, uFoe: { value: foe ? 1 : 0 }, uSeed: { value: Math.random() * 9 } }), vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: NOISE + `uniform float uTime,uQ,uFade,uFoe,uSeed; varying vec2 vT; void main(){ float v=vT.y,s=vT.x*3.+v*1.7-uTime*4.5+uSeed,b=smoothstep(.20,.46,abs(fract(s)-.5)+.22*(vn(vec2(v*9.-uTime*7.,floor(s)*3.+uSeed))-.5)),h=smoothstep(uQ,uQ-.12,v)*smoothstep(uQ-1.,uQ-.35,v); vec3 c=uFoe>.5?mix(vec3(1.0,.14,.45),vec3(2.4,1.1,1.7),b):mix(vec3(.16,.42,1.0),vec3(1.2,1.75,2.3),b*b); gl_FragColor=vec4(c*b*h*uFade*smoothstep(0.,.12,v)*.85,1.); }` })); o.frustumCulled = false; return o; };
   const PIKE = {}; // giáo khổng lồ dựng một lần rồi nhân bản
   // Một mũi khoan gió phóng theo hướng yaw rồi tắt
   const drill = (foe, at, yaw, r, len, life, { pitch = 0, follow } = {}) => { const o = gale(foe); o.rotation.order = 'YXZ'; o.rotation.set(-pitch, yaw, 0); o.scale.set(r, r, len); temp(o, life, (_, k) => { const p = follow?.() ?? at; o.position.set(p.x, (p.y ?? 0) + at.up, p.z); set(o, 'uQ', 0.15 + 1.75 * (1 - (1 - k) ** 2)); set(o, 'uFade', 1 - ease((k - 0.5) / 0.5)); }); return o; };
   // Một ngọn núi đùn lên khỏi mặt sân rồi lún xuống. low: cao tối đa sau khi đã hết đà, để khỏi che người
-  const sprout = (x, z, r, h, foe, life, { delay = 0, tilt = 0 } = {}) => { if (models.sprout) return models.sprout(x, z, r, h, foe, life, { delay, tilt }); const o = fab('rock', { foe }); o.position.set(x, 0, z); o.rotation.set((Math.random() - 0.5) * tilt, Math.random() * 6.3, (Math.random() - 0.5) * tilt); temp(o, life, (_, k) => { const up = ease(k / 0.16) * (1 + 0.14 * S(PI * clamp(k / 0.3))), down = ease((k - 0.55) / 0.45); o.scale.set(r * (0.5 + 0.5 * up), Math.max(0.01, h * up), r * (0.5 + 0.5 * up)); o.position.y = -h * 1.05 * down; set(o, 'uHot', 1.6 * (1 - k)); }, { delay }); return o; };
+  const sprout = (x, z, r, h, foe, life, { delay = 0, tilt = 0 } = {}) => { if (mau('sprout')) return mau('sprout')(x, z, r, h, foe, life, { delay, tilt }); const o = fab('rock', { foe }); o.position.set(x, 0, z); o.rotation.set((Math.random() - 0.5) * tilt, Math.random() * 6.3, (Math.random() - 0.5) * tilt); temp(o, life, (_, k) => { const up = ease(k / 0.16) * (1 + 0.14 * S(PI * clamp(k / 0.3))), down = ease((k - 0.55) / 0.45); o.scale.set(r * (0.5 + 0.5 * up), Math.max(0.01, h * up), r * (0.5 + 0.5 * up)); o.position.y = -h * 1.05 * down; set(o, 'uHot', 1.6 * (1 - k)); }, { delay }); return o; };
 
   const MATTER = { thuy: WATER, hoa: INK, ho: EMBER, giong: SHARD, 'giong+': EMBER, son: SHARD, loi: STAR, cao: SHARD, ly: STAR };
 
@@ -332,7 +334,7 @@ export function buildEffects(scene) {
         trail: () => { const p = g.position, c = cur(), dx = S(yaw), dz = Math.cos(yaw); if (c.stay) { if (Math.random() < 0.35) emit(2, SMOKE, { at: [p.x + dx * 1.5, p.y + 1.1, p.z + dz * 1.5], box: 0.15, v: [dx * 2.4, -0.6, dz * 2.4], speed: [0, 0.6], life: [0.3, 0.7], size: [0.3, 0.8], g: 0 }); return; } emit(4, GUST, { at: [p.x - dx, p.y + 0.4, p.z - dz], box: 1.1, v: [dx * 9, 0.6, dz * 9], speed: [0, 3], life: [0.2, 0.45], size: [0.7, 1.8], g: 0 }); emit(3, SMOKE, { at: [p.x - dx * 1.4, 0.35, p.z - dz * 1.4], box: 0.6, speed: [0.5, 2], up: true, life: [0.4, 0.8], size: [0.5, 1.1], g: 0 }); emit(2, SHARD, { at: [p.x - dx, 0.15, p.z - dz], box: 0.5, v: [-dx * 3, 4, -dz * 3], speed: [0.5, 2], up: true, life: [0.4, 0.8], size: [0.08, 0.22], g: 17 }); },
         bye: () => { const p = g.position.clone(), dx = S(yaw), dz = Math.cos(yaw); W.forEach((w) => { w.visible = false; }); temp(g, 0.45, (_, k) => { g.position.set(p.x + dx * 2.4 * (1 - (1 - k) ** 2), p.y, p.z + dz * 2.4 * (1 - (1 - k) ** 2)); set(o, 'uFade', 1 - ease(k)); }); } }; },
     // Ngọn giáo phóng đi, gió khoan quanh thân
-    spear: (s, foe) => { const g = new THREE.Group(), L = (models.giao?.({ foe }) ?? (PIKE[foe] ??= lance(foe)).clone()), W = gale(foe), v = Math.hypot(s.vx, s.vy, s.vz), d = [s.vx / v, s.vy / v, s.vz / v], born = U.uTime.value; L.rotation.x = -PI / 2; L.scale.setScalar(foe ? 1.9 : 2.7); L.position.z = 0.9; W.scale.set(2, 2, 6.5); W.position.z = -5; g.add(L, W);
+    spear: (s, foe) => { const g = new THREE.Group(), L = (mau('giao')?.({ foe }) ?? (PIKE[foe] ??= lance(foe)).clone()), W = gale(foe), v = Math.hypot(s.vx, s.vy, s.vz), d = [s.vx / v, s.vy / v, s.vz / v], born = U.uTime.value; L.rotation.x = -PI / 2; L.scale.setScalar(foe ? 1.9 : 2.7); L.position.z = 0.9; W.scale.set(2, 2, 6.5); W.position.z = -5; g.add(L, W);
       return { g, spin: () => { const t = U.uTime.value - born; L.rotation.y = t * 20; set(W, 'uQ', 1.12); set(W, 'uFade', ease(t / 0.08)); }, trail: () => { const p = g.position; emit(4, GUST, { at: [p.x - d[0], p.y - d[1], p.z - d[2]], box: 0.4, v: [d[0] * 8, d[1] * 8, d[2] * 8], speed: [0, 3], life: [0.15, 0.4], size: [0.7, 2], g: 0 }); emit(2, SPARK, { at: [p.x + d[0], p.y + d[1], p.z + d[2]], box: 0.15, v: [-d[0] * 6, 0, -d[2] * 6], speed: [0, 4], life: [0.12, 0.3], size: [0.4, 1.1], g: 3 }); }, bye: () => { const p = g.position.clone(); W.visible = false; temp(g, 0.16, (_, k) => { g.position.set(p.x + d[0] * 2 * k, p.y + d[1] * 2 * k, p.z + d[2] * 2 * k); L.scale.setScalar(1.7 * (1 - 0.7 * k)); }); } }; },
     pyre: (s, foe) => { const g = new THREE.Group(), o = fab('iron', { foe, hot: 1 }), J = [1, 0.7].map((k) => { const j = glow(GEO.jet, 16, { foe }); j.scale.set(3.2 * k, 3 * k, 7.5 * k); j.rotation.y = PI; j.position.set(0, 0.6, 1.2); g.add(j); return j; }), was = V(1e3), born = U.uTime.value; o.scale.setScalar(1.35); o.position.y = -1; g.add(o);
       return { g, spin: () => { const t = U.uTime.value - born; set(o, 'uT', t * 28); o.position.y = -1 + 0.1 * Math.abs(S(t * 14)); J.forEach((j) => { set(j, 'uQ', 0.9); set(j, 'uFade', ease(t / 0.15) * 0.8); }); },
@@ -397,7 +399,7 @@ export function buildEffects(scene) {
         trail: () => { for (let i = 0; i < 2; i++) { const k = 2 + Math.random() * 4.5; B.copy(o.position).addScaledVector(Y, k * o.scale.y); emit(2, Math.random() < 0.6 ? GOLD : EMBER, { at: [q.x + B.x, Math.max(0.1, q.y + B.y), q.z + B.z], box: 0.7, speed: [0.2, 2], life: [0.6, 1.3], size: [0.07, 0.19], g: 3 }); } },
         bye: () => { if (dead++) return; const p = g.position.clone(); temp(g, 0.45, (_, k) => { g.position.set(p.x, p.y - 1.2 * k * k, p.z); set(o, 'uFade', 1 - ease(k)); }); } }; },
     // Địch bị ngọn giáo khổng lồ ghim xuống đất, ngựa sắt phi qua giày hai lượt chéo nhau, lượt cuối lao thẳng từ phía Gióng tới đá văng. Mỗi lượt chạm người đúng nhịp trừ máu
-    stake: (q, foe) => { const g = new THREE.Group(), o = fab('iron', { foe, hot: 0 }), L = (models.giao?.({ foe }) ?? (PIKE[foe] ??= lance(foe)).clone()), W = gale(foe), w = q.delay / TICK, air = KITS.giong.v.air / TICK, n = KITS.giong.v.n + 1, a = Math.atan2(q.sx, q.sz), way = [a + 0.95, a + PI - 0.75, a]; o.scale.setScalar(foe ? 1.6 : 2.05); L.scale.setScalar(foe ? 2.8 : 4); L.rotation.set(-0.42, a, 0, 'YXZ'); W.scale.set(3.6, 3.2, 6); g.add(o, L, W); let on = 0;
+    stake: (q, foe) => { const g = new THREE.Group(), o = fab('iron', { foe, hot: 0 }), L = (mau('giao')?.({ foe }) ?? (PIKE[foe] ??= lance(foe)).clone()), W = gale(foe), w = q.delay / TICK, air = KITS.giong.v.air / TICK, n = KITS.giong.v.n + 1, a = Math.atan2(q.sx, q.sz), way = [a + 0.95, a + PI - 0.75, a]; o.scale.setScalar(foe ? 1.6 : 2.05); L.scale.setScalar(foe ? 2.8 : 4); L.rotation.set(-0.42, a, 0, 'YXZ'); W.scale.set(3.6, 3.2, 6); g.add(o, L, W); let on = 0;
       return { g, up: (t) => { const u = ((t - w) / air) * n, k = Math.min(n - 1, Math.max(0, Math.floor(u))), p = u - k, last = u >= n, past = p < 0.3 && k > 0 && !last, y = way[past ? k - 1 : k], d = last ? (u - n) * 13 : past ? p * 24 : k ? -11 * (1 - (p - 0.3) / 0.7) : -11 * (1 - clamp(p)), fade = last ? 1 - ease((u - n - 0.25) / 0.4) : past ? 1 - ease((p - 0.12) / 0.16) : ease((k ? p - 0.3 : p) / 0.18);
           on = fade; o.position.set(S(y) * d, 0.1 * Math.abs(S(t * 13)), Math.cos(y) * d); o.rotation.y = y; set(o, 'uT', t * 25); set(o, 'uFade', fade); W.position.set(o.position.x - S(y) * 4.4, 1.5, o.position.z - Math.cos(y) * 4.4); W.rotation.y = y; set(W, 'uQ', 1.12); set(W, 'uFade', fade * 0.8);
           const sink = ease(t / 0.07), out = ease((u - n) / 0.35), hum = 0.05 * Math.exp(-(p < 0 ? 9 : p) * 7) * S(t * 90); L.position.set(q.sx * 7 * out, 0.9 - 1.15 * sink + 5 * out, q.sz * 7 * out); L.rotation.x = -0.42 + hum - 5 * out; L.scale.setScalar(2.3 * (1 - 0.8 * out)); L.visible = out < 1; },
@@ -410,25 +412,25 @@ export function buildEffects(scene) {
   const dir = V(), lenses = [], made = {}, still = () => { winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); }; // still: bỏ các hình đang gắn theo người, khung sau tự dựng lại bằng bộ mới
 
   function entity(key, make, e, foe, pos) {
-    let L = live.get(key); if (!L) { L = as(now.f[e.by] ? tone(now.f[e.by]) : null, foe, () => make(e, foe)); L.id = now.f[e.by] ? tone(now.f[e.by]) : null; L.foe = foe; live.set(key, L); scene.add(L.g); }
+    let L = live.get(key); if (!L) { { const K = rieng(e.by, now); L = as(now.f[e.by] ? tone(now.f[e.by]) : null, foe, () => make(e, foe), K); L.k = K; nhuom(L.g, K, foe); } L.id = now.f[e.by] ? tone(now.f[e.by]) : null; L.foe = foe; live.set(key, L); scene.add(L.g); }
     L.seen = true; L.g.position.set(pos.x, pos.y + (L.lift ?? 0), pos.z); return L;
   }
 
   // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
-  const kits = {}, bo = (by, id) => kits[mac(by, id)] ?? kits[id], rieng = (by, m) => { const id = m.f[by] && tone(m.f[by]), k = id && mac(by, id); return k && k !== id ? kits[k] : null; }, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR };
+  const kits = {}, bo = (by, id) => kits[mac(by, id)] ?? kits[id], rieng = (by, m, id = m.f[by] && tone(m.f[by])) => { const k = id && mac(by, id); return k && k !== id ? kits[k] ?? null : null; }, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR, LA };
   return {
-    art: () => art, kit: (id) => kits[id], KIND,
+    art: () => art, kit: (id) => kits[id], KIND, voi: (id, fn) => as(goc(id), false, fn, kits[id] ?? null),
     // build: dựng trước một bộ mà chưa dùng, install: đưa bộ đã dựng vào sân. Bộ chung phải đi trước
-    build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
+    build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, who, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
     install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; if (BO[id]) return k; /* trang phục: chỉ bên nào mặc mới dùng, không đè lên của bản thường */ Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
     emit, temp, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz
     sync(m, me, back, dt, real = dt) {
       now = m; lenses.length = 0; for (const L of live.values()) L.seen = false;
       const busy = m.phase === 'cut', b = busy ? 0 : back; lag = b; // đang cắt cảnh thì cất hết chiêu còn trên sân, kẻo chúng đứng lù lù giữa hình
-      for (const s of busy ? [] : m.shots) { const c = s.lag === 1 ? 0.5 + b * TICK * 0.5 : s.lag === 2 ? b * TICK * 0.5 : b * TICK, B = c / TICK, L = entity('s' + s.id + s.kind + s.by, rieng(s.by, m)?.shot?.[s.kind] ?? makeShot[s.kind], s, s.by !== me, { x: s.x - s.vx * B, y: s.y - s.vy * B, z: s.z - s.vz * B }); if (L.raw) L.g.position.set(0, 0, 0); else face(L.g, dir.set(s.vx, s.kind === 'wave' ? 0 : s.vy, s.vz)); as(m.f[s.by] ? tone(m.f[s.by]) : null, s.by !== me, () => { L.spin?.(); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([L.g.position.clone(), L.lens]); if (s.by !== me && s.kind === 'void') { if (!L.halo) L.g.add((L.halo = glow(GEO.quad, 15))); L.halo.scale.setScalar(s.r * 2); } }
-      for (const q of busy ? [] : m.zones) { if (q.kind === 'cage' && q.t >= q.delay && !live.has('q' + q.id + q.kind + q.by)) continue; /* vòng núi đã sập trong đoạn phim, hết phim đừng dựng lại */ const L = entity('q' + q.id + q.kind + q.by, rieng(q.by, m)?.zone?.[q.kind] ?? makeZone[q.kind], q, q.by !== me, q); as(m.f[q.by] ? tone(m.f[q.by]) : null, q.by !== me, () => { L.up((q.t - b * TICK) / TICK); if (dt > 0) L.trail?.(); }); if (L.lens) lenses.push([V(q.x, q.y + L.lensY, q.z), L.lens]); }
-      for (const [k, L] of live) if (!L.seen) { live.delete(k); L.bye && !busy ? as(L.id, L.foe, () => L.bye()) : free(L.g); }
+      for (const s of busy ? [] : m.shots) { const c = s.lag === 1 ? 0.5 + b * TICK * 0.5 : s.lag === 2 ? b * TICK * 0.5 : b * TICK, B = c / TICK, L = entity('s' + s.id + s.kind + s.by, rieng(s.by, m)?.shot?.[s.kind] ?? makeShot[s.kind], s, s.by !== me, { x: s.x - s.vx * B, y: s.y - s.vy * B, z: s.z - s.vz * B }); if (L.raw) L.g.position.set(0, 0, 0); else face(L.g, dir.set(s.vx, s.kind === 'wave' ? 0 : s.vy, s.vz)); as(m.f[s.by] ? tone(m.f[s.by]) : null, s.by !== me, () => { L.spin?.(); if (dt > 0) L.trail?.(); }, L.k); if (L.lens) lenses.push([L.g.position.clone(), L.lens]); if (s.by !== me && s.kind === 'void') { if (!L.halo) L.g.add((L.halo = glow(GEO.quad, 15))); L.halo.scale.setScalar(s.r * 2); } }
+      for (const q of busy ? [] : m.zones) { if (q.kind === 'cage' && q.t >= q.delay && !live.has('q' + q.id + q.kind + q.by)) continue; /* vòng núi đã sập trong đoạn phim, hết phim đừng dựng lại */ const L = entity('q' + q.id + q.kind + q.by, rieng(q.by, m)?.zone?.[q.kind] ?? makeZone[q.kind], q, q.by !== me, q); as(m.f[q.by] ? tone(m.f[q.by]) : null, q.by !== me, () => { L.up((q.t - b * TICK) / TICK); if (dt > 0) L.trail?.(); }, L.k); if (L.lens) lenses.push([V(q.x, q.y + L.lensY, q.z), L.lens]); }
+      for (const [k, L] of live) if (!L.seen) { live.delete(k); L.bye && !busy ? as(L.id, L.foe, () => L.bye(), L.k) : free(L.g); }
       if (!busy) U.uDark.value += ((m.zones.some((q) => q.kind === 'eclipse' && q.t < q.life) ? 0.6 : m.zones.some((q) => q.kind === 'heaven' && q.t < q.life) ? 0.5 : m.zones.some((q) => q.kind === 'cloud' && q.t < q.life) ? 0.32 : 0) - U.uDark.value) * (1 - Math.exp(-real * 7)); // nhật thực, Trời Giáng: cả sân tối sầm
       for (const k in kits) kits[k].frame?.(m, me, dt, busy);
       rigs.forEach((R, i) => { if (R && !m.f[i]) { free(R.o); rigs[i] = null; } });
@@ -436,7 +438,7 @@ export function buildEffects(scene) {
       // chiêu đang gồng
       m.f.forEach((f, i) => {
         const a = f.act, foe = i !== me, key = a && tone(f) + a.key; if (rigs[i]) rigs[i].o.visible = !busy; if (!busy) as(tone(f), foe, () => gallop(f, i, foe, dt)); if (winds[i] && winds[i].key !== key) { free(winds[i].o); winds[i] = null; }
-        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(o); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; if (bo(i, tone(f))?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
+        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(nhuom(o, who.k, who.foe)); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; who.k = rieng(i, m); if (bo(i, tone(f))?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
         if (key === 'thuyx' && a.spot && !foe) { const o = W ?? put(decal(8, a.r)); set(o, 'uR', a.r); o.position.set(a.spot.x, a.spot.y + 0.06, a.spot.z); }
         else if (key === 'hov') { const o = W ?? put((() => { const g = new THREE.Group(), s = star(foe); g.add(decal(7, KITS.ho.v.r, foe), s.g); g.userData.set = s.set; return g; })()), k = clamp(t / (KITS.ho.v.wind / TICK)); o.position.set(f.x, f.y + 0.06, f.z); set(o.children[0], 'uQ', k); o.children[1].position.y = 2.4 + (SUN - 2.4) * ease(k); o.userData.set(0.15 + 1.3 * k, 0); if (dt > 0) emit(4, k > 0.6 ? STAR : EMBER, { at: [f.x, f.y + o.children[1].position.y, f.z], inward: 5, life: [0.25, 0.5], size: [0.06, 0.2] }); }
         else if (key === 'hox') { // luồng hút hình nón xoay theo tâm ngắm; đã ngậm được địch thì thôi hút
@@ -452,7 +454,7 @@ export function buildEffects(scene) {
         else if (a.key === 'f' && a.t <= (f.ride ? KITS.giong.ride.f.wind : RULES.ult.wind)) { // báo hướng của đòn mở F
           const K = (f.ride ? KITS.giong.ride : KITS[f.id]).f, k = clamp((t * TICK) / (K.wind ?? RULES.ult.wind)), o = W ?? put(glow(GEO.beam, 12, { foe, seed: 1 })), low = f.id === 'thuy' || f.id === 'giong', d = low ? [a.flat?.[0] ?? 0, 0, a.flat?.[1] ?? 1] : a.dir ?? [0, 0, 1]; o.scale.set(f.id === 'thuy' ? K.half * 2 : K.r * 1.6, 1, (K.range ?? 9) * (0.3 + 0.7 * k)); o.position.set(f.x, low ? 0.08 : f.y + 1.1, f.z); dir.set(...d); face(o, dir); set(o, 'uQ', (foe ? 0.35 : 0.16) * (0.4 + k)); if (dt > 0) emit(3, f.id === 'thuy' ? GOLD : f.id === 'giong' ? EMBER : STAR, { at: [f.x, f.y + 1.1, f.z], inward: 2.4, life: [0.2, 0.4], size: [0.05, 0.16] }); }
       });
-      for (let i = temps.length - 1; i >= 0; i--) { const T = temps[i]; T.t += T.raw ? real : dt; if (T.t < 0) continue; T.o.visible = true; if (as(T.id, T.foe, () => T.fn?.(T.o, clamp(T.t / T.life))) === true || T.t >= T.life) { free(T.o); temps.splice(i, 1); } }
+      for (let i = temps.length - 1; i >= 0; i--) { const T = temps[i]; T.t += T.raw ? real : dt; if (T.t < 0) continue; T.o.visible = true; if (as(T.id, T.foe, () => T.fn?.(T.o, clamp(T.t / T.life)), T.k) === true || T.t >= T.life) { free(T.o); temps.splice(i, 1); } }
       if (!busy) riders.forEach((M, i) => { const f = m.f[i]; if (f && M?.fig) trails[i] = sweep(trails[i], M, mac(i, tone(f)), i !== me, dt, scene); }); else trails.forEach((q) => q?.hide());
       art?.tick(); if (!busy) rings.forEach((r, i) => { r.t += dt; const q = U.uRing.value[i]; q.z = r.t * 26; q.w = r.t < 1.6 ? r.p * Math.exp(-r.t * 2.6) : 0; });
     },
@@ -460,7 +462,7 @@ export function buildEffects(scene) {
     on(e, m, me) {
       const f = e.by != null ? m.f[e.by] : null, now = () => m.f[e.by], // chơi online, mỗi lần tua lại là m.f được thay mới, nên hình bám nhân vật phải hỏi lại chứ không giữ f
         id = f && tone(f, e), foe = e.by !== me, matter = MATTER[id], p = [e.x, (e.y ?? 0) + 1, e.z];
-      now.m = () => m; who.id = id; who.foe = foe; if (bo(e.by, id)?.on?.(e, m, foe, now, lean, id)) return;
+      now.m = () => m; who.id = id; who.foe = foe; who.k = e.by != null ? rieng(e.by, m, id) : null; if (bo(e.by, id)?.on?.(e, m, foe, now, lean, id)) return;
       if (e.t === 'cast') { if (RIDES[id]?.includes(e.key)) mount(now, foe, id, e.key, e.by); }
       else if (e.t === 'slash' && id === 'cao') { const yaw = f.yaw + PI, q = [e.x + S(yaw) * 1.35, e.y + 1.42, e.z + Math.cos(yaw) * 1.35], o = oc(0, e.n === 3 ? 1 : 0.55, foe); lean[e.by] = 0; o.position.set(...q); o.rotation.y = yaw; temp(o, 0.24, (_, k) => { o.set('uQ', 0.15 + 0.95 * k); o.set('uFade', 1 - ease((k - 0.5) / 0.5)); }); flash(...q, e.n === 3 ? 1.1 : 0.6); }
       else if (e.t === 'slash') { // đánh thường: phải, trái, xoay người, bổ dọc

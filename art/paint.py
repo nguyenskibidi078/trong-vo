@@ -51,7 +51,8 @@ def glyphs(H, name, p, uv):  # các ô hồi văn đắp trên mảnh tên name
 def paint(mat, p, uv, n, ao, near, edge, H, name):
     pal = H.get('pal', {}); two = lambda k, a, b: tuple(C(*q) for q in pal.get(k, (a, b)))
     k = len(p); one = np.ones(k, np.float32); z = np.zeros(k, np.float32); h = z.copy(); em = z.copy(); wear = ss(0.012, 0.10, 1 - edge) * ss(0.35, 0.8, near); big = fbm(p * 7, 3); fine = fbm(p * 60, 3); grime = ss(0.75, 0.25, near)
-    if H.get('long') and mat in ('longvay', 'longvayn', 'longvang', 'longngoc', 'sanho', 'bom', 'mang', 'toc', 'luoi', 'gam', 'lua', 'nanh', 'mieng', 'bung'): c, ro, me, em, h = rong(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)
+    if H.get('to') and (r := H['to'](mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)) is not None: c, ro, me, em, h = r  # trang phục làm từ cu.py tự mang chất liệu theo
+    elif H.get('long') and mat in ('longvay', 'longvayn', 'longvang', 'longngoc', 'sanho', 'bom', 'mang', 'toc', 'luoi', 'gam', 'lua', 'nanh', 'mieng', 'bung'): c, ro, me, em, h = rong(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em)
     elif mat == 'gold' or mat == 'medal':
         c = mix(*two('gold', (.60, .30, .075), (.96, .62, .24)), ss(.25, .75, fbm(p * 22, 2))); ro = 0.30 + 0.20 * fine; me = one * 0.96; h += 0.0010 * fbm(p * 95, 2)
         if mat == 'medal':
@@ -140,6 +141,7 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
         else:
             c = c * 1.8; u, v = uv[:, 0], uv[:, 1]; edg = ss(.70, .78, u) * (name == 'axe') + ss(.82, .88, u) * (name != 'axe'); c = mix(c, mix(C(.20, .22, .20), C(.52, .56, .48), st), edg); ro = mix(ro, .30 * one, edg); h *= (1 - .8 * edg); X, Y = p[:, 0] - H['O'][0] - .03, p[:, 1] - H['O'][1] + 1.095; r = np.hypot(X, Y); a = np.arctan2(X, Y)
             ring = sum(ss(.0050, .0022, np.abs(r - x)) for x in (.115, .128, .190, .203)); tri = np.abs(((a / (2 * np.pi) * 26) % 1) - .5) * 2; band = ss(-.006, .006, (.138 + .040 * tri) - r) * ss(.132, .136, r); g = np.clip(ring + band, 0, 1) * (1 - edg) * (u < 2); c = mix(c, C(.90, .58, .18), g); me = mix(me, one, g); ro = mix(ro, .32 * one, g); h += .0024 * g; em = np.clip(.9 * ss(.955, 1., u) + .25 * ss(.72, 1., u), 0, 1) * (name == 'axe'); c = mix(c, C(.55, 1., .25), ss(.88, 1., u) * (name == 'axe')); c = c * (1 - .45 * grime)[:, None]
+    elif mat == 'mieng': c = C(.10, .035, .04) * np.ones((k, 1), np.float32); ro = .5 * one; me = z
     elif mat == 'night': c = C(.02, .012, .06) * np.ones((k, 1), np.float32); ro = z; me = z  # nhám bằng 0: shader đọc là ô cửa nhìn ra trời sao
     elif mat == 'ember':  # mép cháy
         w = fbm(p * 30, 3); c = mix(C(.95, .16, .012), C(1., .52, .10), ss(.35, .7, w)); ro = .5 * one; me = z; em = (.55 + .45 * ss(.3, .7, w)) if name in ('fire', 'buckleG', 'kneeG', 'pommelG', 'pommelH', 'eyeG1', 'eyeG-1', 'plAG', 'plBG', 'plCG') else .16 + .30 * ss(.45, .75, w)
@@ -348,4 +350,4 @@ def save(rgb, nor, orm, cov, OUT, hero, size=1024, q3=(84, 82, 80)):
         a, m = fill(a, cov); a[m == 0] = a[cov].mean(0); k = cov.shape[0] // sz; a = a.reshape(sz, k, sz, k, 3).mean((1, 3)); im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); f = f'{OUT}/{hero}-{name}.webp'; im.save(f, quality=q, method=6); im.save(f'{OUT}/{hero}-{name}.png'); kb.append(os.path.getsize(f))
     return kb
 if __name__ == '__main__':  # tô lại nhanh từ lần nướng trước: python paint.py thuy <thư mục ra>
-    import sys, importlib; hero, OUT = sys.argv[1:3]; H = importlib.import_module(hero).make(); z = np.load(f'/tmp/{hero}-bake.npz'); r = run(H['pieces'], H, z['pos'], z['pt'], z['nrm'].astype(np.float32), z['occ'].astype(np.float32), z['cov']); print([round(k / 1024) for k in save(*r, z['cov'], OUT, hero)], 'KB')
+    import sys, importlib; hero, OUT = sys.argv[1:3]; H = importlib.import_module(hero).make(); z = np.load(f'/tmp/{hero}-bake.npz'); r = run(H['pieces'], H, z['pos'], z['pt'], z['nrm'].astype(np.float32), z['occ'].astype(np.float32), z['cov']); print([round(k / 1024) for k in save(*r, z['cov'], OUT, hero, q3=H.get('q3', (84, 82, 80)))], 'KB')

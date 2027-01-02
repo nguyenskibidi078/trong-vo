@@ -4,6 +4,7 @@ import { NOISE, shared } from './glsl.js';
 import { LIT, lit, tint } from './light.js';
 import { rig } from './flesh.js';
 import { STARS, cape, eclipse } from './figures.js';
+import { hoaDiemSon, treNga } from './aobo.js';
 
 const G = () => new THREE.Group(), joint = (p, x, y, z) => { const g = G(); g.position.set(x, y, z); p.add(g); return g; };
 // Bộ khớp trống, cùng tên và cùng cỡ với bản cũ trong figures.js nên moves.js, cutscene và chiêu dùng lại được hết
@@ -43,6 +44,12 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         #endif
         #ifdef LONG
         { float di=pow(.5+.5*sin(vW.y*5.2-uTime*3.1+vW.x*1.3),8.),fr=pow(1.-max(dot(N,V),0.),2.2); c+=base*n3.z*(1.5+3.2*di); c+=vec3(.08,.85,1.2)*di*smoothstep(.25,.6,m.z)*(.10+.55*fr); c+=vec3(.25,.55,.95)*fr*m.z*.28*m.x; } // mạch nước sáng chạy từ chân lên đầu, lướt qua vảy
+        #endif
+        #ifdef LAVA
+        { float w=fbm3(vec2(vW.x*3.+vW.z*2.3,vW.y*2.2-uTime*.42)),d=smoothstep(.30,.66,w); c+=base*n3.z*(-.75+1.9*d)+vec3(1.1,.10,.005)*n3.z*n3.z*.5*d; c+=vec3(.9,.16,.02)*pow(1.-max(dot(N,V),0.),3.)*smoothstep(.3,-.5,N.y)*.30*m.x; } // dung nham lúc sáng lúc thẫm theo dòng chảy, hắt đỏ từ dưới lên
+        #endif
+        #ifdef TRE
+        { float di=pow(.5+.5*sin(vW.y*6.1-uTime*2.5+vW.x*1.7),6.),fr=pow(1.-max(dot(N,V),0.),2.4); c+=base*n3.z*(.3+2.3*di+1.3*uGlow); c+=vec3(.55,.95,.16)*di*fr*.35*m.x+vec3(1.1,.85,.22)*fr*uGlow*.5*(.5+.5*fbm3(vec2(vW.x*5.+vW.z*4.,vW.y*4.-uTime*2.4))); } // nhựa sáng chạy từ chân lên ngọn lá
         #endif
         #ifdef HEAT
         float hot=uGlow*smoothstep(.25,.45,m.z),lock=uGlow*smoothstep(.07,.10,m.z)*smoothstep(.22,.18,m.z); vec2 q=vec2(vW.x+vW.z*.8,vW.y);
@@ -92,7 +99,7 @@ function longCloak(torso, dai) {
 }
 
 // body: kết quả unpack(), map: { color, bump, stuff }
-function figure(size, body, map, defs, more) {
+export function figure(size, body, map, defs, more) {
   const J = joints(size), mat = skinMat(map, defs, more), R = rig(J, body), mesh = new THREE.SkinnedMesh(body.geo, mat); mesh.frustumCulled = false; J.body.add(mesh); mesh.bind(R.skel, new THREE.Matrix4());
   mesh.onBeforeRender = () => tint(J.root.position.x, J.root.position.z); // mỗi người nhận ánh sáng của miền mình đang đứng
   const T = shared().uTime; const F = { ...J, drape(P) { R.drive(P, T.value); const g = F.cloakU?.uGust?.value; if (g) { g.x += (-(P.gust ?? 0) - g.x) * 0.3; g.y += ((P.flare ?? 0) - g.y) * 0.3; } if (F.charged) mat.uniforms.uGlow.value += ((P.glow ?? 0) - mat.uniforms.uGlow.value) * 0.35; }, jade: mat, mesh, rig: R, live: true }; return F;
@@ -144,4 +151,4 @@ export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0
 // Hồ Ly Tinh: hai vuốt gắn cứng trên cẳng tay nên hướng vũ khí luôn đi theo cẳng tay
 export const hoLyMoi = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map), { grip: [-0.05, 0.05], claw: true, name: 'ly', double: () => hoLyMoi(body, map) }); // double: bầy phân thân trong phim
 export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi };
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga };

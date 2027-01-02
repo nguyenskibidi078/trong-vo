@@ -1,5 +1,7 @@
 import { REELS as CANH } from './canh.js';
 import { buildLong } from './phim-long.js';
+import { buildNham } from './phim-nham.js';
+import { buildNga, buildGoiNgua } from './phim-nga.js';
 import { goc } from './trangphuc.js';
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
@@ -297,14 +299,14 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral }, ly: { ly: buildLake }, 'thuy-long': { 'thuy-long': buildLong } }, NONE = [];
+const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral }, ly: { ly: buildLake }, 'thuy-long': { 'thuy-long': buildLong }, 'son-lua': { 'son-lua': buildNham }, 'giong-nga': { 'giong-nga': buildNga, 'giong-nga:mount': buildGoiNgua } }, NONE = [];
 export function buildCutscenes({ scene, snap }) {
   const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene), loi: buildSky9({ scene, base, fx: { art: () => null } }), cao: buildSpiral({ scene, base, fx: { art: () => null } }), ly: buildLake({ scene, base, fx: { art: () => null } }) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {
     dress(fx, id) { const list = { ...REELS[id], ...CANH[id] }; for (const k in list) { fresh[k] ??= list[k]({ scene, base, fx, buildWave }); if (fresh[k].deep && !scenes.includes(fresh[k].deep)) scenes.push(fresh[k].deep); } },
     scenes, get lenses() { return now.lenses ?? NONE; }, has: (id) => !!fresh[id], setPx: (px) => { for (const q of [all, fresh]) for (const k in q) q[k].setPx(px); },
     // Trả về tên bản nhạc của đoạn phim. mine: người đánh là người đang cầm máy này
-    start(hero, enemy, id = hero.name, mine = true, old = false) { now = (!old && (fresh[id] ?? fresh[goc(id)])) || all[goc(id)]; now.start(hero, enemy, mine); return now.tune ?? id; },
+    start(hero, enemy, id = hero.name, mine = true, old = false) { now = (!old && (fresh[`${hero.bo}:${id}`] ?? fresh[id] ?? fresh[goc(id)])) || all[goc(id)]; now.start(hero, enemy, mine); return now.tune ?? id; },
     update: (t, cam, post) => now.update(t, cam, post), end: () => now.end(), fit: (cam) => now.props?.forEach((o) => o.visible && o.userData.fit?.(cam)), after: (age) => now.after(age),
   };
 }

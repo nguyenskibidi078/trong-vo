@@ -21,6 +21,10 @@ import { SCORE as CCAO } from './canh-cao.js';
 import { SCORE as CLY } from './canh-ly.js';
 import { SCORE as LONG } from './phim-long.js';
 import { SCORE as CLONG } from './canh-long.js';
+import { SCORE as NHAM } from './phim-nham.js';
+import { SCORE as CNHAM } from './canh-nham.js';
+import { SCORE as NGA } from './phim-nga.js';
+import { SCORE as CNGA } from './canh-nga.js';
 import { goc } from './trangphuc.js';
 import { RECIPES, SR } from './synth.js';
 
@@ -80,7 +84,7 @@ export const CUTS = {
   giong: score([[0, 'charge'], [SOAR.catch, 'stomp', 0.8], [SOAR.catch + 0.06, 'neigh'], [SOAR.climb, 'soar'], [SOAR.crest, 'moon'], [SOAR.dive, 'comet'], [SOAR.out, 'crash'], [SOAR.out + 0.3, 'neigh', 0.55]], null, SOAR.end),
   son: score([[0, 'trong', 0.8], [RISE.strike, 'chop'], [RISE.ring, 'cage', 0.8], [RISE.lift, 'rise'], [RISE.hang, 'loom'], [RISE.drop, 'plunge'], [RISE.far, 'crush'], [RISE.out, 'shatter']], [RISE.far - 0.05, RISE.far], RISE.end),
 };
-for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, CGIONG, CSON, CLOI, CCAO, CLY, LONG, CLONG]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
+for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, CGIONG, CSON, CLOI, CCAO, CLY, LONG, CLONG, NHAM, CNHAM, NGA, CNGA]) for (const k in reel) CUTS[k] = score(...reel[k]); // phim mới, bảng tiếng nằm cạnh mốc hình trong từng phim
 // Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
 export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
 // Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối

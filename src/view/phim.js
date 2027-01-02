@@ -50,7 +50,8 @@ export function reel({ scene, base, fx, len }, make) {
     ring(x, z, w, s = 34, d = 2.8) { U.uRing.value.forEach((q, i) => { const g = w - i * 0.09; q.set(x, z, Math.max(0, g) * s, g > 0 ? 2.2 * Math.exp(-g * d) : 0); }); },
     smear(cam, post, p, k) { a.copy(p).project(cam); post.uHit.value.set(a.x / 2 + 0.5, a.y / 2 + 0.5, a.z < 1 && C.jolt ? k / Math.max(1, Math.abs(a.x), Math.abs(a.y)) ** 2 : 0, 0); }, flash: (post, k) => { post.uFlash.value = OPT.calm ? 0.25 * k : k; },
   };
-  const X = make(C), props = X.props ?? []; props.forEach((o) => { o.visible = false; scene.add(o); });
+  const X = make(C), props = X.props ?? [], voi = X.bo && fx.voi ? (g) => fx.voi(X.bo, g) : (g) => g(); // bo: phim của trang phục, khói lửa trong phim lấy màu của bộ ấy
+  props.forEach((o) => { o.visible = false; scene.add(o); });
   return {
     props, lenses, deep: X.deep, tune: X.tune, setPx(px) { X.px?.(px); },
     start(h, e, mine = true) {
@@ -58,8 +59,8 @@ export function reel({ scene, base, fx, len }, make) {
     },
     update(t, cam, post) {
       const from = last; C.now = now = t; C.dt = clamp(t - from, 0, 0.1); last = t; for (const k of ['uFlood', 'uClear', 'uUnder', 'uTeal', 'uBlack', 'uDrain', 'uFlash', 'uStroke', 'uNeg', 'uTear']) post[k].value = 0; post.uHit.value.set(0.5, 0.5, 0, 0); U.uInk.value = 0; U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); U.uDark.value = 0; C.bare(false); C.up = lenses.length = 0; C.hero.root.scale.setScalar(1); C.foe.root.scale.setScalar(1); props.forEach((o) => { o.visible = false; });
-      post.uBars.value = ss(0, 0.16, t) * (1 - ss(len - 0.34, len, t)); const sc = X.update(t, cam, post);
-      for (const q of cues) if (q.end ? t >= q.t && t < q.end && C.dt > 0 : from < q.t && t >= q.t && t - q.t < 0.2) q.fn(C.dt, t); // tua nhanh lúc vẽ thử thì bỏ qua các mốc đã lỡ
+      post.uBars.value = ss(0, 0.16, t) * (1 - ss(len - 0.34, len, t)); const sc = voi(() => X.update(t, cam, post));
+      for (const q of cues) if (q.end ? t >= q.t && t < q.end && C.dt > 0 : from < q.t && t >= q.t && t - q.t < 0.2) voi(() => q.fn(C.dt, t)); // tua nhanh lúc vẽ thử thì bỏ qua các mốc đã lỡ
       props.forEach((o) => o.visible && o.userData.fit?.(cam)); return sc ?? scene;
     },
     end() { X.end?.(); props.forEach((o) => { o.visible = false; }); C.bare(false); base.forEach((o, i) => { o.renderOrder = order0?.[i] ?? 0; }); U.uDark.value = U.uInk.value = 0; U.uMoon.value.copy(moon0); U.uRing.value.forEach((q) => q.set(0, 0, 0, 0)); for (const F of [C.hero, C.foe]) { F.root.visible = true; F.root.scale.setScalar(1); if (F.root.parent !== scene) scene.add(F.root); } C.hero.root.position.copy(A); const g = C.hero.jade?.uniforms?.uGlow; if (g) g.value = 0; },

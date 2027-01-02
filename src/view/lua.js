@@ -28,9 +28,10 @@ const GALE = new THREE.LatheGeometry(Array.from({ length: 20 }, (_, i) => { cons
 const GIO_V = 'varying vec2 vT; varying vec3 vW; void main(){ vT=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
 const GIO_F = HEAD + `uniform sampler2D tV; varying vec2 vT; varying vec3 vW; void main(){ float v=vT.y,s=vT.x*2.+v*1.15-uTime*3.2+uSeed; vec2 q=vec2(vT.x*1.0+v*.9-uTime*2.4+uSeed,(float(${ROW.giong})+.10+.80*fract(s))/5.); vec4 d=textureGrad(tV,q,dFdx(vT)*vec2(1.,.2),dFdy(vT)*vec2(1.,.2)); float b=smoothstep(.0,.25,fract(s))*smoothstep(1.,.75,fract(s)),h=smoothstep(uQ,uQ-.14,v)*smoothstep(uQ-1.,uQ-.35,v)*smoothstep(0.,.14,v); float a=d.a*b*h*uFade*smoothstep(1.4,4.,distance(vW,cameraPosition))*.62; vec3 key=uKeyC*.30,amb=(uSkyC+uMidC*.6)*.42,c=mix(vec3(.30,.31,.33),vec3(1.0,1.05,1.10),d.b*d.b)*(amb+key*.9); if(uFoe>.5) c=mix(c,vec3(1.5,.55,.95),.55); if(a<.01) discard; gl_FragColor=vec4(c*a,a); }`;
 
-export function createLua(P, T) {
-  const art = T.art(), { temp, set, emit, ring, KIND, seat } = T, { GOLD, EMBER, SPARK, STAR } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu, cut } = art;
-  let tre; const FLAME = [3.0, 1.2, 0.26], CUTE = [2.3, 0.75, 1.3];
+// X: bộ trang phục đổi màu lửa (flame, hot) và vài thứ nó tự vẽ lấy (art)
+export function createLua(P, T, X = {}) {
+  const art = { ...T.art(), ...X.art }, { temp, set, emit, ring, KIND, seat } = T, { GOLD, EMBER, SPARK, STAR } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu, cut } = art;
+  let tre; const FLAME = X.flame ?? [3.0, 1.2, 0.26], CUTE = [2.3, 0.75, 1.3];
   const clump = ({ foe }) => { const m = mesh((tre ??= TRE()), TRE_V, TRE_F, { side: THREE.DoubleSide }, {}, 0); set(m, 'uFoe', foe ? 1 : 0); return m; };
   const giao = ({ foe }) => { const g = new THREE.Group(), o = thu(P, 'giao', { foe }); o.rotation.x = PI / 2; o.scale.setScalar(1.02); o.position.y = 1.25; g.add(o); return g; };
   const gale = (foe) => { const o = mesh(GALE, GIO_V, GIO_F, PRE, { tV: { value: art.A.tex.dai } }, 5); set(o, 'uFoe', foe ? 1 : 0); set(o, 'uQ', 1); return o; };
@@ -57,12 +58,12 @@ export function createLua(P, T) {
         flame(1.5, m, [x * 9, -0.5, d * 9], { box: 0.08, speed: 0, life: [0.12, 0.2], size: [0.7, 1.0], grow: 1, foe }); const r = rnd(3.5, q.r), a = (Math.random() - 0.5) * 2 * half * 0.8, X = x * C(a) + d * S(a), Z = d * C(a) - x * S(a), gx = z.x + X * r, gz = z.z + Z * r; lick(0.8, gx, gz, 0.5, foe, { life: [0.4, 0.8], size: [0.8, 1.6] }); soot(0.3, [gx, 2.2, gz], [X * 4, 3, Z * 4], { size: [0.9, 1.5], foe }); emit(3, SPARK, { at: m, box: 0.2, v: [x * 20, -2, d * 20], speed: [0, 7], life: [0.25, 0.55], size: [0.5, 1.3], g: 4 }); } }; },
   };
   return {
-    shot, zone, models: { iron: (o) => thu(P, 'iron', o), clump, giao, gale },
+    shot, zone, models: { iron: (o) => thu(P, 'iron', o), clump, giao, gale }, nen, cot, burn, cur,
     warm: () => [clump({}), gale(false), thu(P, 'iron')],
     // Gọi lửa vào người trước khi lên ngựa
     wind({ f, key, k, t, dt, foe }) { if (key !== 'giongf' || dt <= 0) return false; const q = clamp(t / 0.5); lick(0.5 + 1.2 * q, f.x, f.z, 0.9, foe, { size: [0.9, 1.4 + 1.3 * q], life: [0.3, 0.55], y: f.y }); flame(0.8, [f.x, f.y + 0.6, f.z], [0, 3 + 5 * q, 0], { box: 0.5, size: [0.4, 0.8], foe }); emit(4, EMBER, { at: [f.x, f.y + 1, f.z], inward: 3, life: [0.2, 0.42], size: [0.05, 0.15] }); return true; },
     on(e, m, foe, now, lean, id) {
-      const f = m.f[e.by], yaw = f.yaw + PI, dx = S(yaw), dz = C(yaw), hot = id === 'giong+', low = (e.y ?? 0) < 0.4, HOT = [2.0, 0.62, 0.12], q = { x: e.x, y: 0, z: e.z }, dust = (n, at, v, o = {}) => puff(n, DUST, { at, v, foe, ...o });
+      const f = m.f[e.by], yaw = f.yaw + PI, dx = S(yaw), dz = C(yaw), hot = id === 'giong+', low = (e.y ?? 0) < 0.4, HOT = X.hot ?? [2.0, 0.62, 0.12], q = { x: e.x, y: 0, z: e.z }, dust = (n, at, v, o = {}) => puff(n, DUST, { at, v, foe, ...o });
       // Giáo Xuyên Trận: bóng một ngọn giáo khổng lồ phóng suốt chín mét theo đúng đường đâm, chỗ mũi giáo tới là chỗ nổ
       if (e.t === 'fire' && !hot && e.key === 'z') {
         const K = KITS.giong.z, g = new THREE.Group(), L = giao({ foe }), W = [gale(foe), gale(foe)], to = 1.75, tip = { x: e.x + dx * (K.range - 0.6), y: e.y, z: e.z + dz * (K.range - 0.6) }; lean[e.by] = 0; L.rotation.x = -PI / 2; L.scale.setScalar(to); W.forEach((w, i) => { w.scale.set(1.7 + i * 1.1, 1.7 + i * 1.1, 7 + i); g.add(w); }); g.add(L); g.position.set(e.x, e.y + 1.25, e.z); g.rotation.y = yaw;
