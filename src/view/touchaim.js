@@ -59,7 +59,7 @@ export function createAimer() {
     // Chỗ sẽ nhắm nếu chạm chiêu này. Địch ngoài tâm thì cứ thẳng tâm mà ra
     spot(f, e, key, ray) {
       if (sees(ray, e)) return body(e); const s = key && SHAPES[tone(f)][key];
-      if (PLACED[s?.kind]) return ray.far; const l = Math.max(8, Math.hypot(e.x - f.x, e.z - f.z)) + (f.x - ray.x) * ray.dx + (f.z - ray.z) * ray.dz; return { x: ray.x + ray.dx * l, y: f.y + 1.2, z: ray.z + ray.dz * l };
+      if (PLACED[s?.kind]) return ray.far; const l = Math.max(12 + (f.x - ray.x) * ray.dx + (f.z - ray.z) * ray.dz, Math.hypot(ray.far.x - ray.x, ray.far.z - ray.z)); /* máy quay đứng lệch một bên, nên lấy điểm xa như bên chuột thì hướng bắn mới khớp với hướng nhìn */ return { x: ray.x + ray.dx * l, y: f.y + 1.2, z: ray.z + ray.dz * l };
     },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
     // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc, Miệng Vực, dẫn rồng), thì ngắm theo ngón tay ngay lúc này
