@@ -222,7 +222,7 @@ async function enterTap() {
 $('tap').onclick = tapSheet; const skipFilm = () => { luyen.bo(m); sound.still(); }; tapBar.skip.onclick = skipFilm;
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
-function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); $('panel').firstChild.scrollTop = 0; }
+function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); $('cuon').scrollTop = 0; }
 function pause() {
   if (state !== 'play' || aside) return;
   keys.clear(); mouse = false; document.exitPointerLock?.(); if (net) { aside = true; pad?.reset(); } else { state = 'pause'; sound.hush(true); } halt();
@@ -297,21 +297,21 @@ $('join').onclick = join;
 const COPY = TOUCH && navigator.share ? 'Gửi link' : 'Chép link'; $('copy').textContent = COPY;
 $('copy').onclick = async () => { const link = (hoi.on ? nhom.linkTo : linkTo)((room ?? hoi).code, location); if (COPY === 'Gửi link') return navigator.share({ title: 'Đông Sơn Đại Chiến', text: hoi.on ? `Vào phòng ${hoi.code} đánh Chằn Tinh với mình` : `Vào phòng ${room.code} đấu với mình`, url: link }).catch(() => {}); try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Đã chép'; } catch { prompt('Chép link này:', link); } setTimeout(() => { $('copy').textContent = COPY; }, 1500); };
 const invited = () => { const c = findCode(location.hash), d = nhom.findCode(location.hash); if (state !== 'menu') return; if (d) party(d, false); else if (c) enter(c, false); }; addEventListener('hashchange', invited); addEventListener('pagehide', () => { room?.close(); hoi.leave(); });
-$('info').onclick = $('peek').onclick = () => { const id = slot ? cur : pick.me, k = KITS[id]; panel(k.name, `<p>${ABOUT[id][0]}</p>${stat(k)}${moves(id, hint)}${k.ride ? `<h2>${ABOUT[id + '+'][0]}</h2>${moves(id + '+', hint)}` : ''}<h2>Cách bấm</h2>${KEYS()}`, ['Đóng', () => { $('panel').hidden = true; }]); $('panel').firstChild.scrollTop = 0; };
+$('info').onclick = $('peek').onclick = () => { const id = slot ? cur : pick.me, k = KITS[id]; panel(k.name, `<p>${ABOUT[id][0]}</p>${stat(k)}${moves(id, hint)}${k.ride ? `<h2>${ABOUT[id + '+'][0]}</h2>${moves(id + '+', hint)}` : ''}<h2>Cách bấm</h2>${KEYS()}`, ['Đóng', () => { $('panel').hidden = true; }]); $('cuon').scrollTop = 0; };
 
 function whatsNew() {
   const end = () => { $('panel').hidden = true; $('news').focus(); };
-  panel('Có gì mới', news.page(FACE, COLOR), ['Đóng', end], news.due() && ['Không hiện lại', () => { news.mute(); end(); }]); $('panel').firstChild.scrollTop = 0;
+  panel('Có gì mới', news.page(FACE, COLOR), ['Đóng', end], news.due() && ['Không hiện lại', () => { news.mute(); end(); }]); $('cuon').scrollTop = 0;
 }
 $('news').onclick = whatsNew;
 // Tự hiện một lần lúc mở game, chờ trống vỡ xong đã. Người vào bằng link mời, đang mở bảng khác hay đã bấm Đấu thì thôi
-const greet = () => setTimeout(() => { if (!news.due() || state !== 'menu' || slot || room || hoi.on || findCode(location.hash) || nhom.findCode(location.hash) || !$('panel').hidden) return; whatsNew(); $('panel').firstChild.focus(); }, 1000); // không đặt sẵn vào nút Đóng, kẻo ai đang gõ trống bằng phím cách thì đóng luôn
+const greet = () => setTimeout(() => { if (!news.due() || state !== 'menu' || slot || room || hoi.on || findCode(location.hash) || nhom.findCode(location.hash) || !$('panel').hidden) return; whatsNew(); $('cuon').focus(); }, 1000); // không đặt sẵn vào nút Đóng, kẻo ai đang gõ trống bằng phím cách thì đóng luôn
 
 // ---------- Cài đặt ----------
 let back = null; const hide = () => { kip.thoi(); $('panel').hidden = true; }; // back: đóng Cài đặt thì về đâu
 const setup = createSettings({ body: $('pbody'), kit: () => KITS[pick.me], change: apply, arrange() { wide(); $('panel').hidden = true; if (!m) { hud.skills(pick.me); hud.show(true); } arrange.start(m ? m.f[ME].id : pick.me); } });
 const arrange = TOUCH ? createArrange({ done: () => settings(back) }) : null;
-function settings(to) { back = to; if (!m) hud.show(false); const free = state === 'menu' && !room && !hoi.on; panel('Cài đặt', '', ['Xong', () => { if (free && setup.stale()) return location.reload(); setup.close(); back(); }]); setup.open(free); $('panel').firstChild.scrollTop = 0; }
+function settings(to) { back = to; if (!m) hud.show(false); const free = state === 'menu' && !room && !hoi.on; panel('Cài đặt', '', ['Xong', () => { if (free && setup.stale()) return location.reload(); setup.close(); back(); }]); setup.open(free); $('cuon').scrollTop = 0; }
 let adapt = null, gap = 0; // gap: ms tối thiểu giữa hai hình
 function apply() {
   OPT.calm = PREFS.calm; OPT.sparks = PREFS.sparks === 'few' ? 0.4 : 1; stage.look(PREFS); if (m) hud.skills(m.f[ME].id); if (!PREFS.count) fps.text = '';
