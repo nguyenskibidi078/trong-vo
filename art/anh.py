@@ -130,6 +130,34 @@ def them_ho_nguyet(f): # mặt trăng trải phẳng: R sáng tối đã có bó
     q = d + .16 * np.stack([F3(d * 4, 3), F3(d * 4 + 5, 3), F3(d * 4 + 9, 3)], 1); e1, e2 = cells(q, .62, 11)[1], cells(q, .24, 13)[1]; nut = np.maximum(ss(.055, .0, e1), .6 * ss(.045, .0, e2) * ss(.42, .55, F3(d * 2.4 + 8, 2)))
     P = np.stack([np.clip(l, 0, 1), bien.reshape(H, W), nut.reshape(H, W)], -1); Image.fromarray((P * 255).astype('uint8')).save(f, 'WEBP', quality=72, method=6)
 
+# ---------- Trống Sấm ----------
+def dong(k): k = np.clip(k, 0, 1); return mix(mix(rgb('#2a140a') + 0 * k[..., None], rgb('#a8662a') + 0 * k[..., None], ss(0, .5, k)), rgb('#ffd98a') + 0 * k[..., None], ss(.5, 1, k))
+TIMS, SETV = np.array([.42, .13, 1.]), np.array([1.5, 1.15, .52])
+def set_(T, P, w, e=1.): # tia sét gãy khúc thon dần: lõi trắng vàng, mép tím
+    D = np.full(T.x.shape, 1e9); L = [0]; n = len(P) - 1
+    for (ax, ay), (bx, by) in zip(P, P[1:]): L.append(L[-1] + np.hypot(bx - ax, by - ay))
+    for i in range(n): d, t = doan(T.x, T.y, *P[i], *P[i + 1]); u = (L[i] + (L[i + 1] - L[i]) * t) / L[-1]; D = np.minimum(D, d - w * np.clip(1 - u, 0, 1) ** .7 - .2)
+    k = ss(0, -w * .55, D); T.dap(D, mix(rgb('#ffb43a') + 0 * k[..., None], rgb('#fffbe8') + 0 * k[..., None], k), r=w, e=mix(np.array([1., .55, .12]) + 0 * k[..., None], SETV + 0 * k[..., None], k) * .55 * e, bong=.6, be=.6)
+def mat_trong(T, cx, cy, R0, n=14, chi=1): # mặt trống đồng nhìn thẳng: vành, răng cưa, vòng tròn tiếp tuyến, sao giữa rực
+    x, y = T.x - cx, T.y - cy; r = np.hypot(x, y) / R0; a = np.arctan2(y, x) / 2 / np.pi; f = lambda k: np.abs(((a * k) % 1) - .5) * 2; g = fbm(T.x / 22, T.y / 22, 3); T.dap((r - 1.10) * R0, dong(.72 + .25 * g), r=R0 * .10, bong=.8, kim=.9, ne=.9); w = 1.2 / R0
+    noi = np.maximum.reduce([ss(.012 + w, .004, np.abs(r - q)) for q in (.46, .50, .70, .88, .97)]); noi = np.maximum(noi, ss(.030, .012, np.abs(np.hypot((((a * 20 * chi) % 1) - .5) * 2 * np.pi / 20 / chi * .60, r - .60) - .050)) * (r > .52) * (r < .68)); noi = np.maximum(noi, ss(-.02, .02, (.72 + .14 * f(36 * chi)) - r) * (r > .71)); noi = np.maximum(noi, ss(.45, .25, f(60 * chi)) * (r > .90) * (r < .95))
+    T.dap((r - 1.) * R0, mix(mix(dong(.22 + .2 * g), rgb('#14564e') + 0 * r[..., None], ss(.55, .8, fbm(T.x / 12, T.y / 12, 9)) * .6), dong(.84 + .2 * g), noi), r=R0 * .3, h=3 + 3.2 * noi, bong=.7, kim=.8)
+    S = .17 + .27 * f(n) ** 1.25; co = ss(S + .09, S + .02, r); T.dap((r - S - .09) * R0, rgb('#1a0a38'), r=3, e=TIMS * (.9 * co)[..., None], bong=.3, h=2.); k = ss(S, .05, r); T.dap((r - S) * R0, mix(rgb('#ffcf5a') + 0 * k[..., None], rgb('#fffdf0') + 0 * k[..., None], k), r=R0 * .12, e=(.35 + .65 * k)[..., None] * SETV * .7, bong=.5, be=.5)
+def dai_loi_trong(f):
+    T = To(1024, 256); x, y = T.x, T.y; than = lambda X: 5 + 29 * ss(20, 400, X); g = fbm(x / 30, y / 18, 4)
+    for k in range(25): # tia sét bắn ra hai bên, lát đều khúc giữa (bước 35)
+        X = 70 + 35 * k
+        if X > 810: break
+        q = float(ss(40, 430, np.array(float(X)))); h = (70 if k % 2 else 44) * q + 6
+        for e in (-1, 1): set_(T, [(X + 14, 128 + e * than(np.array(float(X))) * .8), (X + 2, 128 + e * (30 * q + h * .45)), (X + 11, 128 + e * (30 * q + h * .52)), (X - 12, 128 + e * (26 * q + h))], 5.5 * q + 1.2, .8)
+    d = np.maximum(np.abs(y - 128) - than(x), np.maximum(14 - x, x - 880)); v = (y - 128) / than(x); u = (x % 35) / 35; rc = ss(.0, .06, .80 + .0 * v - np.abs(v)); tr = np.abs(u - .5) * 2; zz = ss(.16, .06, np.abs(v - .42 * (tr * 2 - 1))) ; qz = np.exp(-(np.abs(v - .42 * (tr * 2 - 1)) / .26) ** 2); vi = np.maximum(ss(.10, .04, np.abs(np.abs(v) - .90)), ss(.5, .3, np.abs(((x / 8.75) % 1) - .5) * 2) * (np.abs(v) > .68) * (np.abs(v) < .84)); c = mix(rgb('#1c0b3c') + 0 * x[..., None], rgb('#3c1c74') + 0 * x[..., None], g); T.dap(d, mix(c, dong(.85 + .2 * g), vi), r=16, do=2.2 * vi, e=SETV * (zz * .95)[..., None] + TIMS * (qz * .6 * (1 - zz))[..., None], bong=.5, kim=.0 + .7 * vi)
+    for a in (-2.35, -1.85, -1.35, -.85, -.35, 0.12, .6, 1.1, 1.6, 2.1, 2.6): l = 118 if abs(np.cos(a)) < .9 else 124; o = .10; set_(T, [(898 + 70 * np.cos(a), 128 + 70 * np.sin(a)), (898 + (l - 26) * np.cos(a + o), 128 + (l - 26) * np.sin(a + o)), (898 + (l - 22) * np.cos(a - o * .8), 128 + (l - 22) * np.sin(a - o * .8)), (898 + l * np.cos(a + .05), 128 + l * np.sin(a + .05))], 9)
+    mat_trong(T, 898, 128, 78); T.xuat(f, quang=np.array([.55, .22, 1.]))
+def tron_loi_trong(f):
+    T = To(512, 512); x, y = T.x, T.y
+    for k in range(14): a = k * 2 * np.pi / 14 + .2; l = 250 if k % 2 else 226; o = .07; set_(T, [(256 + 180 * np.cos(a), 256 + 180 * np.sin(a)), (256 + (l - 30) * np.cos(a + o), 256 + (l - 30) * np.sin(a + o)), (256 + (l - 24) * np.cos(a - o), 256 + (l - 24) * np.sin(a - o)), (256 + l * np.cos(a + .03), 256 + l * np.sin(a + .03))], 13)
+    mat_trong(T, 256, 256, 178); T.xuat(f, quang=np.array([.55, .22, 1.]))
+
 if __name__ == '__main__':
     k, ra = sys.argv[1].replace('-', '_'), sys.argv[2]; globals()['dai_' + k](f'{ra}/{sys.argv[1]}-dai.webp'); globals()['tron_' + k](f'{ra}/{sys.argv[1]}-tron.webp')
     if 'them_' + k in globals(): globals()['them_' + k](f'{ra}/{sys.argv[1]}-them.webp')

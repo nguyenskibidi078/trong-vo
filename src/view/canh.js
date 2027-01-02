@@ -17,10 +17,11 @@ import sonLua from './canh-nham.js';
 import giongNga from './canh-nga.js';
 import hoNguyet from './canh-nguyet.js';
 import hoaDiep from './canh-diep.js';
+import loiTrong from './canh-sam.js';
 import { khoac } from './quyen.js';
 import { BO, CAP, mac } from './trangphuc.js';
 
-export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly, 'thuy-long': thuyLong, 'son-lua': sonLua, 'giong-nga': giongNga, 'ho-nguyet': hoNguyet, 'hoa-diep': hoaDiep };
+export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly, 'thuy-long': thuyLong, 'son-lua': sonLua, 'giong-nga': giongNga, 'ho-nguyet': hoNguyet, 'hoa-diep': hoaDiep, 'loi-trong': loiTrong };
 export const REELS = Object.fromEntries(Object.entries(CANH).map(([id, c]) => [id, c.phim]));
 // Số nhịp dành cho màn ra sân của hai tướng. Hai máy cùng tính ra một số nên online vẫn khớp
 export const showOf = (...ids) => ids.reduce((n, id) => n + Math.round((CANH[id]?.vao ?? 0) * TICK), 0);

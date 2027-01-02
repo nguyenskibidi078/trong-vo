@@ -54,3 +54,5 @@ export function tranhDongHo(body, map) {
   const line = new THREE.SkinnedMesh(body.geo, stroke(0.0085)); line.frustumCulled = false; line.userData.noShade = true; F.mesh.parent.add(line); line.bind(F.mesh.skeleton, new THREE.Matrix4());
   return Object.assign(F, { breeze: 0, brush: F.hold, ghost: (v) => { F.jade.uniforms.uGhost.value = v; line.visible = v < 0.01; }, grip: [-1.1, 0.6], name: 'hoa', bo: 'hoa-diep' });
 }
+// Thiên Lôi mặc Trống Sấm: vành trống sau lưng thay cho áo choàng (cloakU để trống cho phim của bản thường gọi vào không vỡ); các mặt trống sáng dồn lần lượt từ trống này sang trống kia
+export const trongSam = (body, map) => Object.assign(figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map, { SAM: 1 }), { cloakU: { uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } }, charged: true, grip: [-0.55, 0.5], name: 'loi', bo: 'loi-trong' });

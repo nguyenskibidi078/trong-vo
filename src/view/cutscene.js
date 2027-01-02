@@ -2,6 +2,7 @@ import { REELS as CANH } from './canh.js';
 import { buildLong } from './phim-long.js';
 import { buildNguyet } from './phim-nguyet.js';
 import { buildDiep } from './phim-diep.js';
+import { buildSam } from './phim-sam.js';
 import { buildNham } from './phim-nham.js';
 import { buildNga, buildGoiNgua } from './phim-nga.js';
 import { goc } from './trangphuc.js';
@@ -301,7 +302,7 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral }, ly: { ly: buildLake }, 'thuy-long': { 'thuy-long': buildLong }, 'son-lua': { 'son-lua': buildNham }, 'ho-nguyet': { 'ho-nguyet': buildNguyet }, 'hoa-diep': { 'hoa-diep': buildDiep }, 'giong-nga': { 'giong-nga': buildNga, 'giong-nga:mount': buildGoiNgua } }, NONE = [];
+const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral }, ly: { ly: buildLake }, 'thuy-long': { 'thuy-long': buildLong }, 'son-lua': { 'son-lua': buildNham }, 'ho-nguyet': { 'ho-nguyet': buildNguyet }, 'hoa-diep': { 'hoa-diep': buildDiep }, 'loi-trong': { 'loi-trong': buildSam }, 'giong-nga': { 'giong-nga': buildNga, 'giong-nga:mount': buildGoiNgua } }, NONE = [];
 export function buildCutscenes({ scene, snap }) {
   const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene), loi: buildSky9({ scene, base, fx: { art: () => null } }), cao: buildSpiral({ scene, base, fx: { art: () => null } }), ly: buildLake({ scene, base, fx: { art: () => null } }) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {

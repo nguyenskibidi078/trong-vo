@@ -491,6 +491,32 @@ Object.assign(RECIPES, Object.fromEntries(Object.entries({
   gay: [-8.5, () => mix(2, [0, 1.4, gay(1.55, 0.86)], [0, 0.5, gay(1.55, 0.43)], [0.05, 0.45, gay(1.6, 0.87)])],
   mo1: [-11, () => mix(0.5, [0, 1.5, cuc(0.9)], [0, 1.5, cach(520)], [0, 0.8, thump(180, 70, 0.02, 0.06, 0.4)]), 2],
 }).map(([k, v]) => [`${k}@hoa-diep`, v])));
+// Trống Sấm: mọi cú đánh đều là trống đồng. Da trầm ở dưới, đồng ngân ở trên, tang trống lách cách; sét chỉ còn là một tiếng tách ở đầu
+const trongDong = (f = 62, sec = 1.6, v = 1) => mix(sec, [0, 1.5 * v, skin(f, 0.16 + 0.10 * sec, sec)], [0, 0.95 * v, bronze(f * 2.02, 0.36 * sec, sec)], [0.004, 0.45 * v, anvil(f * 6.1, 0.06, 0.4)], [0, 0.35, spark(0.08, 6200, 118)]);
+const hoi = (sec, n, f = 88, e = 1.6) => mix(sec + 0.5, ...Array.from({ length: n }, (_, i) => { const t = sec * (1 - (1 - i / n) ** e); return [t, 0.35 + 0.65 * (i / n), i % 2 ? wood(f * 7, 0.016, 5) : skin(f * (1 + 0.15 * (i / n)), 0.07, 0.42)]; })); // hồi trống dồn
+Object.assign(RECIPES, Object.fromEntries(Object.entries({
+  swing_loi: [-21, () => mix(0.6, [0, 1.3, slash(0.44, 1400, 1.5, 0.3)], [0.06, 0.6, bronze(rnd(190, 230), 0.12, 0.5)]), 3],
+  big_loi: [-15, () => mix(1.3, [0, 1.2, slash(0.46, 1200, 1.7, 0.3)], [0.17, 1.4, trongDong(70, 1.1)], [0.17, 0.7, rip(4)])],
+  nick_loi: [-22, () => mix(0.3, [0, 1.1, wood(rnd(560, 760), 0.02, 5)], [0, 0.8, anvil(rnd(620, 780), 0.03, 0.2)]), 3],
+  hit_loi: [-13.5, () => mix(0.8, [0, 1.5, trongDong(rnd(84, 100), 0.75)], [0, 1, cut(0.8)], [0.01, 0.6, rip(3, 0.012)]), 3],
+  heavy_loi: [-9, () => mix(2, [0, 1.6, trongDong(56, 1.9, 1.1)], [0, 1, blast(0.6, 5200, 1.1)], [0.05, 0.8, roll(1.4)]), 2],
+  ready_loi: [-14, () => mix(1.9, [0, 1, hoi(0.62, 9, 92)], [0.64, 1.3, trongDong(66, 1.2)], [0.62, 0.5, spark(0.4, 3600)])],
+  dash_loi: [-20, () => mix(0.5, [0, 1.2, spark(0.24, 4800, 130)], [0, 1, wood(520, 0.02, 5)], [0.05, 0.8, skin(112, 0.07, 0.4)]), 2],
+  loiz: [-12.5, () => mix(1.3, [0, 1.5, trongDong(66, 1.2)], [0, 1, rip(5)], [0.05, 1, spark(0.8, 4200, 96)], [0.10, 0.9, hoi(0.5, 7, 104, 0.8)])],
+  loix: [-14.5, () => mix(0.9, [0, 1.1, slash(0.4, 2000, 1, 0.6)], [0.08, 1, trongDong(96, 0.8)])],
+  rod: [-12, () => mix(1.9, ...[0, 0.10, 0.19].map((t, i) => [t, 1.3 - 0.12 * i, trongDong([58, 72, 88][i], 1.5 - 0.2 * i)]), [0, 0.9, blast(0.5, 3600, 0.9)], [0.2, 0.5, spark(0.4, 4400)])],
+  zap: [-12.5, () => mix(1.1, [0, 1.2, rip(5, 0.02)], [0, 1.1, spark(0.5, 5600, 118)], [0, 1.2, trongDong(88, 1)]), 2],
+  loic: [-12.5, () => mix(0.9, [0, 1.3, rip(7, 0.012)], [0, 1.1, spark(0.34, 6400, 150)], [0.02, 1, hoi(0.26, 6, 130, 1)], [0.03, 0.8, gust([[0, 0], [0.03, 1], [0.5, 0]], [[0, 4200], [0.5, 360]], 1)])],
+  loiv: [-14, () => mix(2, [0, 1, trongDong(74, 1)], ...[0.30, 0.62, 0.90].map((t, i) => [t, 0.8 + 0.15 * i, trongDong(74 + 8 * i, 0.9)]), [0, 0.9, roll(1.8, 0.9)])],
+  cloud: [-8.5, () => mix(2.4, [0, 1.8, trongDong(50, 2.2, 1.1)], [0, 1.2, thunder(1.6, 1)], [0, 0.8, gong(110, 1.1, 2)]), 2],
+  loif: [-11, () => mix(2, [0, 1.1, hoi(0.8, 13, 80)], [0.02, 0.9, roll(1.6)], [0.84, 1.5, trongDong(58, 1.1)], [0, 0.7, spark(0.8, 5200, 140)])],
+  heaven: [-7.5, () => mix(2.8, [0, 2, trongDong(44, 2.7, 1.1)], [0, 1.2, thunder(2, 1.1)], [0, 0.9, gong(87, 1.5, 2.6)], [0.08, 0.6, rubble(1.2, 50)])],
+  trong: [-8.5, () => mix(2, [0, 1.8, trongDong(54, 1.9)], [0, 0.5, gong(131, 0.8, 1.5)])],
+  roi: [-12, () => mix(1.1, [0, 1.6, trongDong(82, 1)], [0, 0.9, thump(150, 46, 0.02, 0.07, 0.5)], [0.02, 0.5, rubble(0.5, 16)]), 2],
+  cat: [-17, () => mix(0.9, [0, 1.3, gust([[0, 0], [0.05, 1], [0.34, 0.5], [0.85, 0]], [[0, 7200], [0.85, 4200]], 0.9)], [0, 1, chips(0.8, 46, 3200, 9000, 0.010, 1.3)])],
+  ngan: [-17, () => mix(2.2, [0, 1, gong(147, 1.3, 2.1)], [0, 0.6, bronze(220, 0.9, 1.9)])],
+  hoi: [-13, () => hoi(0.42, 9, 96, 0.9)],
+}).map(([k, v]) => [`${k}@loi-trong`, v])));
 
 // Độ to gần với tai nghe: bớt phần quá trầm, lấy đoạn 60 ms to nhất
 export function loud(x) { let l = 0, h = 0, e = 0, top = 0; const n = floor(SR * 0.06), c = 1 - exp((-TAU * 210) / SR), q = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { l += (x[i] - l) * c; h = x[i] - 0.88 * l; q[i] = h * h; e += q[i] - (i >= n ? q[i - n] : 0); if (e > top) top = e; } return 10 * Math.log10(top / n + 1e-12); }

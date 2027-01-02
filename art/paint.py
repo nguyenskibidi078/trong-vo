@@ -222,7 +222,7 @@ def paint(mat, p, uv, n, ao, near, edge, H, name):
         if name == 'abs': y_, q = p[:, 1], np.abs(p[:, 0]); k0 = [(.120, .050, 21., .3), (.045, .030, 27., 1.9)]; ok = ss(H['h'] + .06, H['h'] + .16, y_) * ss(H['sy'] + .10, H['sy'] + .02, y_)
         else: y_, q = p[:, 1] + .55 * np.abs(p[:, 0]), p[:, 2]; k0 = [(.052, .022, 19., .7), (-.050, .022, 23., 2.6)]; ok = ss(.30, .36, np.abs(p[:, 0]))
         for x0, am, fr, ph in k0:
-            tr = lambda s_: np.abs(((s_ + ph) % 2) - 1) * 2 - 1; d = np.abs(q - x0 - am * (.7 * tr(y_ * fr) + .3 * tr(y_ * fr * 2.7))); s = ss(.0042, .0012, d) * ok; g = np.exp(-(d / .012) ** 2) * ok * .25; c = mix(c, C(.62, .86, 1.), np.clip(s + g, 0, 1)); em = np.maximum(em, .85 * s + .30 * g)
+            tr = lambda s_: np.abs(((s_ + ph) % 2) - 1) * 2 - 1; d = np.abs(q - x0 - am * (.7 * tr(y_ * fr) + .3 * tr(y_ * fr * 2.7))); s = ss(.0042, .0012, d) * ok; g = np.exp(-(d / .012) ** 2) * ok * .25; c = mix(c, C(*((.62, .86, 1.) if pal['bolt'] == 1 else pal['bolt'])), np.clip(s + g, 0, 1)); em = np.maximum(em, .85 * s + .30 * g)
     return c, np.clip(ro, .06, 1), np.clip(me, 0, 1), np.clip(em, 0, 1), h
 
 def rong(mat, p, uv, name, near, edge, wear, grime, big, fine, one, z, h, em):
