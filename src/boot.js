@@ -18,8 +18,8 @@ async function pull(i, n) {
 const bao = () => { const kb = MA.reduce((s, q, i) => s + q[2] * ve[i], 0); if (performance.now() - T0 > 120) shell.progress((kb / tong) * 0.6, `Đang tải ${Math.round(kb / 1024)}/${Math.round(tong / 1024)} KB`); };
 // Tệp nào đứt thì kéo lại riêng tệp ấy, mấy tệp đã xong thì thôi
 await Promise.all(MA.map(async (_, i) => { for (let n = 0; ; n++) {
-  try { return await pull(i, n); } catch { ve[i] = 0; if (n > 8) location.reload(); }
-  if (navigator.onLine) { shell.progress(0, 'Mạng yếu, đang thử lại'); await nap(Math.min(8000, 300 * 3 ** n)); }
+  try { return await pull(i, n); } catch { ve[i] = 0; if (n > 12) location.reload(); }
+  if (navigator.onLine) { shell.progress(0, 'Mạng yếu, đang thử lại'); await nap(Math.min(3000, 300 * 2 ** n)); }
   else { shell.progress(0, 'Mất mạng, có lại là tải tiếp'); await Promise.race([new Promise((ok) => addEventListener('online', ok, { once: true })), nap(8000)]); }
 } }));
 // Tốc độ mạng đo từ chính mấy tệp vừa kéo, view/assets.js dùng để chọn ảnh lớn hay nhỏ. Lấy từ máy ra thì không tính

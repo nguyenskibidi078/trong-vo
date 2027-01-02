@@ -69,7 +69,7 @@ export function createRoll(a, b, me, send, delay = 0, show = 0) {
   // Gói nào cũng mang lại mấy phím mới nhất, cứ bốn gói lại có một gói mang mọi phím mà máy kia chưa xác nhận, nên rớt gói thì không phải chờ gửi lại. Máy kia bỗng im thì gói nào cũng mang đủ, để vừa có sóng lại là chạy tiếp ngay.
   // Mạng xa thì gửi 30 gói mỗi giây thay vì 60. Đường hẹp bị ứ thì còn 15, không thì gói xếp hàng dài ra và trận đứng hẳn
   function post() {
-    beat++; const xa = top - ack, im = xa > quen + 8; quen += (xa - quen) * (xa < quen ? 0.1 : 0.01); if (im && xa > quen * 1.6 + 10) nghen = Math.max(nghen, 30); if (nghen > 0) nghen--;
+    beat++; const xa = top - ack; if (ack && !quen) quen = xa; const im = quen > 0 && xa > quen + 8; if (ack) quen += (xa - quen) * (xa < quen ? 0.1 : 0.02); if (im && xa > quen * 1.6 + 10) nghen = Math.max(nghen, 30); if (nghen > 0) nghen--;
     if (beat % (nghen > 0 ? 4 : xa > 9 ? 2 : 1)) return; const k = Math.max(ack, top - (im || nghen > 0 || !(beat & 6) ? 59 : 9), 0), i = []; for (let t = k; t <= top; t++) i.push(inp[me].get(t)); if (send({ n: m.tick, k, i, a: got, d: mine }) === false) nghen = 90;
   }
   return {

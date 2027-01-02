@@ -61,7 +61,7 @@ async function keo(v) {
   } catch (e) { loi = e; } finally { clearTimeout(timer); v.cut = null; }
   if (!loi) return dieu(); if (v.nhuong) { v.nhuong = false; v.san = true; return dieu(); }
   if (++v.n >= v.tries) { viec.delete(v); if (v.tinh) { tong -= v.co; ve -= v.got; } v.no(loi); return dieu(); }
-  dieu(); if (globalThis.navigator?.onLine === false) await Promise.race([new Promise((ok) => addEventListener('online', ok, { once: true })), nap(15000)]); else await nap(Math.min(8000, 300 * 3 ** (v.n - 1)));
+  dieu(); if (globalThis.navigator?.onLine === false) await Promise.race([new Promise((ok) => addEventListener('online', ok, { once: true })), nap(15000)]); else await nap(Math.min(3000, 300 * 2 ** (v.n - 1)));
   v.san = true; dieu();
 }
 // Kéo một tệp về, đứt thì nối tiếp. Mất mạng thì chờ có mạng rồi mới kéo tiếp. tries: thua liền mấy lần không thêm được byte nào thì mới bỏ cuộc
@@ -83,7 +83,7 @@ export async function lay(goi, id) {
   const L = (TEP_MA[id] ?? []).map((f) => new URL(f, document.baseURI).href); if (!L.length) return goi();
   for (let n = 0, h = 0; ; n++) { // h: số lần chính lệnh import hỏng
     try { await Promise.all(L.map(async (f) => { const r = await fetch(f, { signal: AbortSignal.timeout?.(40000) }); if (r.status === 404) cu(); if (!r.ok) throw new Error(`${f}: ${r.status}`); await r.arrayBuffer(); })); try { return await (h ? import(`${L[0]}?${h}`) : goi()); } catch (e) { h++; throw e; } }
-    catch (e) { console.warn(e); } await nap(Math.min(8000, 300 * 3 ** n));
+    catch (e) { console.warn(e); } await nap(Math.min(3000, 300 * 2 ** n));
   }
 }
 // Tệp của bản đang chạy không còn trên mạng nữa, nghĩa là game vừa có bản mới
