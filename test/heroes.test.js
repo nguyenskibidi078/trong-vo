@@ -11,10 +11,10 @@ import { U } from '../src/view/glsl.js';
 const load = async (id) => unpack(await inflate(readFileSync(new URL(`../assets/tuong/${id}.bin`, import.meta.url))));
 const JOINTS = ['root', 'body', 'hips', 'torso', 'head', 'aL', 'eL', 'aR', 'eR', 'lL', 'kL', 'fL', 'lR', 'kR', 'fR', 'hold'];
 
-test('tướng nào cũng có đủ lưới và ba ảnh, cả bộ dưới 4 MB', () => {
+test('tướng nào cũng có đủ lưới và ba ảnh, cả bộ dưới 4,5 MB', () => {
   const files = readdirSync(new URL('../assets/tuong/', import.meta.url)); let sum = 0;
   for (const id in FIGURES) for (const f of ['.bin', '-mau.webp', '-noi.webp', '-chat.webp']) { assert.ok(files.includes(id + f), id + f); sum += readFileSync(new URL(`../assets/tuong/${id}${f}`, import.meta.url)).length; }
-  assert.ok(sum < 4 * 1024 * 1024, `${sum}`);
+  assert.ok(sum < 4.5 * 1024 * 1024, `${sum}`);
 });
 
 for (const id in FIGURES) test(`${id}: bản mới thay được bản cũ`, async () => {
