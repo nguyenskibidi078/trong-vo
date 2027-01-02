@@ -9,11 +9,11 @@ const el = (tag, id, html = '') => Object.assign(document.createElement(tag), { 
 
 // view(): { f: mình, e: địch, yaw, zones } hoặc null khi chưa có trận. look(a, b): xoay máy quay chừng ấy rad, ngang và dọc
 const VUOT = 2.3; // rad mỗi chiều cao màn hình: vuốt một ngón cái là quay được nửa vòng
-export function createPad({ keys, tapped, mouse, view, look, pause, quit }) {
+export function createPad({ keys, tapped, mouse, view, look, pause }) {
   const root = document.documentElement, hud = document.getElementById('hud'), skills = document.getElementById('skills'), aimer = createAimer();
-  const layer = el('div', 'pad'), base = el('div', 'stick', '<i></i>'), wheel = el('div', 'wheel', '<i></i><span></span>'), off = el('div', 'cancel', 'Hủy'), stop = el('button', 'stop', icon('', 'pause')), turn = el('div', 'turn', '<div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="6" width="16" height="28" rx="3"/><path d="M8 34a18 18 0 0 0 26 8M34 42l-6 1M34 42l-1-6"/></svg><h2>Xoay ngang điện thoại</h2><p>Nếu màn hình không tự xoay, hãy tắt khóa xoay của máy.</p><button type="button">Thoát</button></div>');
-  stop.type = 'button'; stop.setAttribute('aria-label', 'Tạm dừng'); stop.onclick = pause; turn.querySelector('button').onclick = quit; base.hidden = false; wheel.hidden = off.hidden = true;
-  hud.before(layer); hud.append(base, wheel, off, stop); hud.after(turn);
+  const layer = el('div', 'pad'), base = el('div', 'stick', '<i></i>'), wheel = el('div', 'wheel', '<i></i><span></span>'), off = el('div', 'cancel', 'Hủy'), stop = el('button', 'stop', icon('', 'pause'));
+  stop.type = 'button'; stop.setAttribute('aria-label', 'Tạm dừng'); stop.onclick = pause; base.hidden = false; wheel.hidden = off.hidden = true;
+  hud.before(layer); hud.append(base, wheel, off, stop);
   const on = new Map(); let u = 1, aiming = null, shown = null; // on: mỗi ngón đang chạm làm việc gì, u: px cho một đơn vị trên bản vẽ cao 390
   const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
   const ready = (f, k) => (k === 'f' ? canUlt(f) : f.cd[k] <= RULES.buffer), light = (k, v) => { const b = skills.querySelector(`[data-k="${k}"]`); if (b) v ? b.setAttribute('data-on', v) : b.removeAttribute('data-on'); };

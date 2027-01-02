@@ -17,6 +17,19 @@
 </script>
 </head>
 <body>
+<!-- Điện thoại cầm dọc thì bắt xoay ngang. Nằm sẵn trong trang để hiện ngay cả lúc game còn đang tải -->
+<div id="turn" role="alert"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="11" width="22" height="42" rx="4"/><path d="M30 47h4"/></svg><h2>Xoay ngang điện thoại để chơi</h2><p id="turnm" hidden>Trận online vẫn đang chạy, xoay lại nhanh nhé!</p><button type="button" id="turng" hidden>Xoay giúp tôi</button><p>Không tự xoay? Tắt khóa xoay màn hình của máy, hoặc mở link bằng Chrome hay Safari.</p></div></div>
+<script>
+// html.doc: đang cầm dọc. html.nho: điện thoại, bắt xoay ở mọi màn; máy tính bảng chỉ bắt xoay lúc vào trận, máy tính thì không bao giờ
+(() => {
+  const H = document.documentElement, C = H.classList, O = screen.orientation, b = document.getElementById('turng'); if (!C.contains('touch')) return;
+  if (Math.min(screen.width, screen.height) < 600) C.add('nho');
+  // Bàn phím ảo có thể làm khung hình thấp đi, nên lúc đang gõ thì hỏi chiều của máy chứ không so cao với rộng
+  const go = () => { const a = document.activeElement, chu = a?.tagName === 'INPUT' && a.type !== 'radio', doc = innerHeight > innerWidth || (chu && (O ? O.type.startsWith('portrait') : !(self.orientation % 180))); C.toggle('doc', doc); if (doc && chu && C.contains('nho')) a.blur(); };
+  for (const k of ['resize', 'orientationchange', 'focusin', 'focusout', 'pageshow']) addEventListener(k, go); O?.addEventListener?.('change', go); go();
+  if (O?.lock && H.requestFullscreen) { b.hidden = false; b.onclick = async () => { try { if (!document.fullscreenElement) await H.requestFullscreen({ navigationUI: 'hide' }); await O.lock('landscape'); } catch { b.hidden = true; } }; }
+})();
+</script>
 <div id="edges" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i></div>
 <div id="hud" hidden>
   <div class="top">

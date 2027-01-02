@@ -1,7 +1,7 @@
 // Chiêu của bộ Bạch Hồ: một hình xuyên suốt là bông tuyết pha lê sáu cánh. Nhát chém là lưỡi băng răng nhũ, trúng ai thì bông tuyết nở ngay trên người rồi vỡ, đòn nặng kết băng cả mặt sân và đâm gai. suong.js vẫn lo chỗ đứng và nhịp
 import * as THREE from 'three';
 import { C, FACE, HEAD, PI, PRE, S, STEAM, V, clamp, ease, mesh, rnd } from './chung.js';
-import { CUT_GEO } from './slash.js';
+import { CUT_GEO, crescent } from './slash.js';
 import { createSuong } from './suong.js';
 import { duoi as duoiGoc } from './hon.js';
 import { den, van } from './luc.js';
@@ -40,20 +40,22 @@ const LU_F = HEAD + /* glsl */`uniform float uRang; varying vec2 vT; varying vec
   float L=mix(.45,1.,h)*(.25+.75*dau)*mix(.72,1.,uFade),t=day/L,s=min(1.-t,1.-abs(f)*2.-max(t-.30,0.)/.70)*dau; if(t<.30) s=min(1.,dau*3.)*(.5+.5*min(1.,(.30-t)*6.)+abs(f)*.0); if(s<=0.) discard;
   float vo=1.-uFade-.55*h; if(vo>.30) discard; float m=vn(vec2(u*26.+uSeed,day*9.)),mat=f>0.?1.:.0,ria=exp(-day*26.),song=exp(-abs(f)*22.)*smoothstep(1.,.2,t),nut=smoothstep(.05,.0,abs(vn(vec2(x*1.7+uSeed,day*7.))-.5));
   vec3 c=mix(vec3(.010,.045,.22),vec3(.07,.34,.95),clamp(mat*.55+.5*m-.15+.35*(1.-t),0.,1.)); c+=vec3(.25,.85,1.55)*(song*.75+nut*.35+.9*exp(-abs(t-.30)*16.)*.5)+vec3(1.25,1.45,1.6)*ria*1.25; c=mix(c,vec3(1.7,2.,2.2),smoothstep(.045,.02,day)); c=mix(c,vec3(.006,.022,.11),smoothstep(.16,.05,s)*step(.30,t)*.85);
-  if(uFoe>.5) c=mix(c,PINK*(.25+.9*dot(c,vec3(.33))),.62); c+=vec3(1.1,1.4,1.6)*smoothstep(.06,.30,vo); float a=smoothstep(0.,.05,s)*.96; gl_FragColor=vec4(c*a*(1.-.2*uDark),a)*vF; }`;
+  if(uFoe>.5) c=mix(c,PINK*(.25+.9*dot(c,vec3(.33))),.62); c+=vec3(.30,.50,.65)*smoothstep(.06,.30,vo); float a=smoothstep(0.,.05,s)*.96; gl_FragColor=vec4(c*a*(1.-.2*uDark),a)*vF; }`;
+// Khum ngược với lưỡi thường: răng rủ xuống như nhũ băng dưới mái, nhìn từ sau lưng và hơi cao thì thấy trọn mặt răng
+const LU_GEO = { arc: crescent(3.1, 0.7, -0.6), wide: crescent(3.8, 0.7, -0.5), ring: crescent(6.1, 0.5, -0.6, true), fly: crescent(2.9, 0.8, -0.3) };
 const RANG = { arc: 15, wide: 19, ring: 30, fly: 13 };
-const luoi = (geo, foe) => { const m = mesh(CUT_GEO[geo] ?? geo, LU_V, LU_F, PRE, { uRang: { value: RANG[geo] ?? 15 } }, 6); m.material.uniforms.uFoe.value = foe ? 1 : 0; m.userData.nguyen = true; return m; };
+const luoi = (geo, foe) => { const m = mesh(LU_GEO[geo] ?? CUT_GEO[geo] ?? geo, LU_V, LU_F, PRE, { uRang: { value: RANG[geo] ?? 15 } }, 6); m.material.uniforms.uFoe.value = foe ? 1 : 0; m.userData.nguyen = true; return m; };
 
 // ---------- Bông tuyết pha lê ----------
 // Dựng giữa không trung, luôn quay mặt về máy quay. uMoc: mọc từ tâm ra, uQ: vỡ thành sáu cánh bay ra rồi tan
-const PL_V = 'uniform float uA; varying vec2 vP; varying float vF; void main(){ vP=position.xy*1.12; vec3 o=modelMatrix[3].xyz; float s=length(modelMatrix[0].xyz),n=sin(uA),k=cos(uA); vec4 p=viewMatrix*vec4(o,1.); p.xy+=vec2(k*position.x-n*position.y,n*position.x+k*position.y)*s*1.12; p.z+=.6; vF=smoothstep(.8,2.6,-p.z); gl_Position=projectionMatrix*p; }';
+const PL_V = 'uniform float uA,uGan; varying vec2 vP; varying float vF; void main(){ vP=position.xy*1.12; vec3 o=modelMatrix[3].xyz; float s=length(modelMatrix[0].xyz),n=sin(uA),k=cos(uA); vec4 p=viewMatrix*vec4(o,1.); p.xy+=vec2(k*position.x-n*position.y,n*position.x+k*position.y)*s*1.12; p.z+=uGan; vF=smoothstep(.8,2.6,-p.z); gl_Position=projectionMatrix*p; }';
 const PL_F = HEAD + BONG + /* glsl */`uniform float uMoc; varying vec2 vP; varying float vF; void main(){
   float a=atan(vP.y,vP.x),g=floor(a/1.0472+.5)*1.0472; vec2 h=vec2(cos(g),sin(g)),p=vP-h*uQ*uQ*.55; if(uQ>.01&&dot(p,h)<.0) discard; float r=length(p); if(r>1.02) discard;
   float d=bong(p,uMoc)-.020,w=fwidth(d)+.003,tam=(max(abs(p.x)*.866+abs(p.y)*.5,abs(p.y))-.15*min(1.,uMoc*3.)); d=min(d,tam); float n=vn(p*6.+uSeed); if(n<uQ*1.25-.25) discard;
-  float ngoai=smoothstep(w,-w,d-.045),trong=smoothstep(w,-w,d); vec2 e=vec2(dFdx(d),dFdy(d)); float s=dot(e/max(length(e),1e-5),vec2(-.5,.86))*.5+.5,sau=smoothstep(0.,-.05,d);
+  float ngoai=smoothstep(w,-w,d-.018),trong=smoothstep(w,-w,d); vec2 e=vec2(dFdx(d),dFdy(d)); float s=dot(e/max(length(e),1e-5),vec2(-.5,.86))*.5+.5,sau=smoothstep(0.,-.05,d);
   vec3 c=mix(vec3(.05,.30,.95),vec3(.45,1.05,1.65),s); c=mix(c,vec3(1.35,1.6,1.8),sau*(.35+.5*s)+.35*smoothstep(.25,.0,r)); c=mix(vec3(.008,.035,.17),c,trong); if(uFoe>.5) c=mix(c,PINK*(.25+.9*dot(c,vec3(.33))),.62);
-  c+=vec3(.9,1.2,1.4)*exp(-abs(r-uMoc)*22.)*trong*step(uMoc,.99); float q=exp(-max(d,0.)*9.)*smoothstep(1.,.5,r)*.30*(1.-uQ),al=max(ngoai,q); gl_FragColor=vec4(mix((uFoe>.5?PINK:vec3(.10,.42,1.15))*q,c,ngoai)*(1.-.2*uDark),al)*uFade*vF; }`;
-const phaLe = (r, foe) => { const m = mesh(FACE, PL_V, PL_F, PRE, { uA: { value: 0 }, uMoc: { value: 1 } }, 8); m.material.uniforms.uFoe.value = foe ? 1 : 0; m.scale.setScalar(r); m.userData.nguyen = true; m.set = (k, v) => { if (m.material.uniforms[k]) m.material.uniforms[k].value = v; return m; }; return m; };
+  c+=vec3(.9,1.2,1.4)*exp(-abs(r-uMoc)*22.)*trong*step(uMoc,.99); float q=exp(-max(d,0.)*8.)*smoothstep(1.,.55,r)*(1.-uQ); vec3 kinh=uFoe>.5?PINK*.22:vec3(.02,.12,.42); gl_FragColor=vec4(mix(kinh*q*.55,c,ngoai)*(1.-.2*uDark),max(ngoai,q*.42))*uFade*vF; }`;
+const phaLe = (r, foe) => { const m = mesh(FACE, PL_V, PL_F, PRE, { uA: { value: 0 }, uMoc: { value: 1 }, uGan: { value: 0.6 } }, 8); m.material.uniforms.uFoe.value = foe ? 1 : 0; m.scale.setScalar(r); m.userData.nguyen = true; m.set = (k, v) => { if (m.material.uniforms[k]) m.material.uniforms[k].value = v; return m; }; return m; };
 
 export function createTuyet(P, A, T) {
   const art0 = T.art(), { temp, set, emit, KIND } = T, { STAR } = KIND, LANH = [0.28, 0.85, 1.75], sang = (foe, k = 1) => (foe ? [2.3, 0.75, 1.3] : LANH).map((c) => c * k), TRANG = V(0.86, 0.92, 1.0);
@@ -61,9 +63,9 @@ export function createTuyet(P, A, T) {
   const duoi = (...q) => khac(duoiGoc(...q), ['c=mix(c,vec3(.018,.016,.032),k);', 'c*=1.25; c=mix(c,mix(vec3(.05,.38,1.05),vec3(.75,1.5,2.0),clamp((u-.72)*3.5+.5*(t2-.5),0.,1.)),k);']);
   // Cáo tuyết: lông trắng ngả xanh ở chỗ khuất, chóp lông và viền sáng lửa băng
   const thu = (p, k, o) => (k === 'bach' ? khac(art0.thu(p, k, o), ['gl_FragColor=', `{ float L=clamp(dot(c,vec3(.34,.40,.26)),0.,1.6),x=smoothstep(.10,.35,c.b-c.r); c=mix(mix(vec3(.32,.42,.64),vec3(.70,.80,.97),smoothstep(.0,.18,L)),vec3(1.,1.06,1.14),smoothstep(.18,.7,L)); c=mix(c,vec3(.25,.85,1.7),x*.75); if(uFoe>.5) c=mix(c,vec3(1.75,.30,.78),.35); }\ngl_FragColor=`]) : art0.thu(p, k, o));
-  // Bông tuyết nở chỗ trúng đòn: bung ra trong chớp mắt, đứng lại một nhịp cho mắt kịp nhìn, rồi vỡ làm sáu
-  const no = (at, r, foe, a = rnd(6.3), life = 0.5, delay = 0) => { const m = phaLe(r, foe); m.position.set(...at); const quay = rnd(-0.5, 0.5); return temp(m, life, (_, k) => { const e = 1 - (1 - clamp(k / 0.22)) ** 3; m.scale.setScalar(r * (0.55 + 0.45 * e + 0.12 * k)); m.set('uMoc', 0.25 + 0.77 * e); m.set('uA', a + quay * k); m.set('uQ', clamp((k - 0.52) / 0.48)); m.set('uFade', 1 - ease((k - 0.8) / 0.2)); }, { delay }); };
-  const K = createSuong(P, T, { art: { thu }, duoi, lua: (r, foe) => phaLe(r * 0.62, foe).set('uA', rnd(6.3)), rake: (at, r, foe, a, life = 0.3, delay = 0) => { if (life === 0.42) return; no(at, r * 0.95, foe, a, life + 0.24, delay); }, nut: [0.25, 0.85, 1.9], loe: LANH, mist: V(0.62, 0.72, 0.88) });
+  // Bông tuyết nở ngay sau lưng người trúng đòn, để không che mất họ: bung ra trong chớp mắt, đứng lại một nhịp cho mắt kịp nhìn, rồi vỡ làm sáu
+  const no = (at, r, foe, a = rnd(6.3), life = 0.5, delay = 0) => { const m = phaLe(r, foe).set('uGan', -1.1); m.position.set(...at); const quay = rnd(-0.5, 0.5); return temp(m, life, (_, k) => { const e = 1 - (1 - clamp(k / 0.22)) ** 3; m.scale.setScalar(r * (0.55 + 0.45 * e + 0.12 * k)); m.set('uMoc', 0.25 + 0.77 * e); m.set('uA', a + quay * k); m.set('uQ', clamp((k - 0.52) / 0.48)); m.set('uFade', 1 - ease((k - 0.8) / 0.2)); }, { delay }); };
+  const K = createSuong(P, T, { art: { thu }, duoi, lua: (r, foe) => phaLe(r * 0.62, foe).set('uA', rnd(6.3)), rake: (at, r, foe, a, life = 0.3, delay = 0) => { if (life === 0.42) return; no(at, r * 0.9, foe, a, life + 0.16, delay); }, nut: [0.25, 0.85, 1.9], loe: LANH, mist: V(0.62, 0.72, 0.88) });
   const AN = anTron(T, A.tron, [[0.05, 0.22, 0.62], [0.95, 1.25, 1.6], [0.4, 1.2, 2.4]]), { an, quang } = AN;
   const tuyet = (n, at, o = {}) => { emit(n, STAR, { at, speed: [1, 5], life: [0.6, 1.4], size: [0.05, 0.14], g: 3, ...o }); }, bui = (n, at, o = {}) => art0.puff(n, STEAM, { at, tint: TRANG, box: 0.3, speed: [0.5, 3], life: [0.5, 1.1], size: [0.5, 1.2], grow: 1.5, ...o });
   // nen: mặt băng sẫm dưới bông, để nét trắng nổi cả trên sân giấy
@@ -88,7 +90,7 @@ export function createTuyet(P, A, T) {
         if (e.key === 'z') { const a = f?.act?.flat ?? [dx, dz], n = e.n ?? 0, D = 5.6; if (thap) { gai(foe, hang({ x: e.x + a[0] * 1.4, z: e.z + a[1] * 1.4 }, a[0], a[1], 11 + 3 * n, { step: 0.44, side: 0.70, h: 1.1 + 0.3 * n, t: 0.012, wob: 0.7 }), { life: 1.1 }); ban(foe, { x: e.x + a[0] * D, z: e.z + a[1] * D }, 1.8 + 0.5 * n, { life: 1.4, delay: 0.1 }); } }
         else if (e.key === 'x') { if (thap) ban(foe, p, 2, { life: 1.1 }); tuyet(18, at, { v: [dx * 7, 1, dz * 7] }); }
         else if (e.key === 'c') { const a = [e.sx, e.sz]; for (const k of [1, -1]) cao(foe, { x: e.x - a[1] * k * 1.4, y: p.y, z: e.z + a[0] * k * 1.4 }, [a[0] + a[1] * k * 0.18, a[1] - a[0] * k * 0.18], 8.2, 0.6, 1, { nhay: 0.5 }); if (thap) { ban(foe, p, 2.6, { life: 1.2 }); gai(foe, vong(p, 6, 1.2, 0.9, { nga: 1 }), { life: 0.9 }); } tuyet(20, at, { v: [a[0] * 6, 1, a[1] * 6] }); }
-        else if (e.key === 'v') { if (thap) { an(foe, p, 3.3, 1.4); ban(foe, p, 4, { life: 1.6 }); } tuyet(24, at, { speed: [3, 8] }); }
+        else if (e.key === 'v') { if (thap) ban(foe, p, 4, { life: 1.6 }); tuyet(24, at, { speed: [3, 8] }); }
         else if (e.key === 'f') { if (thap) { an(foe, p, 4.2, 1.8); ban(foe, p, 6, { life: 2.2 }); gai(foe, vong(p, 9, 2.1, 1.7, { nga: 0.8 }), { life: 1.4 }); } for (let i = 0; i < (LITE ? 5 : 9); i++) { const w = i * PI / 4.5 + 0.2; cao(foe, p, [S(w), C(w)], 5.5, 0.8, 0.9, { nhay: 0.6 }); } vo(foe, at, 18, {}); tuyet(50, at, { v: [0, 5, 0], speed: [2, 8] }); }
         return r0;
       }

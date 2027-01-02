@@ -13,9 +13,9 @@
 
 - Chiêu phải có lực: vũ khí, vệt chém, khựng hình, dư chấn. Không chỉ là một vật bay ra.
 - Mỗi tướng một chất riêng, nhưng to và đậm ngang nhau. Làm xong thì chụp cạnh các tướng cũ để so.
-- Sân trống, không đặt vật cản che camera. Chiêu làm ai đó đổi chỗ thì camera vẫn phải giữ được địch trong khung hình (`src/view/chase.js`).
+- Sân trống, không đặt vật cản che camera. Máy quay không bao giờ tự quay về phía địch và chiêu không tự ngắm, máy tính lẫn điện thoại đều vậy: người chơi phải tự xoay. Chiêu đổi chỗ thì máy quay chỉ lướt theo cho êm (`src/view/chase.js`).
 - Mỗi tướng một giọng tiếng động riêng, không na ná nhau.
-- Giao diện theo hướng mặt trống đồng vỡ. Giữ nguyên bố cục nút trên điện thoại, không quay về kiểu nền đen viền vàng.
+- Giao diện theo hướng mặt trống đồng vỡ. Điện thoại bắt buộc cầm ngang (`#turn` trong `index.html`). Giữ nguyên bố cục nút trên điện thoại, không quay về kiểu nền đen viền vàng.
 - Mạnh quá thì giảm sát thương hoặc tăng hồi chiêu, đừng thu nhỏ tầm chiêu.
 
 ## Máy yếu và điện thoại phải mượt

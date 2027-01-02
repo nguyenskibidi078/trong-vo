@@ -215,7 +215,7 @@ export function buildEffects(scene) {
   const lay = (o, yaw, tilt, r, extra = 0) => { const P = 0.72 * Math.cos(yaw - view) - extra, h = r * S(P) * (0.5 + 0.34 * Math.abs(S(tilt))); o.rotation.set(-P, 0, tilt, 'ZXY'); o.position.set(h * S(tilt), -h * Math.cos(tilt), 0); };
   const HOT = { thuy: SPRAY, hoa: FLICK, ho: SPARK, giong: GUST, 'giong+': SPARK, son: MOSS, loi: GUST, cao: SPARK, ly: SPRAY }, lean = [0, 0, 0, 0, 0]; // lean: độ nghiêng của nhát gần nhất, để tia chém trên người trúng đòn nằm đúng hướng
   // Một nhát chém: hai lớp lưỡi khuyết lệch nhau. tilt nghiêng quanh hướng nhìn, flip -1 là quét từ phải sang trái
-  function cut(id, foe, p, yaw, o = {}) { return art?.ROW[id] !== undefined ? art.cut(id, foe, p, yaw, o) : cutOld(id, foe, p, yaw, o); }
+  function cut(id, foe, p, yaw, o = {}) { return art && (art.ROW[id] !== undefined || who.k?.luoi) ? art.cut(id, foe, p, yaw, o) : cutOld(id, foe, p, yaw, o); }
   function cutOld(id, foe, p, yaw, { r = 3, tilt = 0, flip = 1, geo = 'arc', life = 0.44, sweep = 0.32, pitch = 0, y = 1.35, follow, delay = 0, grow = 0.12, echo = true } = {}) {
     const g = new THREE.Group(), L = [];
     for (let i = 0; i < (echo ? 2 : 1); i++) { const o = blade(CUT_GEO[geo], ARC, STYLE[id], { foe }); const q = r * (1 - i * 0.14); lay(o, yaw, tilt + i * 0.13 * flip, q, pitch); o.scale.set(flip * q, q, q); g.add(o); L.push(o); }

@@ -328,7 +328,7 @@ const cv = stage.renderer.domElement;
 const grab = () => { if (TOUCH) return wide(); try { cv.requestPointerLock()?.catch?.(() => {}); } catch { /* không khoá được chuột thì vẫn xoay theo chuột bình thường */ } };
 // Điện thoại: mở toàn màn hình rồi xoay ngang. Máy không cho (iPhone, trình duyệt trong ứng dụng khác) thì đã có lời nhắc xoay
 async function wide() { if (!TOUCH) return; try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* chơi trong khung trình duyệt cũng được */ } }
-const guide = TOUCH ? buildGuide(scene) : null, pad = TOUCH ? createPad({ keys, tapped, mouse: (on) => { mouse = on; }, view: () => m && { f: m.f[ME], e: m.big === undefined ? m.f[1 - ME] : rival(), yaw }, look: (a, b) => { if (state !== 'play' || inCut || aside) return; yaw -= a; pitch = clamp(pitch + b, -0.1, 0.7); }, pause: () => pause(), quit: () => (arrange.on ? settings(back) : net ? quitRoom() : toMenu()) }) : null;
+const guide = TOUCH ? buildGuide(scene) : null, pad = TOUCH ? createPad({ keys, tapped, mouse: (on) => { mouse = on; }, view: () => m && { f: m.f[ME], e: m.big === undefined ? m.f[1 - ME] : rival(), yaw }, look: (a, b) => { if (state !== 'play' || inCut || aside) return; yaw -= a; pitch = clamp(pitch + b, -0.1, 0.7); }, pause: () => pause() }) : null;
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && !e.repeat && state !== 'load') hud.say(sound.toggle() ? 'Tắt tiếng' : 'Bật tiếng', 0.8);
   if (e.code === 'Escape' && !e.repeat) { if (state === 'play') aside ? resume() : pause(); else if (state === 'pause') luyen ? $('pgo').click() : resume(); else if (state === 'menu') { if (!$('panel').hidden) $($('pbody').querySelector('.tapset') ? 'pquit' : 'pgo').click(); else if (slot) choose(null); } }
@@ -486,14 +486,14 @@ function portraits(only) {
 let last = performance.now(), dangDoc = false; // dangDoc: đang đứng chờ xoay ngang
 function frame(ms) {
   if (ms - last < gap) return;
-  const raw = Math.min(100, ms - last), dt = raw / 1000; last = ms; pad?.live(state === 'play' && !aside); const doc = TOUCH && state === 'play' && !net && innerHeight > innerWidth; if (doc !== dangDoc) { dangDoc = doc; if (state !== 'pause') sound.hush(doc); } if (state === 'pause' || doc) return; // cầm dọc giữa trận thì trận đứng chờ xoay lại, tiếng cũng đứng theo, không thì phim ra sân hình một đằng tiếng một nẻo
+  const raw = Math.min(100, ms - last), dt = raw / 1000; last = ms; const che = TOUCH && document.documentElement.classList.contains('doc'), doc = che && state === 'play' && !net; pad?.live(state === 'play' && !aside && !che); if (che && $('turnm').hidden === !!net) $('turnm').hidden = !net; if (doc !== dangDoc) { dangDoc = doc; if (state !== 'pause') sound.hush(doc); } if (state === 'pause' || doc) return; // cầm dọc giữa trận thì trận đứng chờ xoay lại, tiếng cũng đứng theo, không thì phim ra sân hình một đằng tiếng một nẻo
   if (PREFS.count) { fps.n++; if ((fps.t += raw) >= 500) { fps.text = `${Math.round((fps.n * 1000) / fps.t)} hình/giây`; fps.n = fps.t = 0; } }
   if (!inCut && state !== 'result') adapt?.(raw);
   let pace = (net?.pace ?? 1) * canh.pace * lair.pace; if (slow > 0) { slow -= dt; pace *= 0.35; if (net?.band) owed += dt * TICK * 0.65; } else if (owed > 0 && freeze <= 0) { owed -= dt * TICK * 0.3; pace *= 1.3; }
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
   if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room ? room.drop() : stopMatch('Mất kết nối với chủ phòng.', ['Về màn chính', quitRoom]); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   if (m) { const t = [fps.text, net && `Trễ mạng ${Math.round((room ?? hoi).ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
-  const now = (U.uTime.value += dt * pace); if (state === 'menu' || nhan.on || (!inCut && (m?.phase === 'ready' || m?.phase === 'over' || (m?.big !== undefined && m.f[m.big].invuln > 0 && !m.shots.length && !m.zones.length)))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
+  const now = (U.uTime.value += dt * pace); if (state === 'menu' || nhan.on || (!inCut && m && (m.phase === 'ready' || m.phase === 'over' || (!m.shots.length && !m.zones.length && (m.big !== undefined ? m.f[m.big].invuln > 0 : m.f.every((f) => !f.act && !f.stun && !f.force)))))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
   if (nhan.on) return nhan.chay(dt, now);
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }

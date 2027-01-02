@@ -31,9 +31,10 @@ html.touch { --u: clamp(.74px, calc(100dvh / 390), 1.25px); overscroll-behavior:
 #arrange .bar { position: absolute; top: calc(var(--st) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: var(--den); border-radius: 14px; padding: 6px 6px 6px 16px; white-space: nowrap; } #arrange output { min-width: 176px; font-weight: 600; } #arrange button { min-height: 40px; padding: 0 13px; } #arrange [data-do=less], #arrange [data-do=more] { width: 44px; padding: 0; font-size: 22px; }
 .editing .skills [data-on] { transform: none; } .editing .skills .ult:not(.full) svg { opacity: 1; }
 
-/* Nhắc xoay ngang */
-#turn { display: none; }
-@media (orientation: portrait) { .touch.playing #turn, .touch.editing #turn { position: fixed; inset: 0; display: grid; place-items: center; background: var(--den); padding: 28px; text-wrap: balance; text-align: center; } #turn svg { width: 92px; stroke: var(--me); stroke-width: 2; } #turn > div { display: grid; gap: 14px; justify-items: center; } #turn p { margin: 0 0 8px; color: var(--mo); } }
+/* Bắt xoay ngang, xem đoạn mã trong index.html */
+#turn { display: none; } .touch.doc:is(.nho, .playing, .editing) #turn { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #1a3a32, var(--day) 70%); padding: 28px; text-wrap: balance; text-align: center; touch-action: none; }
+#turn > div { display: grid; gap: 16px; justify-items: center; max-width: 340px; } #turn svg { width: 128px; height: 128px; fill: none; stroke: var(--men); stroke-width: 2.4; stroke-linecap: round; animation: xoay 2.6s ease-in-out infinite; } #turn rect { fill: #0a1513; } #turn h2 { margin: 0; font-size: 31px; line-height: 1.08; } #turn p { margin: 0; color: var(--mo); } #turn #turnm { color: var(--men); font-weight: 600; } #turn button { padding: 0 26px; min-height: 48px; background: var(--men); color: var(--day); font-weight: 800; }
+@keyframes xoay { 0%, 22% { transform: none; } 58%, 88% { transform: rotate(-90deg); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { #turn svg { animation: none; transform: rotate(-90deg); } }
 
 .moves.how { grid-template-columns: 34px 1fr; } .moves.how dd { grid-column: 2; } @media (orientation: landscape) { .touch .moves.how { grid-template-columns: repeat(3, 34px 1fr); } .touch .moves.how dd { grid-column: auto; } }
 .touch .setup { grid-template-columns: 1fr; gap: 9px; } .touch .setup fieldset { position: relative; padding-left: 116px; } .touch .setup legend { position: absolute; left: 0; margin: 0; line-height: 44px; } #sort { width: 100%; }
