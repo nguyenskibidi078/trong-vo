@@ -4,6 +4,8 @@ import { KITS, RULES } from '../src/sim/data.js';
 import { idle, step } from '../src/sim/match.js';
 import { BOSS, MOVES, boss, createRaid, inside, marks, maul } from '../src/sim/trum.js';
 import { createBot } from '../src/bot.js';
+import { clip } from '../src/view/trum.js';
+import { compose, createFlow } from '../src/view/moves.js';
 
 const open = (ids, level = 'kho', seed = 3) => { const m = createRaid(ids, level, seed); while (m.phase === 'ready') step(m, ids.map(() => idle())); return m; };
 const all = (m, fn) => m.f.slice(0, m.big).map((_, i) => ({ ...idle(), aim: { x: 0, y: 1, z: 0 }, ...fn?.(i) }));
@@ -48,4 +50,12 @@ test('hạ được trùm thì báo đúng một lần', () => {
 });
 test('đông người hơn thì trùm trâu hơn, mức khó hơn thì đau hơn', () => {
   const hp = (n, l = 'vua') => boss(createRaid(['thuy', 'hoa', 'ho', 'son'].slice(0, n), l)).max; assert.ok(hp(1) < hp(2) && hp(2) < hp(3) && hp(3) < hp(4)); const L = BOSS.levels; assert.ok(L.de.hurt < L.vua.hurt && L.vua.hurt < L.kho.hurt && L.kho.hurt < L.cuc.hurt); assert.ok(hp(1, 'de') < hp(1, 'cuc'));
+});
+
+// Màn hình thật vẽ giữa hai nhịp luật: lúc ấy có khung nhìn thấy cú húc dừng lại sớm hơn một phần nhịp, tính ra số hỏng là hình trùm mất hẳn tới hết giai đoạn
+test('dáng trùm không bao giờ ra số hỏng, kể cả khi vẽ giữa hai nhịp', () => {
+  const F = { name: 'chan' }, whole = (P) => Object.values(P).every((v) => typeof v !== 'number' || Number.isFinite(v));
+  for (let seed = 1; seed < 9; seed++) { const m = open(['son', 'giong'], 'vua', seed), B = [createBot('kho', seed), createBot('kho', seed + 50)], flow = createFlow(); let was = '';
+    for (let t = 0; t < 7200 && m.phase !== 'done'; t++) { for (const f of m.f.slice(0, 2)) f.hp = f.max; step(m, B.map((b, i) => b(m, i))); const f = m.f[m.big]; if (f.snake) break;
+      for (const back of [0.97, 0.4, 0]) { const C = clip(f, f.act ? f.act.t - back : 0), name = C ? C.key + (C.sw > 0) : ''; if (name !== was) { flow.cut(); was = name; } const P = flow.step(compose(F, { walk: t, run: 0, air: 0, act: C }, t / 60), 1 / 180); assert.ok(whole(P), `${f.act?.key} nhịp ${f.act?.t} lùi ${back}`); } } }
 });

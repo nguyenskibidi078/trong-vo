@@ -17,6 +17,21 @@ import { LITE } from './prefs.js';
 const PI = Math.PI, DT = 1 / TICK, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 const CLIP = { bo: ['chBo'], quet: ['chQuet', 'chQuetL'], giam: ['chGiam'], lien: ['chBo', 'chQuetL', 'chBo'] }, DOC = V(0.42, 0.72, 0.10), HOT = [2.6, 1.05, 0.22], DOCH = [0.9, 2.2, 0.25]; // DOC: màu khói độc, HOT: lửa đồng, DOCH: ánh nọc
 
+// Đòn của luật đang ở nhịp nào thì dáng ở đúng chỗ ấy, nên máy quay chậm, mạng trễ hay tua lại thì chùy vẫn giáng đúng lúc trúng
+export function clip(f, t) {
+  t = Math.max(0, t); // vẽ giữa hai nhịp thì nhịp đầu của đòn có lúc âm
+  const A = f.act; if (f.fall) { const u = (BOSS.poise.fall - f.fall) / BOSS.poise.fall, q = BOSS.poise.fall - f.fall; return { key: 'chGuc', sw: q < 14 ? (q / 14) * 0.06 + 1e-4 : f.fall < 20 ? mix(0.92, 1, 1 - f.fall / 20) : mix(0.06, 0.9, u), a: f.fall < 20 ? f.fall / 20 : 1 }; }
+  if (!A) return null; const X = MOVES[A.key], at = (q) => Math.round(q.at * A.slow);
+  if (CLIP[A.key]) { let j = X.beats.findIndex((q) => t < at(q)); const last = j < 0; if (last) j = X.beats.length - 1; const T = at(X.beats[j]), prev = j ? at(X.beats[j - 1]) : 0, key = CLIP[A.key][j]; if (last) { const u = (t - T) / Math.max(20, X.rest * 0.62 + 14); return { key, sw: clamp(u * 0.9 + 0.1, 0.1, 1), a: 1 - ss(0.72, 1, u) }; }
+    const gap = T - prev, q = t - prev; if (j && q < gap * 0.34) return { key: CLIP[A.key][j - 1], sw: 0.1 + 0.42 * (q / (gap * 0.34)), a: 1 }; const u = j ? (q - gap * 0.34) / (gap * 0.66) : q / gap; return u > 0.93 ? { key, sw: ((u - 0.93) / 0.07) * 0.1 + 1e-4, a: 1 } : { key, wu: clamp(u * 1.35), sw: 0, h: (q * DT), a: 1 }; } // chùy bắt đầu vung trước lúc trúng một nhúm nhịp
+  if (A.key === 'nhay') { const wind = Math.round(X.wind * A.slow); if (t <= wind) return { key: 'chNhay', wu: clamp((t / wind) * 1.3), sw: 0, h: t * DT, a: 1 }; const u = (t - wind) / ((A.land ?? wind + 48) - wind); return u < 1 ? { key: 'chNhay', sw: mix(0.06, 0.56, u), a: 1 } : { key: 'chNhay', sw: clamp(0.56 + ((t - A.land) / X.rest) * 0.44), a: 1 - ss(0.6, 1, (t - A.land) / X.rest) }; }
+  if (A.key === 'huc') { const w = A.wind ?? 51; if (A.stop) { const q = Math.max(0, t - A.stop); return { key: 'chGuc', sw: q < 10 ? (q / 10) * 0.06 + 1e-4 : mix(0.06, 1, q / X.daze), a: 1 - ss(0.75, 1, q / X.daze) }; } return t <= w ? { key: 'chHuc', wu: clamp((t / w) * 1.3), sw: 0, h: t * DT, a: 1 } : { key: 'chHuc', sw: clamp((t - w) / 90, 1e-3, 0.95), a: 1, run: 1 }; }
+  if (A.key === 'phun') { const w = A.wind ?? 42; return t <= w ? { key: 'chPhun', wu: clamp((t / w) * 1.3), sw: 0, h: t * DT, a: 1 } : { key: 'chPhun', sw: clamp((t - w) / (X.life + 16), 1e-3, 1), a: 1 - ss(X.life, X.life + 24, t - w) }; }
+  if (A.key === 'gam') return t < X.blow - 6 ? { key: 'chGam', wu: clamp(t / 26), sw: 0, h: t * DT, a: 1 } : { key: 'chGam', sw: clamp(0.06 + ((t - X.blow + 6) / (X.time - X.blow)) * 0.9, 1e-3, 1), a: 1 - ss(0.9, 1, t / X.time) };
+  if (A.key === 'hoa') return t < 44 ? { key: 'chGuc', sw: mix(1e-3, 0.5, t / 44), a: 1 } : { key: 'chGam', wu: 1, sw: clamp(0.02 + ((t - 44) / 90) * 0.6, 1e-3, 0.66), a: 1 };
+  return null;
+}
+
 export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
   let man = null, tran = null, going = null, M = null, pain = 0, trail = null, gone = 0, t0 = 0, mode = null, seen = '', drip = 0; const marks = createMarks(scene), a = V(), b3 = V(), c3 = V(), from = V(), see = V();
   const art = () => fx.art(), K = fx.KIND;
@@ -29,19 +44,6 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
   const reset = () => { man.root.scale.setScalar(BIG); M = { fig: man, walk: 0, run: 0, flow: createFlow(), px: 0, py: 0, pz: 0, ox: 0, oy: 0, oz: 0, face: null, clip: '', hurt: 0, g: null }; pain = gone = t0 = drip = 0; mode = null; seen = ''; trail?.hide(); marks.clear(); man.rig?.reset(); return M; };
 
   // ---------- Hình ----------
-  // Đòn của luật đang ở nhịp nào thì dáng ở đúng chỗ ấy, nên máy quay chậm, mạng trễ hay tua lại thì chùy vẫn giáng đúng lúc trúng
-  function clip(f, t) {
-    const A = f.act; if (f.fall) { const u = (BOSS.poise.fall - f.fall) / BOSS.poise.fall, q = BOSS.poise.fall - f.fall; return { key: 'chGuc', sw: q < 14 ? (q / 14) * 0.06 + 1e-4 : f.fall < 20 ? mix(0.92, 1, 1 - f.fall / 20) : mix(0.06, 0.9, u), a: f.fall < 20 ? f.fall / 20 : 1 }; }
-    if (!A) return null; const X = MOVES[A.key], at = (q) => Math.round(q.at * A.slow);
-    if (CLIP[A.key]) { let j = X.beats.findIndex((q) => t < at(q)); const last = j < 0; if (last) j = X.beats.length - 1; const T = at(X.beats[j]), prev = j ? at(X.beats[j - 1]) : 0, key = CLIP[A.key][j]; if (last) { const u = (t - T) / Math.max(20, X.rest * 0.62 + 14); return { key, sw: clamp(u * 0.9 + 0.1, 0.1, 1), a: 1 - ss(0.72, 1, u) }; }
-      const gap = T - prev, q = t - prev; if (j && q < gap * 0.34) return { key: CLIP[A.key][j - 1], sw: 0.1 + 0.42 * (q / (gap * 0.34)), a: 1 }; const u = j ? (q - gap * 0.34) / (gap * 0.66) : q / gap; return u > 0.93 ? { key, sw: ((u - 0.93) / 0.07) * 0.1 + 1e-4, a: 1 } : { key, wu: clamp(u * 1.35), sw: 0, h: (q * DT), a: 1 }; } // chùy bắt đầu vung trước lúc trúng một nhúm nhịp
-    if (A.key === 'nhay') { const wind = Math.round(X.wind * A.slow); if (t <= wind) return { key: 'chNhay', wu: clamp((t / wind) * 1.3), sw: 0, h: t * DT, a: 1 }; const u = (t - wind) / ((A.land ?? wind + 48) - wind); return u < 1 ? { key: 'chNhay', sw: mix(0.06, 0.56, u), a: 1 } : { key: 'chNhay', sw: clamp(0.56 + ((t - A.land) / X.rest) * 0.44), a: 1 - ss(0.6, 1, (t - A.land) / X.rest) }; }
-    if (A.key === 'huc') { const w = A.wind ?? 51; if (A.stop) { const q = t - A.stop; return { key: 'chGuc', sw: q < 10 ? (q / 10) * 0.06 + 1e-4 : mix(0.06, 1, q / X.daze), a: 1 - ss(0.75, 1, q / X.daze) }; } return t <= w ? { key: 'chHuc', wu: clamp((t / w) * 1.3), sw: 0, h: t * DT, a: 1 } : { key: 'chHuc', sw: clamp((t - w) / 90, 1e-3, 0.95), a: 1, run: 1 }; }
-    if (A.key === 'phun') { const w = A.wind ?? 42; return t <= w ? { key: 'chPhun', wu: clamp((t / w) * 1.3), sw: 0, h: t * DT, a: 1 } : { key: 'chPhun', sw: clamp((t - w) / (X.life + 16), 1e-3, 1), a: 1 - ss(X.life, X.life + 24, t - w) }; }
-    if (A.key === 'gam') return t < X.blow - 6 ? { key: 'chGam', wu: clamp(t / 26), sw: 0, h: t * DT, a: 1 } : { key: 'chGam', sw: clamp(0.06 + ((t - X.blow + 6) / (X.time - X.blow)) * 0.9, 1e-3, 1), a: 1 - ss(0.9, 1, t / X.time) };
-    if (A.key === 'hoa') return t < 44 ? { key: 'chGuc', sw: mix(1e-3, 0.5, t / 44), a: 1 } : { key: 'chGam', wu: 1, sw: clamp(0.02 + ((t - 44) / 90) * 0.6, 1e-3, 0.66), a: 1 };
-    return null;
-  }
   function animate(f, back, dt, now, freeze) {
     const k = Math.hypot(f.x - M.px, f.z - M.pz) > 4 ? 0 : back, x = f.x + (M.px - f.x) * k + M.ox, y = f.y + (M.py - f.y) * k + M.oy, z = f.z + (M.pz - f.z) * k + M.oz, q = Math.exp(-dt * 14); M.ox *= q; M.oy *= q; M.oz *= q; pain *= Math.exp(-dt * 9);
     const A = f.act, t = A ? A.t - back : 0, sunk = A?.key === 'hoa' ? ss(70, MOVES.hoa.sink, t) : 0, snake = f.snake && !(A?.key === 'hoa'); man.root.visible = !snake && sunk < 1 && !gone; tran.root.visible = snake && gone < 1;

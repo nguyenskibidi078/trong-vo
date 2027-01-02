@@ -295,7 +295,7 @@ export function compose(F, p, t) {
   }
   if (p.land && !up) { P.hy -= 0.3 * p.land; P.tp += 20 * p.land; P.lx += 0.08 * p.land; P.rx -= 0.08 * p.land; P.ox += 0.14 * p.land; if (P.el < 0) P.el *= 1 - 0.6 * p.land; } // nhún xuống thì nhấc mũi vũ khí khỏi mặt đất
   if (p.raise) P = blend(P, { ...P, ...RAISE }, p.raise);
-  if (act) { const a = act.a ?? 1, w = a * (act.sw > 0 ? 1 : ss(0, 1, act.wu)), S = strike(id, act); P = { ...blend(P, S, w, w * (1 - 0.85 * ss(0.35, 0.9, run)) * (1 - 0.8 * air)), turn: S.turn }; }
+  if (act) { const a = act.a ?? 1, w = a * (act.sw > 0 ? 1 : ss(0, 1, act.wu ?? 0)), S = strike(id, act); P = { ...blend(P, S, w, w * (1 - 0.85 * ss(0.35, 0.9, run)) * (1 - 0.8 * air)), turn: S.turn }; }
   if (p.guard?.k > 0.01) P = braced(P, up ? id + '+' : id, p.guard, run, blend); // dáng Block, xem do.js
   if (p.hurt) P = blend(P, { ...P, ...HURT }, p.hurt, p.hurt * (1 - air));
   if (p.limp) { const s = Math.sin(t * 2.1) * 0.05; P = blend(P, { ...P, ...LIMP, gy: LIMP.gy + s, oy: LIMP.oy - s, lz: LIMP.lz + s }, p.limp); }
@@ -352,7 +352,7 @@ export function createFlow() {
     cut(k = 20) { if (last) { off = 'new'; rate = k; } },
     step(P, dt) {
       if (off === 'new') { off = {}; for (const q of KEYS) off[q] = last[q] - P[q]; for (const q of WRAP) off[q] -= Math.round(off[q] / 360) * 360; }
-      const r = { ...P }; if (off) { const k = Math.exp(-dt * rate); let big = 0; for (const q of KEYS) { off[q] *= k; r[q] += off[q]; big = Math.max(big, Math.abs(off[q])); } if (big < 0.002) off = null; }
+      const r = { ...P }; if (off) { const k = Math.exp(-dt * rate); let big = 0; for (const q of KEYS) { off[q] *= k; r[q] += off[q]; big = Math.max(big, Math.abs(off[q])); } if (!(big >= 0.002)) off = null; }
       return (last = r);
     },
   };
