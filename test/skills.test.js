@@ -5,7 +5,7 @@ import { createMatch, damage, idle, step } from '../src/sim/match.js';
 import { KITS, RULES, canUlt } from '../src/sim/data.js';
 import { doll, hole, mountUp, prey, ringOf, risen, soul, tower } from '../src/sim/skills.js';
 import { createRoll } from '../src/net/roll.js';
-import { LATE } from '../src/view/touchaim.js';
+const LATE = 18; // nhịp: người chơi ngắm trễ chừng này
 import { at, fight, press, run, tap } from './helpers.js';
 
 const lost = (m, i) => Math.round(m.f[i].max - m.f[i].hp);

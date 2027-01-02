@@ -56,12 +56,13 @@ test('Vẽ Rồng: kéo tới đâu rồng bay tới đó, thả tay ra là bấ
   const m = fight('hoa', 'thuy', [0, 0, 9]), A = createAimer(), s = SHAPES.hoa.v, live = (v) => ({ key: 'v', plan: plan(m.f[0], s, v, 0) }); assert.equal(s.hold, 'steer'); A.cast('v'); let x = 0, boom = 0;
   for (let i = 0; i < 120; i++) { step(m, [{ ...idle(), v: i === 0 || i === 70, aim: A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1]), i < 70 ? live({ x: i < 40 ? 0.8 : -0.8, y: -0.3 }) : null) }, idle()]); const d = m.shots.find((q) => q.kind === 'dragon'); if (d && i < 45) x = Math.max(x, d.x); boom += m.events.some((e) => e.t === 'land' && e.kind === 'ink'); } assert.ok(x > 3, `${x}`); assert.equal(boom, 1);
 });
-test('chạm thì ngắm chậm hơn địch một nhịp: địch đang chạy phải kéo tay đón đầu mới trúng', () => {
-  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(), go = (key) => { let p; if (key) A.cast(key); for (let i = 0; i < 5; i++) { m.f[1].x += 0.1; p = A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1])); } return m.f[1].x - p.x; };
-  for (let i = 0; i < 40; i++) A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1])); near(go(null), 0); near(go('x'), 1); A.reset(); near(go('c'), 0); // đánh thường và dịch chuyển ra sau lưng thì bám ngay
-  near(A.spot(m.f[0], m.f[1], 'x', tia(m.f[0], m.f[1])).x, m.f[1].x - 0.4); // vòng báo trên sân phải chỉ đúng chỗ sẽ nhắm
+test('đưa địch vào tâm rồi chạm chỉ nhắm chỗ nó đang đứng: địch chạy ngang thì trượt, phải tự nhìn chếch ra trước mặt nó mới trúng', () => {
+  const ban = (don) => { const m = fight('thuy', 'hoa', [0, 0, 14], [0, 0, 0]), A = createAimer(), f = m.f[0], e = m.f[1]; let don0 = 0; A.cast('z');
+    for (let i = 0; i < 70; i++) { const q = { x: e.x + (i > 2 ? don * (e.x > 0 ? 1 : -1) : 0), z: e.z }, r = tia(f, q); step(m, [{ ...idle(), z: i === 0, aim: A.at(f, e, r) }, { ...idle(), yaw: 0, side: 1 }]); don0 += m.events.filter((v) => v.t === 'hit' && v.by === 0).length; } return don0; };
+  assert.equal(ban(0), 0); assert.ok(ban(3.2) > 0);
+  const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(), t = tia(m.f[0], m.f[1]), a = A.spot(m.f[0], m.f[1], 'x', t), b = A.at(m.f[0], m.f[1], t); near(a.x, b.x); near(a.z, b.z); // vòng báo trên sân phải chỉ đúng chỗ sẽ nhắm
 });
-test('chiêu tung xong thì hết khoá hướng, chiêu sau lại tự ngắm địch', () => {
+test('chiêu tung xong thì hết khoá hướng, chiêu sau lại theo tâm màn hình', () => {
   const m = fight('ho', 'hoa', [0, 0, 9], [0, 0, 0]), A = createAimer(); A.cast('x', plan(m.f[0], SHAPES.ho.x, { x: 1, y: 0 }, 0)); let side = 0;
   for (let i = 0; i < 80; i++) { const aim = A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1])); if (m.f[0].act) side = Math.max(side, aim.x); step(m, [{ ...idle(), x: i === 0, aim }, idle()]); }
   assert.ok(side > 3); const p = A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1])); near(p.x, m.f[1].x, 0.01); near(p.z, m.f[1].z, 0.01);
@@ -75,6 +76,6 @@ test('không tự ngắm: địch ngoài tâm thì chạm chiêu nào cũng trư
   for (const [id, k, z] of [['thuy', 'z', 9], ['thuy', 'v', 9], ['ho', 'x', 9], ['son', 'z', 9], ['son', 'x', 9], ['hoa', 'v', 9], ['loi', 'z', 8], ['cao', 'f', 9], ['ly', 'x', 9], ['giong', 'v', 9]]) for (const lech of [0.9, -0.9, 2.5]) assert.equal(play(id, 'thuy', k, null, { at: [0, 0, z], lech, n: 60 }), 0, `${id} ${k} lệch ${lech}`);
   const m = fight('ly', 'thuy', [0, 0, 2.2], [0, 0, 0]), A = createAimer(), p = A.at(m.f[0], m.f[1], tia(m.f[0], m.f[1], Math.PI / 2)); assert.ok(Math.hypot(p.x - m.f[1].x, p.z - m.f[1].z) > 2); // đánh thường cũng ra đúng hướng đang nhìn
 });
-test('ngón tay lệch chút ít vẫn tính là vào tâm, càng xa càng nới nhưng không quá năm độ', () => {
-  const r = { x: 0, z: 0, dx: 0, dz: -1 }; assert.ok(sees(r, { x: 0.8, z: -3 })); assert.ok(!sees(r, { x: 1.2, z: -3 })); assert.ok(sees(r, { x: 1.4, z: -20 })); assert.ok(!sees(r, { x: 1.9, z: -20 })); assert.ok(!sees(r, { x: 0, z: 3 })); assert.ok(SIDE > 1);
+test('ngón tay lệch chút ít vẫn tính là vào tâm, càng xa càng nới nhưng không quá bốn độ', () => {
+  const r = { x: 0, z: 0, dx: 0, dz: -1 }; assert.ok(sees(r, { x: 0.6, z: -3 })); assert.ok(!sees(r, { x: 0.8, z: -3 })); assert.ok(sees(r, { x: 1.1, z: -20 })); assert.ok(!sees(r, { x: 1.4, z: -20 })); assert.ok(!sees(r, { x: 0, z: 3 })); assert.ok(SIDE > 1);
 });

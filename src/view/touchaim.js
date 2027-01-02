@@ -44,8 +44,8 @@ export function point(q, f, e) {
 }
 
 // Chạm: bắn ra giữa màn hình, người chơi phải tự xoay cho tâm vào địch. Ngón tay không tinh bằng chuột nên tâm lệch chút ít vẫn tính là trúng, và khỏi lo cao thấp: HO là khoảng lệch ngang cho phép, mét, nới dần theo khoảng cách.
-// Đã vào tâm thì nhắm chỗ địch đứng cách đây LATE nhịp, chậm như mắt và tay người ngắm chuột, nên địch đang chạy vẫn phải đón đầu
-export const LATE = 18, HO = [0.8, 0.035];
+// Chỉ kéo về đúng chỗ địch đang đứng chứ không đoán hộ hướng chạy, nên địch đang chạy thì vẫn phải tự đón đầu: nhìn chếch ra trước mặt nó là ra ngoài khoảng HO, chiêu đi thẳng theo tâm
+export const HO = [0.6, 0.03];
 const body = (e) => ({ x: e.x, y: e.y + 0.9, z: e.z });
 // Tia giữa màn hình: gốc x z, hướng dx dz, far: chỗ tia chạm đất, to: địch to hơn người thì nới thêm chừng này
 export function sees(ray, q) { const ax = q.x - ray.x, az = q.z - ray.z, l = ax * ray.dx + az * ray.dz; return l > 0 && Math.abs(ax * ray.dz - az * ray.dx) < HO[0] + HO[1] * l + (ray.to ?? 0); }
@@ -53,18 +53,17 @@ export function sees(ray, q) { const ax = q.x - ray.x, az = q.z - ray.z, l = ax 
 // Nhớ hướng đã kéo cho tới khi chiêu đó tung xong, vì chiêu nào cũng có vài nhịp lấy đà sau lúc bấm
 const WAIT = RULES.buffer + 4; // nhịp: quá chừng này mà chiêu chưa ra thì là bấm hụt
 export function createAimer() {
-  let lock = {}, last = null, wait = 0, was = null, past = [];
+  let lock = {}, last = null, wait = 0, was = null;
   return {
-    reset() { lock = {}; last = was = null; wait = 0; past = []; },
-    // Chỗ sẽ nhắm nếu chạm chiêu này. Địch ngoài tâm thì cứ thẳng tâm mà ra. Đánh thường và cú chém xuyên người thì bám ngay, vì đứng sát nhau mà lệch một nhịp là hụt vô lý. Cao Lỗ đánh thường là bắn tên từ xa nên vẫn chậm như chiêu
+    reset() { lock = {}; last = was = null; wait = 0; },
+    // Chỗ sẽ nhắm nếu chạm chiêu này. Địch ngoài tâm thì cứ thẳng tâm mà ra
     spot(f, e, key, ray) {
-      const s = key && SHAPES[tone(f)][key]; if (sees(ray, e)) return past.length && (key ? s.kind !== 'hop' : f.id === 'cao') ? past[0] : body(e);
+      if (sees(ray, e)) return body(e); const s = key && SHAPES[tone(f)][key];
       if (PLACED[s?.kind]) return ray.far; const l = Math.max(8, Math.hypot(e.x - f.x, e.z - f.z)) + (f.x - ray.x) * ray.dx + (f.z - ray.z) * ray.dz; return { x: ray.x + ray.dx * l, y: f.y + 1.2, z: ray.z + ray.dz * l };
     },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
     // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc, Miệng Vực, dẫn rồng), thì ngắm theo ngón tay ngay lúc này
     at(f, e, ray, live = null) {
-      past.push(body(e)); if (past.length > LATE + 1) past.shift();
       const now = f.act && f.act.key !== 'atk' ? f.act.key : null; if (was && was !== now) { delete lock[was]; if (last === was) wait = 0; } was = now;
       const key = now ?? (wait > 0 ? last : null); if (wait > 0 && --wait === 0 && last !== now) delete lock[last];
       const q = (live?.key === key && live?.plan) || (key && lock[key]); return q ? point(q, f, e) : this.spot(f, e, key, ray);
