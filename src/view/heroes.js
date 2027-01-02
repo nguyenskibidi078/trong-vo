@@ -4,7 +4,7 @@ import { NOISE, shared } from './glsl.js';
 import { LIT, lit, tint } from './light.js';
 import { rig } from './flesh.js';
 import { STARS, cape, eclipse } from './figures.js';
-import { hoaDiemSon, treNga } from './aobo.js';
+import { hoaDiemSon, nguyetMau, treNga } from './aobo.js';
 
 const G = () => new THREE.Group(), joint = (p, x, y, z) => { const g = G(); g.position.set(x, y, z); p.add(g); return g; };
 // Bộ khớp trống, cùng tên và cùng cỡ với bản cũ trong figures.js nên moves.js, cutscene và chiêu dùng lại được hết
@@ -36,7 +36,11 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         c+=base*n3.z*(1.7+2.6*uGlow+.25*sin(uTime*2.2+vW.y*5.));
         c+=hat(vW,base,m.y,m.z,N,V,.12)*mix(.5,1.,m.x);
         #ifdef NIGHT
-        if(m.y<.07){ float nv=max(dot(n,V),0.); vec3 e=mix(vec3(.50,.20,1.25),vec3(2.7,1.05,.30),smoothstep(-.35,.55,dot(n,uL))); c=deep(vW)*(1.+uGlow*3.)+e*(pow(1.-nv,4.)*(1.3+uGlow*2.)+.035*uGlow); }
+        if(m.y<.07){ float nv=max(dot(n,V),0.); vec3 e=mix(vec3(.50,.20,1.25),vec3(2.7,1.05,.30),smoothstep(-.35,.55,dot(n,uL))); c=deep(vW)*(1.+uGlow*3.)+e*(pow(1.-nv,4.)*(1.3+uGlow*2.)+.035*uGlow); 
+        #ifdef MAU
+        float mu=dot(c,vec3(.4,.3,.3)); c=vec3(2.3,.20,.26)*mu+vec3(.030,.001,.004)+vec3(1.,.9,.9)*max(mu-.5,0.)*.6;
+        #endif
+        }
         #endif
         #ifdef INK
         { float w=fbm3(vec2(vT.x*30.,vT.y*30.)),k=smoothstep(.24,.62,(dot(N,uL)*.5+.5)*mix(.66,1.,sh)*(.55+.45*m.x)+(w-.5)*.15); vec3 t=uKeyC*.17+uSkyC*.42+uMidC*.10; t=mix(vec3(dot(t,vec3(.33))),t,.45); vec3 s=base*mix(vec3(.36,.37,.42),vec3(1.12),k)*t; // mảng mực loang thay cho bóng mượt
@@ -151,4 +155,4 @@ export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0
 // Hồ Ly Tinh: hai vuốt gắn cứng trên cẳng tay nên hướng vũ khí luôn đi theo cẳng tay
 export const hoLyMoi = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map), { grip: [-0.05, 0.05], claw: true, name: 'ly', double: () => hoLyMoi(body, map) }); // double: bầy phân thân trong phim
 export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga };
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau };

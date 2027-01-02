@@ -92,5 +92,44 @@ def tron_giong_nga(f):
     N = 10; t = a / 2 / np.pi * N; i = np.floor(t); u = (t - i) * 2 * np.pi * 160 / N; L = 2 * np.pi * 160 / N; u = np.minimum(u, L - u); w = 24 * (1 + .18 * np.exp(-(u / 6) ** 2)); d = np.abs(R - 160) - w; c = mau_tre(a * 160, (R - 160) * 1., 1, i, 3); nut = np.exp(-(u / 3) ** 2); c = mix(c, rgb('#fff6cf') + 0 * x[..., None], nut); c = c * (1 - .6 * np.exp(-((u - 8) / 3.5) ** 2))[..., None]; T.dap(d, c, r=26, e=rgb('#fff0a0') * (nut * .8)[..., None], bong=.75, do=3 * nut, kim=.15)
     d = R - 46; g = fbm(x / 20, y / 20, 4); T.dap(d, mix(rgb('#0d7a34') + 0 * x[..., None], rgb('#d9ffb0') + 0 * x[..., None], ss(44, 4, R) * .8 + .2 * g), r=46, e=rgb('#b8ff8a') * (.25 + .6 * ss(40, 0, R))[..., None], bong=.95); T.xuat(f, quang=np.array([.35, .9, .2]))
 
+# ---------- Trăng Máu ----------
+def da_trang(x, y, k=1.): # đá mặt trăng: biển tối, hố va chạm; trả về màu và độ lồi
+    n = fbm(x / 60, y / 60, 21); q, i, r = voro(x / 17, y / 17, 22); _, i2, r2 = voro(x / 8, y / 8, 23); a, b = .18 + .24 * i, .15 + .25 * i2; lo = ss(a, a * .6, r) * (i > .45); vg = np.exp(-((r - a * 1.1) / .07) ** 2) * (i > .45); lo2 = ss(b, b * .6, r2) * (i2 > .6); t = np.clip(.72 - .42 * ss(.48, .62, n) - .25 * lo + .3 * vg - .14 * lo2, 0, 1) * k
+    return mix(mix(rgb('#1d1a28') + 0 * x[..., None], rgb('#9d98ab') + 0 * x[..., None], ss(0, .55, t)), rgb('#f6f0f4') + 0 * x[..., None], ss(.5, 1, t)), -3.2 * lo + 2.2 * vg - 1.2 * lo2
+def khuyet(x, y, cx, cy, R, day, w): # vành trăng khuyết, bụng quay về hướng w, chỗ dày nhất bằng day
+    r2 = R * 1.02; d = day + r2 - R; X, Y = x - cx, y - cy; return np.maximum(np.hypot(X, Y) - R, r2 - np.hypot(X + np.cos(w) * d, Y + np.sin(w) * d))
+def trang_mau(T, cx, cy, R, e=.9): # viên trăng máu: vết nứt sáng, một vành bạc ở mép dưới
+    x, y = T.x, T.y; X, Y = (x - cx) / R, (y - cy) / R; c, h = da_trang((x - cx) * 40 / R + 900, (y - cy) * 40 / R + 300); l = c.mean(-1); g = np.hypot(X + .22, Y + .18); a = np.arctan2(Y + .18, X + .22); w = .9 * (fbm(X * 3, Y * 3, 31) - .5) * np.minimum(g * 2, 1.6); ray = np.abs(((a + w) / 2 / np.pi * 7) % 1 - .5) * 2 * np.pi / 7 * g; nut = ss(.045, .012, ray * (1 + g)) * ss(1.15, .7, g); nut = np.maximum(nut, ss(.030, .008, np.abs(g - .42 - .12 * vn(X * 5, Y * 5, 3))) * ss(.3, .6, vn(X * 4, Y * 4, 6)))
+    bac = ss(.02, .16, np.hypot(X + .20, Y + .34) - .98); m = mix(rgb('#3a0206') + 0 * x[..., None], rgb('#ff3a22') + 0 * x[..., None], np.clip(.25 + 1.3 * l, 0, 1)); m = mix(m, c * 1.3, bac); T.dap(np.hypot(x - cx, y - cy) - R, m, r=R, do=h, bong=.3, e=m * ((.35 + .45 * l) * (1 - bac) * e + .25 * bac)[..., None] + np.array([1.5, .75, .35]) * (nut * (1 - bac) * e)[..., None])
+DO = np.array([1., .10, .08])
+def dai_ho_nguyet(f):
+    T = To(1024, 256); x, y = T.x, T.y; than = lambda X: 8 + 34 * ss(20, 400, X); c, h = da_trang(x, y)
+    d = np.maximum(np.abs(y - 128) - than(x) * .42, np.maximum(40 - x, x - 860)); m = ss(1, 0, np.abs(y - 128) / (than(x) * .42)); g = fbm(x / 16, y / 10, 5); T.dap(d, rgb('#20040a'), r=14, e=mix(rgb('#c00a12') + 0 * x[..., None], rgb('#ffb08a') + 0 * x[..., None], ss(.55, 1.1, m * (.5 + .9 * g))) * (m * (.35 + .8 * g))[..., None], bong=.6) # dòng máu trăng chạy giữa
+    for k in range(25): # chuỗi trăng khuyết gối lên nhau như vảy, bước 35
+        X = 62 + 35 * k
+        if X > 860: break
+        q = ss(20, 400, np.array(float(X))); R = (than(X) * 1.02 + 4) * (1.22 if k % 2 else 1.); d = khuyet(x, y, X, 128, R, R * .42, 0.); T.dap(d, c, r=12, do=h * .6, bong=.6, kim=.25, vien=rgb('#fff4f2'), rv=1.3, ne=.8)
+        if k % 2 and X > 120:
+            for e in (-1, 1): d, u, v = nhon(x, y, X - R * .25, 128 + e * R * .86, X - R * .25 - 46 * q, 128 + e * (R * .86 + 44 * q), 9 * q + 2, .16 * e); T.dap(d, c, r=8, bong=.75, kim=.4, vien=rgb('#fff4f2'), rv=1.1)
+    for e in (-1, 1): d, u, v = nhon(x, y, 846, 128 + 40 * e, 812, 128 + 112 * e, 15, .14 * e); T.dap(d, c, r=10, bong=.75, kim=.4, vien=rgb('#fff4f2'), rv=1.3)
+    d = khuyet(x, y, 900, 128, 104, 44, np.pi); T.dap(d, c, r=24, do=h, bong=.65, kim=.25, vien=rgb('#fff6f4'), rv=2.2, ne=.8); trang_mau(T, 918, 128, 52); T.xuat(f, quang=DO)
+def tron_ho_nguyet(f):
+    T = To(512, 512); x, y = T.x, T.y; X, Y = x - 256, y - 256; R = np.hypot(X, Y); c, h = da_trang(x, y)
+    for k in range(24): w = (k + .5) * 2 * np.pi / 24; l = 232 if k % 3 == 1 else 212; d, u, v = nhon(x, y, 256 + 186 * np.cos(w), 256 + 186 * np.sin(w), 256 + l * np.cos(w + .03), 256 + l * np.sin(w + .03), 9, .0); T.dap(d, c, r=8, bong=.75, kim=.4, vien=rgb('#fff4f2'), rv=1.1)
+    d = np.abs(R - 158) - 30; g = fbm(x / 20, y / 20, 6); m = ss(1, 0, np.abs(R - 158) / 30); T.dap(d, rgb('#1c0309'), r=16, e=mix(rgb('#a8060e') + 0 * x[..., None], rgb('#ff9a78') + 0 * x[..., None], ss(.6, 1.1, m * (.5 + .9 * g))) * (m * (.25 + .6 * g))[..., None], bong=.6)
+    for w in (-.62, np.pi - .62): d = khuyet(x, y, 256, 256, 198, 62, w); d = np.maximum(d, 0 * d + np.where(np.cos(np.arctan2(Y, X) - w) < -.28, 9., d)); T.dap(d, c, r=26, do=h, bong=.65, kim=.25, vien=rgb('#fff6f4'), rv=2., ne=.8)
+    for k in range(8): # tám tuần trăng
+        w = k * np.pi / 4 - .62 + np.pi / 2; r = 21 if k % 4 == 0 else 15; q = 158 if k % 4 == 0 else 162; cx, cy = 256 + q * np.cos(w), 256 + q * np.sin(w); D = np.hypot(x - cx, y - cy) - r; T.dap(D - 3, rgb('#14060c'), r=4, bong=.5); l = np.cos(k * np.pi / 4); sx = ((x - cx) * np.cos(w) + (y - cy) * np.sin(w)) / r; sy = (-(x - cx) * np.sin(w) + (y - cy) * np.cos(w)) / r; lit = ss(-.08, .08, sx + l * np.sqrt(np.clip(1 - sy * sy, 0, 1))); T.dap(D, mix(rgb('#4a060c') + 0 * x[..., None], rgb('#fff4f2') + 0 * x[..., None], lit), r=r, e=mix(rgb('#8a0a10') + 0 * x[..., None], rgb('#ffd8cc') + 0 * x[..., None], lit) * .45, bong=.3)
+    for k in range(8): w = (k + .5) * np.pi / 4; d, u, v = nhon(x, y, 256 + 130 * np.cos(w), 256 + 130 * np.sin(w), 256 + 92 * np.cos(w - .18), 256 + 92 * np.sin(w - .18), 12, .08); T.dap(d, c, r=8, bong=.75, kim=.4, vien=rgb('#fff4f2'), rv=1.1)
+    trang_mau(T, 256, 256, 48); T.xuat(f, quang=DO)
+def them_ho_nguyet(f): # mặt trăng trải phẳng: R sáng tối đã có bóng hố, G biển tối, B vết nứt
+    from paint import fbm as F3, cells
+    W, H = 1024, 512; u, v = np.meshgrid((np.arange(W) + .5) / W * 2 * np.pi, (np.arange(H) + .5) / H * np.pi); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3).astype(np.float32); cao = np.zeros(len(d)); tia = np.zeros(len(d))
+    for w, s, lo, k in ((.55, 3, .35, 1.), (.26, 7, .40, .6), (.11, 9, .45, .32)): a, e, i, _ = cells(d + .2 * w * F3(d / w * .9, 2)[:, None], w, s); r = .16 + .32 * i; on = i > lo; cao += k * on * (-1.0 * ss(r, r * .7, a) + .75 * np.exp(-((a - r * 1.06) / .06) ** 2) + .3 * ss(r * .22, 0, a)); tia += on * (i > .86) * ss(r * 2.6, r, a) * k * .5
+    bien = ss(.44, .62, F3(d * 1.6 + 4, 4)); cao = cao.reshape(H, W) + .5 * F3(d * 14, 3).reshape(H, W); gy, gx = np.gradient(cao); gx /= np.maximum(np.sin(v), .15); l = .60 - .30 * bien.reshape(H, W) + .18 * (F3(d * 9, 3).reshape(H, W) - .5) + .30 * tia.reshape(H, W) + 2.0 * (-gx * .7 - gy * .7)
+    q = d + .16 * np.stack([F3(d * 4, 3), F3(d * 4 + 5, 3), F3(d * 4 + 9, 3)], 1); e1, e2 = cells(q, .62, 11)[1], cells(q, .24, 13)[1]; nut = np.maximum(ss(.055, .0, e1), .6 * ss(.045, .0, e2) * ss(.42, .55, F3(d * 2.4 + 8, 2)))
+    P = np.stack([np.clip(l, 0, 1), bien.reshape(H, W), nut.reshape(H, W)], -1); Image.fromarray((P * 255).astype('uint8')).save(f, 'WEBP', quality=72, method=6)
+
 if __name__ == '__main__':
     k, ra = sys.argv[1].replace('-', '_'), sys.argv[2]; globals()['dai_' + k](f'{ra}/{sys.argv[1]}-dai.webp'); globals()['tron_' + k](f'{ra}/{sys.argv[1]}-tron.webp')
+    if 'them_' + k in globals(): globals()['them_' + k](f'{ra}/{sys.argv[1]}-them.webp')
