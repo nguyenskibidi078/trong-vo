@@ -465,7 +465,7 @@ export function runAct(m, i, input) {
     const K = kitOf(f), A = K.basic ? { ...RULES.atk, ...K.basic } : RULES.atk; if (a.t < A.wind) return;
     const n = f.chain, last = n === 3, [x, z] = fwd(f);
     if (A.bow) loose(m, i, f, aimDir(f), A.speed, K.atk, { kind: 'dart', key: 'atk', n, r: A.r, dmg: A.dmg[n], stun: A.stun, push: last ? A.push : 2 });
-    else strike(m, i, (d) => arc(f, d, K.atk ?? A.range, A.cos), { dmg: A.dmg[n], stun: A.stun, push: last ? [x * A.push, 2, z * A.push] : undefined, key: 'atk' });
+    else strike(m, i, (d) => arc(f, d, (K.atk ?? A.range) * hot(f), A.cos), { dmg: A.dmg[n], stun: A.stun, push: last ? [x * A.push, 2, z * A.push] : undefined, key: 'atk' });
     f.vx += x * A.lunge[n]; f.vz += z * A.lunge[n]; m.events.push({ t: 'slash', by: i, n, x: f.x, y: f.y, z: f.z });
     f.chain = (n + 1) % 4; f.chainT = last ? 0 : A.reset; f.atkCd = last ? A.gap * 2 : A.gap; f.act = null; return;
   }
