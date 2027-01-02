@@ -18,7 +18,7 @@ export function spawn(id, [hx, hz], old) {
     aim: { x: 0, y: 1, z: 0 }, prev: {}, want: null, wantT: 0,
     dashes: RULES.dash.charges, dashCd: 0, iframes: 0, invuln: 0, stun: 0, slow: 1, force: null,
     cd: { z: 0, x: 0, c: 0, v: 0 }, rage: 0, ride: 0, act: null, chain: 0, chainT: 0, atkCd: 0,
-    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, whiff: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, veil: 0, owed: 0, // veil owed: Hồ Ly Tinh vừa trúng đòn, còn mấy nhịp để phản và được trả lại bao nhiêu máu, guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, whiff: vừa bấm hụt nhiều tới đâu, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
+    hide: 0, blind: 0, lag: 0, tap: null, guard: 0, grip: 0, held: 99, rest: 0, whiff: 0, clean: 0, mark: 0, markT: 0, charm: 0, paw: 0, pawT: 0, veil: 0, owed: 0, khuc: 0, khucT: 0, rong: 0, // khuc khucT: hình xăm rồng của Lạc Long Quân đã sáng mấy khúc và còn giữ được mấy nhịp, rong: rồng còn nằm trên kiếm mấy nhịp, veil owed: Hồ Ly Tinh vừa trúng đòn, còn mấy nhịp để phản và được trả lại bao nhiêu máu, guard: đã đỡ được mấy nhịp (0 là không đỡ), grip: tay mỏi tới đâu, held: đã giữ nút Block mấy nhịp, rest: còn mấy nhịp mới lại có perfect, whiff: vừa bấm hụt nhiều tới đâu, clean: lần đỡ này đã perfect nên bấm lại được ngay, mark: ấn sét đang mang trên người, charm: đang bị mê hoặc, paw pawT: Vuốt Hồ đã cào mấy lần và còn mấy nhịp để lướt tiếp, hide: đang tàng hình, blind: mực dính mắt, lag: nhịp nào của thời gian chậm, tap: phím bấm đúng nhịp đứng yên
     combo: { n: 0, dmg: 0, free: 0 }, wins: old?.wins ?? 0,
     stats: old?.stats ?? { dealt: 0, perfect: 0, ults: 0, ultHits: 0, maxCombo: 0, casts: { z: 0, x: 0, c: 0, v: 0, f: 0 } },
   };
@@ -50,9 +50,11 @@ export function damage(m, by, spec, to = foe(m, by)) {
   if (!canHit(d)) { if (d.iframes > 0) m.events.push({ t: 'dodge', by: to, x: d.x, y: d.y, z: d.z }); return false; }
   const block = cover(a, d, spec); if (block === 1) return parry(m, by, spec, to);
   const B = KITS[a.id]?.back, back = !!B && spec.key !== 'f' && !spec.only && !block && behind(a, d, B.cos); if (back) spec = { ...spec, dmg: Math.round(spec.dmg * B.more) }; // Hồ Ly Tinh đánh vào lưng
+  if (a.rong > 0 && spec.key !== 'f') spec = { ...spec, dmg: Math.round(spec.dmg * KITS[a.id].xam.more) };
   if (block) spec = { ...spec, dmg: Math.round(spec.dmg * (1 - block)) };
   const cap = RULES.comboCap * d.max, dealt = Math.max(0, Math.min(spec.dmg, cap - C.dmg));
   d.hp = Math.max(0, d.hp - dealt); C.dmg += dealt; if (d.hide) d.hide = 0; const T = KITS[d.id].f; if (T.window && dealt && d.hp > 0 && !block && !spec.only && spec.key !== 'f') { d.veil = T.window; d.owed = Math.min(T.most, d.owed + dealt); } if (spec.blind) d.blind = spec.blind;
+  if (dealt) ink(m, by, spec);
   const M = KITS[a.id]?.mark; if (M && !spec.mute) { d.mark = Math.min(M.max, d.mark + 1); d.markT = M.life; }
   a.stats.dealt += dealt; a.stats.maxCombo = Math.max(a.stats.maxCombo, C.dmg / d.max);
   if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt); // đang cưỡi ngựa cháy thì nộ đứng yên
@@ -78,6 +80,9 @@ export function damage(m, by, spec, to = foe(m, by)) {
   m.events.push({ t: 'hit', by, ...(m.big !== undefined && { to, red: !!spec.red }), key: spec.key, dmg: dealt, n: C.n, capped, back, ...(block && { block }), charm: !!d.charm, ...(spec.soul && { soul: spec.soul, only: !!spec.only }), x: d.x, y: d.y + 1, z: d.z });
   return true;
 }
+
+// Lạc Long Quân đánh trúng thì hình xăm sáng thêm một khúc, đủ khúc thì rồng bò xuống kiếm. nhe: nhát lẻ trong Trăm Nhát, không tính
+export function ink(m, by, spec) { const f = m.f[by], k = KITS[f.id]?.xam; if (!k || f.rong || spec.nhe || spec.key === 'f') return; f.khucT = k.keep; if (++f.khuc < k.max) return; f.khuc = f.khucT = 0; f.rong = k.life; m.events.push({ t: 'rong', by, x: f.x, y: f.y, z: f.z }); }
 
 // Chiêu F của Hồ Ly Tinh: vừa trúng đòn thì bấm được, kể cả đang choáng hay đang bị cuốn đi. Đòn ấy hóa ra chỉ trúng ảo ảnh: trả lại máu rồi vào phim
 function trick(m, i) {
@@ -171,6 +176,7 @@ export function timers(f) {
   if (f.invuln > 0) f.invuln--;
   if (f.atkCd > 0) f.atkCd--;
   if (f.veil > 0 && --f.veil === 0) f.owed = 0;
+  if (f.rong > 0) f.rong--; if (f.khucT > 0 && --f.khucT === 0 && --f.khuc > 0) f.khucT = KITS[f.id].xam.fade;
   if (f.markT > 0 && --f.markT === 0) f.mark = 0;
   if (f.ride > 1 || (f.ride && !f.act && !f.force && f.stun <= 0)) if (--f.ride === 0) dismount(f); // đang dở chiêu thì ngựa đợi xong mới tắt
   if (f.chainT > 0 && --f.chainT === 0) f.chain = 0;

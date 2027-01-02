@@ -11,7 +11,7 @@ export const RULES = {
   dash: { dist: 6, time: s(0.2), charges: 2, regen: s(4) },
   rageDealt: 40 / 500, rageTaken: 60 / 500, rageMax: 100,
   ult: { wind: s(0.5), lock: s(0.2), dmg: 300, stun: s(0.9), guard: s(0.8) },
-  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(5.5), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
+  cut: { thuy: s(5), hoa: s(3.4), ho: s(3.4), giong: s(4.4), son: s(4.4), loi: s(4.2), cao: s(4.4), ly: s(5.5), lac: s(7.4), mount: s(2.6) }, // mount: Thánh Gióng lên ngựa, giong: con ngựa cháy tông trúng
   windMove: 0.35, // tốc độ còn lại khi đang gồng
   buffer: s(0.16), // bấm sớm chừng này vẫn được nhận
   // Block theo nhịp: đòn tới trong perfect nhịp đầu thì không mất máu. Sau đó giảm top phần sát thương, giữ càng lâu càng tụt, hết fade nhịp thì còn low. Buông tay hồi nhanh gấp ease lần.
@@ -97,6 +97,16 @@ export const KITS = {
     c: { name: 'Giật Hồn', cd: s(9), wind: s(0.1), dist: 7, time: s(0.2), r: 1.35, dmg: 36, stun: s(0.36), out: 3.2, past: 1.9, life: s(3.4), arm: s(0.5), touch: 1.15, share: 0.45, slow: 0.85 }, // hồn đứng cách lưng địch out mét, mình dừng quá hồn past mét; đánh trúng hồn thì người chịu share phần đòn. Sau arm nhịp, địch chạy lại chạm vào hồn mình là nhập lại; chưa nhập thì chân nặng (slow)
     v: { name: 'Cửu Vĩ', cd: s(12), wind: s(0.2), move: 0.6, armor: 1, r: 3.5, n: 8, every: s(0.1), dmg: 13, end: 56, stun: s(0.5), throw: 6.5 }, // tám đuôi quật 10, đuôi thứ chín quấn địch quăng ra sau lưng mình
     f: { name: 'Bầy Hồ Ly', window: s(0.5), hut: 0.5, most: 90, dmg: 200, safe: s(0.5) }, // đòn phản: trúng đòn xong trong window nhịp bấm F thì đòn ấy chỉ trúng ảo ảnh, bấm lúc khác là hụt, chỉ còn lại hut phần nộ, trả lại nhiều nhất most máu, rồi cả bầy đánh trả dmg. safe: xong phim được miễn đòn chừng này nhịp, để đạn đang bay không trúng ngay
+  },
+  lac: { // kiếm khách cầm kiếm sắt nung: đánh trúng đều tay thì hình xăm rồng sáng dần, đủ khúc thì rồng bò xuống lưỡi kiếm, chém dài và đau hơn hẳn. Áp sát thì mạnh, bị giữ xa thì hình xăm tắt dần
+    name: 'Lạc Long Quân', world: 0, home: [0, 1], hp: 1180, speed: 1, atk: 3.6,
+    basic: { dmg: [24, 24, 24, 40] },
+    xam: { max: 5, keep: s(5), fade: s(0.9), life: s(6), more: 1.3, far: 1.3 }, // keep: không trúng ai chừng này nhịp thì hình xăm tắt dần, mỗi fade nhịp một khúc. life: rồng nằm trên kiếm bao lâu, more: đau hơn mấy lần, far: chém xa hơn mấy lần
+    z: { name: 'Ba Khúc Ngư Tinh', cd: s(5.5), wind: s(0.14), n: 3, gap: s(0.2), move: 0.6, range: 4.4, cos: 0.3, dmg: [24, 24, 34], stun: s(0.3), lunge: [7, 7, 11], fan: 0.42, long: 7, half: 0.75, delay: s(0.26), burst: 40, up: 6, push: 3 }, // ba nhát đầu, thân, đuôi, mỗi nhát rạch một đường nứt dài long mét lệch nhau fan rad; nhát thứ ba xong delay nhịp thì cả ba đường cùng phụt lửa
+    x: { name: 'Khối Sắt Nung', cd: s(8), wind: s(0.16), speed: 31, range: 18, r: 0.7, dmg: 26, stun: s(0.2), delay: s(0.8), wide: 2.8, high: 5, burst: 68, miss: 44, long: s(0.5), up: 8 }, // ném trúng thì sắt kẹt trong người địch, đỏ dần rồi nổ burst từ trong ra; ném trượt thì nằm dưới sân nổ miss
+    c: { name: 'Hóa Rồng', cd: s(7), wind: s(0.1), dist: 9, time: s(0.26), r: 1.4, dmg: 26, coil: s(0.42), wrap: 1.7, round: 1.5, end: 46, stun: s(0.4) }, // chạm địch thì quấn round vòng quanh rồi hiện lại sau lưng chém nhát end
+    v: { name: 'Trăm Nhát Hồng Bàng', cd: s(13), wind: s(0.22), armor: 1, move: 0.55, n: 24, gap: [9, 3], quick: 10, range: 5, cos: 0.72, dmg: 6, stun: 7, rest: s(0.3), speed: 34, r: 1.3, last: [30, 76], long: s(0.5), push: 9, up: 4, boom: 46, wide: 4.4 }, // giữ phím là chém liên tục, hai nhát cách nhau gap[0] nhịp rồi dồn dần còn gap[1]. Thả phím hoặc hết n nhát thì dồn lại thành con rồng chạy hết sân, chém càng nhiều rồng càng nặng, tới vành trống thì nổ boom
+    f: { name: 'Trảm Tam Yêu', speed: 60, range: 20, r: 1.7 }, // hóa vệt kiếm đỏ lao thẳng, xuyên trúng địch thì vào phim
   },
 };
 

@@ -6,7 +6,7 @@ import { prey } from './sim/skills.js';
 // Đòn đem ra tập Block và số mét nên đứng. Bỏ những chiêu không gây đòn ngay hoặc trúng rải rác nhiều lần, vì không có một nhịp rõ để canh. Chiêu cuối đỡ không được nên cũng không có
 export const DRILLS = {
   thuy: { atk: 2.6, z: 10, c: 9, v: 10 }, hoa: { atk: 2.6, z: 10, c: 8 }, ho: { atk: 2.6, z: 7, x: 7 }, giong: { atk: 2.6, z: 7, c: 7, v: 11 },
-  son: { atk: 2.6, z: 11, c: 9, v: 9 }, loi: { atk: 2.8, z: 9, x: 9, c: 8, v: 10 }, cao: { atk: 9, z: 10, c: 9, v: 11 }, ly: { atk: 2.3, z: 6, x: 10, c: 6, v: 2.6 },
+  son: { atk: 2.6, z: 11, c: 9, v: 9 }, loi: { atk: 2.8, z: 9, x: 9, c: 8, v: 10 }, cao: { atk: 9, z: 10, c: 9, v: 11 }, ly: { atk: 2.3, z: 6, x: 10, c: 6, v: 2.6 }, lac: { atk: 2.6, z: 3.4, x: 9, c: 7 },
 };
 export const CHOICES = {
   bai: { thu: 'Thử chiêu', do: 'Tập Block' },

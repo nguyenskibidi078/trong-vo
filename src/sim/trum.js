@@ -3,7 +3,7 @@
 import { KITS, RULES, TICK } from './data.js';
 import { clampArena } from './arena.js';
 import { bump, crumble, dent, doll, lagged, mountUp, risen, runShots, runZones, tower, within } from './skills.js';
-import { HELD, behind, control, damage, idle, move, spawn, timers } from './match.js';
+import { HELD, behind, control, damage, idle, ink, move, spawn, timers } from './match.js';
 
 const DT = 1 / TICK, s = (sec) => Math.round(sec * TICK), TAU = Math.PI * 2;
 
@@ -35,7 +35,7 @@ export const BOSS = {
   poise: { hit: 0.055, perfect: 13, ult: 30, charm: 14, ease: 2.5, calm: s(3), fall: s(4), more: 1.5, harder: 1.18 }, // thế trụ: đầy 100 thì trùm gục fall nhịp, ăn đòn nhân more. harder: lần sau khó gục hơn
   save: { near: 2.6, time: s(2.6), slow: 0.5, hp: 0.4 }, // đứng cạnh đồng đội ngã đủ lâu thì đồng đội dậy. slow: ngã lần sau thì cứu lâu hơn
   pool: { r: 2.4, life: s(5.5), every: s(0.5), dmg: 10 },
-  boon: { hoa: 1.36, ho: 1.33, son: 1.24, loi: 1.03, ly: 1.05, giong: 1.05, thuy: 0.92, cao: 1.07 }, // trùm không choáng, không bị kéo đi, nên tướng sống nhờ khống chế được bù sát thương
+  boon: { hoa: 1.36, ho: 1.33, son: 1.24, loi: 1.03, ly: 1.05, giong: 1.05, thuy: 0.92, cao: 1.07, lac: 1 }, // trùm không choáng, không bị kéo đi, nên tướng sống nhờ khống chế được bù sát thương
   crowd: { hurt: 0.3, rest: 0.17, poise: 0.75 }, // mỗi người thêm: đòn đau hơn, nghỉ ngắn hơn, thế trụ vững hơn
   shard: { r: 2.5, delay: s(0.95), dmg: 52 }, // đánh đông người thì mỗi cú giáng làm mảnh trống bật lên dưới chân những người không bị nhắm
   levels: { de: { hurt: 0.6, hp: 0.75, slow: 1.22, rest: 1.5 }, vua: { hurt: 0.78, hp: 0.95, slow: 1.1, rest: 1.15 }, kho: { hurt: 1, hp: 1.12, slow: 1, rest: 1 }, cuc: { hurt: 1.2, hp: 1.2, slow: 0.9, rest: 0.78 } },
@@ -99,9 +99,9 @@ export function sway(m, v) {
 }
 export function maul(m, by, spec) {
   const a = m.f[by], b = boss(m), at = spec.at ?? b; if (b.hp <= 0 || b.away || b.invuln > 0) return false;
-  const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && !spec.only && behind(a, b, B.cos), k = (BOSS.boon[a.id] ?? 1) * (back ? B.more : 1) * (b.fall ? BOSS.poise.more : 1) * (at.soft ? 1.25 : 1), T = BOSS.stages[b.stage - 1], low = T ? Math.ceil(b.max * T) : 0;
+  const B = KITS[a.id].back, back = !!B && spec.key !== 'f' && !spec.only && behind(a, b, B.cos), k = (BOSS.boon[a.id] ?? 1) * (back ? B.more : 1) * (a.rong > 0 && spec.key !== 'f' ? KITS[a.id].xam.more : 1) * (b.fall ? BOSS.poise.more : 1) * (at.soft ? 1.25 : 1), T = BOSS.stages[b.stage - 1], low = T ? Math.ceil(b.max * T) : 0;
   const dealt = Math.max(0, Math.min(Math.round(spec.dmg * k), b.hp - low)); b.hp -= dealt; b.combo.n++; b.combo.dmg += dealt; b.combo.free = 0;
-  const M = KITS[a.id].mark; if (M && !spec.mute) { b.mark = Math.min(M.max, b.mark + 1); b.markT = M.life; }
+  if (dealt) ink(m, by, spec); const M = KITS[a.id].mark; if (M && !spec.mute) { b.mark = Math.min(M.max, b.mark + 1); b.markT = M.life; }
   if (spec.force?.ride) { b.hooks.push(spec.force.ride); if (b.hooks.length > 8) b.hooks.shift(); } // chiêu bắt giữ: không nhấc nổi trùm, nhưng cú kết của chiêu vẫn tính là trúng
   a.stats.dealt += dealt; if (!a.ride) a.rage = Math.min(RULES.rageMax, a.rage + dealt * RULES.rageDealt);
   sway(m, spec.key === 'f' ? BOSS.poise.ult : dealt * BOSS.poise.hit + (spec.charm ? BOSS.poise.charm : 0));
