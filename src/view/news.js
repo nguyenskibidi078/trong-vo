@@ -7,6 +7,12 @@ import { PREFS, keyName, store } from './prefs.js';
 
 // heroes: tướng mới, mỗi người một câu, bản không có tướng mới thì bỏ. list: [tên, lời], lời là hàm thì được tính lúc mở bảng
 export const NEWS = [
+  { day: '2/1/2027', name: 'Đánh trùm, trang phục, huấn luyện',
+    list: [
+      ['Đấu trùm', 'Hạ Chằn Tinh một mình hoặc cùng bạn bè. Vệt vàng thì Block, vệt đỏ thì né.'],
+      ['Trang phục', 'Mỗi tướng một bộ mới, đổi cả hiệu ứng chiêu, phim chiêu cuối, màn ra sân và tiếng. Ai cũng mặc được: bấm Đổi tướng rồi chọn ở mục Trang phục. Sức mạnh vẫn như cũ.'],
+      ['Huấn luyện', 'Thử chiêu thoải mái, không ai thua. Tập Block theo nhịp, chỉ rõ bạn bấm sớm hay muộn bao nhiêu.'],
+    ] },
   { day: '1/1/2027', name: 'Ba tướng mới',
     heroes: { loi: 'Búa sét, chậm mà đau', cao: 'Nỏ thần, mạnh khi đứng xa', ly: 'Nhanh, đánh lén đau hơn' },
     list: [

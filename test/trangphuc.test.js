@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { KITS } from '../src/sim/data.js';
 import { RECIPES } from '../src/view/synth.js';
-import { BO, CAP, boCua, capOf, clean, goc, mac, nhanMa, sap, tep, tu } from '../src/view/trangphuc.js';
+import { baoDo, loot } from '../src/view/loot.js';
+import { BO, CAP, ROI, boCua, capOf, clean, goc, mac, nhanMa, sap, tep, tu } from '../src/view/trangphuc.js';
 
 const at = (f) => new URL(`../${f}`, import.meta.url), src = (f) => readFileSync(at(`src/${f}`), 'utf8');
+
+const DANG = ROI.mo; ROI.mo = true; // các bài dưới xét lúc trùm có rơi đồ, bài cuối xét lúc đang tắt
 
 test('bộ nào cũng khai đủ, có đủ tệp hình và không nặng quá', () => {
   for (const [id, B] of Object.entries(BO)) {
@@ -37,4 +40,10 @@ test('màn ra sân và phim chiêu cuối dài đúng bằng bản thường, kh
 });
 test('màu khói, bụi, đá của bộ đồ phải là màu: lỡ để trùng tên với một hàm thì khói thành mảng đen kịt', () => {
   for (const f of readdirSync(at('src/view'))) for (const [dong] of src(`view/${f}`).matchAll(/^ {2}return \{ \.\.\.K.*$/gm)) for (const k of ['khoi', 'da', 'bui', 'nut', 'loe']) assert.doesNotMatch(dong, new RegExp(`[{,] ${k}[,(}]`), `${f}: ${k}`);
+});
+test('đang tắt rơi đồ: tám bộ Hóa Thần ai cũng mặc được và mở lại game vẫn nhớ, ba cấp thấp thì không, hạ trùm không rơi và không nhắc gì', () => {
+  assert.equal(DANG, false); ROI.mo = false; tu.xoa();
+  for (const k in BO) { const h = BO[k].cua, duoc = BO[k].cap === 4; assert.equal(tu.co(k), duoc, k); assert.equal(tu.mac(h, k), duoc, k); assert.equal(clean({ on: { [h]: k } }).on[h], duoc ? k : undefined, k); tu.mac(h, ''); }
+  for (let i = 0; i < 80; i++) assert.equal(loot({ f: [{ id: 'son' }] }, 0), null); assert.equal(tu.cho(4), 0, 'đang tắt thì không đếm'); assert.equal(baoDo(null), '');
+  ROI.mo = true; assert.equal(tu.co('thuy-long'), false, 'bật lại thì đồ phải rơi mới có'); ROI.mo = false;
 });

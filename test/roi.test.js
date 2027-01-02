@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BO, CAP, capOf, tu } from '../src/view/trangphuc.js';
+import { BO, CAP, ROI, capOf, tu } from '../src/view/trangphuc.js';
 import { conLai, quay } from '../src/view/roi.js';
 
+ROI.mo = true; // luật rơi đồ đang tạm tắt trong game, ở đây vẫn giữ cho nó chạy đúng để lúc bật lại là dùng được
 let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, bo = (c) => Object.keys(BO).filter((k) => capOf(k) === c);
 
 test('tới hạn thì chắc chắn rơi, cấp thấp tới hạn sớm hơn', () => {

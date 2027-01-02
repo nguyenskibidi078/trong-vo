@@ -2,6 +2,11 @@
 // Cả game gọi tướng bằng mã (thuy, hoa…). Trang phục có mã riêng (thuy-long); chỗ nào vẽ hay phát tiếng thì hỏi mac() xem bên ấy đang mặc mã nào, chưa có đồ riêng thì dùng của bản thường
 import { store } from './prefs.js';
 
+// Công tắc rơi đồ. Đang tắt để mọi người chơi thử: hạ trùm không rơi gì, ai cũng mặc được tám bộ Hóa Thần, ba cấp thấp và mọi lời nhắc tỉ lệ đều ẩn.
+// Đổi mo thành true là trở lại kiểu rơi từ trùm, không phải sửa chỗ nào khác
+export const ROI = { mo: false };
+const free = (k) => !ROI.mo && BO[k]?.cap === 4;
+
 // Bốn cấp, cấp trên có luôn mọi thứ của cấp dưới. ti: tỉ lệ rơi, chac: hạ ngần này trùm thì chắc chắn có; phần đấu trùm sẽ dùng hai số này
 export const CAP = [null,
   { ten: 'Men Lam', ti: 0.35, chac: 3, quyen: ['Khung tên và ảnh chân dung riêng'] },
@@ -39,11 +44,11 @@ export function mac(by, id) { const d = dang[by], up = id?.endsWith('+') ? '+' :
 
 // ---------- Tủ đồ của người chơi, lưu trong máy ----------
 const NAME = 'trong-vo-trang-phuc', at = globalThis.location, OPEN = /^(localhost|127\.0\.0\.1)$/.test(at?.hostname ?? '') && new URLSearchParams(at.search).has('mo'); // ?mo trên máy mình: có sẵn mọi bộ để thử
-export const clean = (raw) => { const co = (Array.isArray(raw?.co) ? raw.co : []).filter((k) => Object.hasOwn(BO, k)), on = {}; for (const [h, k] of Object.entries(raw?.on ?? {})) if (co.includes(k) && BO[k].cua === h) on[h] = k; return { co: [...new Set(co)], on, cho: [0, 1, 2, 3, 4].map((i) => (i && Number.isInteger(raw?.cho?.[i]) ? Math.min(CAP[i].chac, Math.max(0, raw.cho[i])) : 0)) }; }; // cho: đã hạ trùm mấy lần mà chưa rơi bộ cấp ấy
+export const clean = (raw) => { const co = (Array.isArray(raw?.co) ? raw.co : []).filter((k) => Object.hasOwn(BO, k)), on = {}; for (const [h, k] of Object.entries(raw?.on ?? {})) if ((co.includes(k) || free(k)) && BO[k].cua === h) on[h] = k; return { co: [...new Set(co)], on, cho: [0, 1, 2, 3, 4].map((i) => (i && Number.isInteger(raw?.cho?.[i]) ? Math.min(CAP[i].chac, Math.max(0, raw.cho[i])) : 0)) }; }; // cho: đã hạ trùm mấy lần mà chưa rơi bộ cấp ấy
 let q = clean(store((s) => JSON.parse(s.getItem(NAME)))), all = OPEN;
 const save = () => store((s) => s.setItem(NAME, JSON.stringify(q)));
 export const tu = {
-  co: (k) => all || q.co.includes(k),
+  co: (k) => all || (ROI.mo ? q.co.includes(k) : free(k)),
   on: (id) => (q.on[id] && tu.co(q.on[id]) ? q.on[id] : ''),
   mac(id, k) { if (k && (BO[k]?.cua !== id || !tu.co(k))) return false; if (k) q.on[id] = k; else delete q.on[id]; save(); return true; },
   nhan(k) { if (!Object.hasOwn(BO, k) || q.co.includes(k)) return false; q.co.push(k); save(); return true; }, // hạ trùm rơi đồ thì gọi chỗ này
