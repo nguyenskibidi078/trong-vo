@@ -40,7 +40,7 @@ import { RECIPES, SR } from './synth.js';
 const bank = {}, last = {}, live = new Set(), late = {}, asked = []; let maker, ctx, main, fx, soft, hard, cine, wet, room, ir, muted = false;
 const clip = (chans, sampleRate = SR) => { const b = new AudioBuffer({ length: chans[0].length, numberOfChannels: chans.length, sampleRate }); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; };
 (function forge() { // mạng đứt đúng lúc này thì thử lại, không thì cả buổi chơi không có tiếng
-  const w = new Worker('./src/view/synth.js', { type: 'module' }); w.onerror = () => { w.terminate(); setTimeout(forge, 4000); };
+  const w = new Worker(typeof __TIENG__ === 'undefined' ? './src/view/synth.js' : __TIENG__, { type: 'module' }); w.onerror = () => { w.terminate(); setTimeout(forge, 4000); };
   w.onmessage = ({ data: [name, list] }) => { if (name === 'hall') { ir = list; return echo(); } bank[name] = list.map((x) => clip([x])); for (const [t, vol, pan, rate] of late[name] ?? []) { const now = ctx.currentTime, lag = Math.max(0, now - t); if (lag * rate < bank[name][0].duration) start(name, Math.max(t, now), vol, pan, rate, cine, 0.2, lag * rate); } delete late[name]; };
   maker = w; if (asked.length) w.postMessage(asked);
 })();
@@ -97,4 +97,6 @@ for (const reel of [HOA, HO, GIONG, SON, THUY, LOI, CAO, LY, CTHUY, CHOA, CHO, C
 // Tiếng của phim: tune là tên phim vừa dựng, id là tướng. Thiếu bảng tiếng thì phim câm chứ trận không được đứng
 export const cut = (tune, id) => (CUTS[tune] ?? CUTS[id + '+'] ?? CUTS[id])?.();
 // Dựng trước tiếng của mấy tướng sắp ra sân: cả bảng dựng lần lượt, máy yếu mất cả chục giây mà tiếng phim nằm cuối
-export function need(...ids) { const L = ids.flatMap((dang) => { const id = goc(dang), rieng = dang === id ? [] : Object.keys(RECIPES).filter((k) => k.endsWith('@' + dang)); return [...(id === 'chan' ? Object.keys(RECIPES).filter((k) => k.startsWith('ch_')) : []), ...rieng, ...[':vao', ':mung', '+'].flatMap((k) => (CUTS[dang + k] ?? CUTS[id + k])?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']; }).filter((k) => !bank[k]); asked.push(...L); maker.postMessage(L); }
+const canTieng = (ids) => ids.flatMap((dang) => { const id = goc(dang), rieng = dang === id ? [] : Object.keys(RECIPES).filter((k) => k.endsWith('@' + dang)); return [...(id === 'chan' ? Object.keys(RECIPES).filter((k) => k.startsWith('ch_')) : []), ...rieng, ...[':vao', ':mung', '+'].flatMap((k) => (CUTS[dang + k] ?? CUTS[id + k])?.cues.map((q) => q[1]) ?? []), ...['ready_', 'heavy_', 'hit_', 'swing_', 'big_', 'dash_', 'nick_', 'do_'].map((k) => k + id), ...[...'zxcvf'].map((k) => id + k), 'perfect', 'gio']; });
+export function need(...ids) { const L = canTieng(ids).filter((k) => !bank[k]); if (!L.length) return; asked.push(...L); maker.postMessage(L); }
+export const du = (...ids) => canTieng(ids).every((k) => bank[k]); // tiếng của mấy người này dựng xong hết chưa

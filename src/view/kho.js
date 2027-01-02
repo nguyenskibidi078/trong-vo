@@ -8,7 +8,7 @@ import { image, pull, thrifty } from './assets.js';
 
 const HERO = Object.keys(KITS).filter((k) => k !== 'chung' && !BO[k]); // trang phục thì có người mặc mới kéo
 export function createStore({ fx, cuts, stage }) {
-  const files = {}, live = new Set(), due = []; let wanted = [], busy = false;
+  const files = {}, live = new Set(), due = []; let wanted = [], busy = false, dich = 0; // dich: số lượt đang dịch shader cho bộ vừa thay
   const get = (id) => (files[id] ??= (async () => {
     const K = KITS[id], tex = {}, bin = {}; if (BO[id]) await get(goc(id)); await Promise.all([...K.bin.map(async (n) => { bin[n] = await inflate(await pull(`fx/${n}.bin`)); }), ...K.tex.map(async ([n, srgb, rep]) => { const t = tex[n] = texture(await image(`fx/${n}.webp`), srgb); if (rep) t.wrapS = t.wrapT = RepeatWrapping; })]);
     return { id, tex: Object.values(tex), make: K.make({ bin: (n) => bin[n], tex: (n) => tex[n] }) };
@@ -25,8 +25,8 @@ export function createStore({ fx, cuts, stage }) {
     busy = false; if (!thrifty()) for (const id of HERO) if (!files[id]) { try { await get(id); } catch { break; } if (busy) break; } // tải sẵn thôi, chưa dựng
   }
   return {
-    live, get ready() { return !busy && !due.length && wanted.every((id) => live.has(id)); }, want(...ids) { wanted = [...new Set(ids.flatMap((id) => [goc(id), id]))].filter((id) => KITS[id]); if (!wanted.every((id) => live.has(id))) run(); },
+    live, get ready() { return !busy && !due.length && !dich && live.has('chung') && wanted.every((id) => live.has(id)); }, want(...ids) { wanted = [...new Set(ids.flatMap((id) => [goc(id), id]))].filter((id) => KITS[id]); if (!wanted.every((id) => live.has(id))) run(); },
     // Gọi khi không ai đang ra đòn: màn chính, lúc chờ vào hiệp, lúc hết hiệp
-    settle() { if (!due.length) return; for (const { id, kits } of due.splice(0)) { for (const [k] of kits) fx.install(k); if (id !== 'chung') cuts.dress(fx, id); } for (const s of [stage.scene, ...cuts.scenes]) stage.compile(s).then(() => stage.taste(s)); },
+    settle() { if (!due.length) return; for (const { id, kits } of due.splice(0)) { for (const [k] of kits) fx.install(k); if (id !== 'chung') cuts.dress(fx, id); } dich++; Promise.allSettled([stage.scene, ...cuts.scenes].map((s) => stage.compile(s).then(() => stage.taste(s)))).then(() => { dich--; }); },
   };
 }
