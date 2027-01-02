@@ -198,7 +198,7 @@ function aimAtFoe() { const [a, b] = m.big === undefined ? m.f : [m.f[ME], m.f[m
 const kip = createKip(), muc = () => state === 'menu' && !slot && $('panel').hidden; // muc: vẫn đang ở màn chính, không mở bảng nào
 // Kéo đồ, dựng phim và dựng tiếng cho người sắp đánh, chờ đủ cả. Tiếng chậm quá thì thôi không chờ riêng nó
 function kipDo(opt) {
-  const ids = [mac(0, pick.me), ...(pick.trum && !opt.tap ? [] : [mac(1, pick.foe)])], ao = ids.flatMap((id) => (goc(id) === 'hoa' ? ['hoa', id] : [id])); closet.want(...ao); store.want(...ids); sound.need(...ids); // hình nhân của Họa Sư mặc đồ thường
+  const ids = [tu.on(pick.me) || pick.me, ...(pick.trum && !opt.tap ? [] : [goc(pick.ao) === pick.foe ? pick.ao : pick.foe])], ao = ids.flatMap((id) => (goc(id) === 'hoa' ? ['hoa', id] : [id])); closet.want(...ao); store.want(...ids); sound.need(...ids); // hình nhân của Họa Sư mặc đồ thường. Hỏi thẳng tủ đồ chứ không qua mac(), vì mac() còn nhớ người của lượt trước
   return kip.cho((ms) => { if (state !== 'menu') store.settle(); return ao.every((id) => closet.has(id) && (state !== 'menu' || !fit.has(id))) && !changing && store.ready && (ms > 5000 || sound.du(...ids)); }, { doi: lobby, cot: () => sound.du(...ids), gan: () => { const q = tien(); return !q || q.con < 10; }, ...opt });
 }
 async function vao() { if (kip.dang) return kip.luon(); wide(); if (await kipDo({ con: () => muc() && !room && !hoi.on })) begin(); } // bấm lần nữa là không chờ nữa
