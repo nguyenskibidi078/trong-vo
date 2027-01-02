@@ -39,7 +39,7 @@ export function mac(by, id) { const d = dang[by], up = id?.endsWith('+') ? '+' :
 
 // ---------- Tủ đồ của người chơi, lưu trong máy ----------
 const NAME = 'trong-vo-trang-phuc', at = globalThis.location, OPEN = /^(localhost|127\.0\.0\.1)$/.test(at?.hostname ?? '') && new URLSearchParams(at.search).has('mo'); // ?mo trên máy mình: có sẵn mọi bộ để thử
-export const clean = (raw) => { const co = (Array.isArray(raw?.co) ? raw.co : []).filter((k) => Object.hasOwn(BO, k)), on = {}; for (const [h, k] of Object.entries(raw?.on ?? {})) if (co.includes(k) && BO[k].cua === h) on[h] = k; return { co: [...new Set(co)], on }; };
+export const clean = (raw) => { const co = (Array.isArray(raw?.co) ? raw.co : []).filter((k) => Object.hasOwn(BO, k)), on = {}; for (const [h, k] of Object.entries(raw?.on ?? {})) if (co.includes(k) && BO[k].cua === h) on[h] = k; return { co: [...new Set(co)], on, cho: [0, 1, 2, 3, 4].map((i) => (i && Number.isInteger(raw?.cho?.[i]) ? Math.min(CAP[i].chac, Math.max(0, raw.cho[i])) : 0)) }; }; // cho: đã hạ trùm mấy lần mà chưa rơi bộ cấp ấy
 let q = clean(store((s) => JSON.parse(s.getItem(NAME)))), all = OPEN;
 const save = () => store((s) => s.setItem(NAME, JSON.stringify(q)));
 export const tu = {
@@ -47,6 +47,8 @@ export const tu = {
   on: (id) => (q.on[id] && tu.co(q.on[id]) ? q.on[id] : ''),
   mac(id, k) { if (k && (BO[k]?.cua !== id || !tu.co(k))) return false; if (k) q.on[id] = k; else delete q.on[id]; save(); return true; },
   nhan(k) { if (!Object.hasOwn(BO, k) || q.co.includes(k)) return false; q.co.push(k); save(); return true; }, // hạ trùm rơi đồ thì gọi chỗ này
+  cho(c, n) { if (n !== undefined) { q.cho[c] = Math.min(CAP[c].chac, n); save(); } return q.cho[c]; },
+  xoa() { q = clean(null); save(); },
   mo() { all = true; }, // bản chơi thử
 };
 // Mã do máy bên kia gửi sang: chỉ nhận bộ có thật và đúng tướng họ chọn

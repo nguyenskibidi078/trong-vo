@@ -510,6 +510,7 @@ Object.assign(RECIPES, Object.fromEntries(Object.entries({
 }).map(([k, v]) => [`${k}@hoa-diep`, v])));
 // Trống Sấm: mọi cú đánh đều là trống đồng. Da trầm ở dưới, đồng ngân ở trên, tang trống lách cách; sét chỉ còn là một tiếng tách ở đầu
 const trongDong = (f = 62, sec = 1.6, v = 1) => mix(sec, [0, 1.5 * v, skin(f, 0.16 + 0.10 * sec, sec)], [0, 0.95 * v, bronze(f * 2.02, 0.36 * sec, sec)], [0.004, 0.45 * v, anvil(f * 6.1, 0.06, 0.4)], [0, 0.35, spark(0.08, 6200, 118)]);
+RECIPES.nhan = [-9, () => mix(3, [0, 1.3, trongDong(66, 2.4)], [0, 0.9, gong(196, 1.6, 2.8)], [0.02, 0.6, gong(294, 1.3, 2.4)], ...[784, 988, 1175, 1568, 1976].map((f, i) => [0.16 + i * 0.09, 0.42, anvil(f, 0.16, 1.1)]))]; // nhận trang phục: trống đồng và chiêng cùng vỡ ra, chuông nhỏ bay lên
 const hoi = (sec, n, f = 88, e = 1.6) => mix(sec + 0.5, ...Array.from({ length: n }, (_, i) => { const t = sec * (1 - (1 - i / n) ** e); return [t, 0.35 + 0.65 * (i / n), i % 2 ? wood(f * 7, 0.016, 5) : skin(f * (1 + 0.15 * (i / n)), 0.07, 0.42)]; })); // hồi trống dồn
 Object.assign(RECIPES, Object.fromEntries(Object.entries({
   swing_loi: [-21, () => mix(0.6, [0, 1.3, slash(0.44, 1400, 1.5, 0.3)], [0.06, 0.6, bronze(rnd(190, 230), 0.12, 0.5)]), 3],

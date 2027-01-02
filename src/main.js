@@ -38,7 +38,9 @@ import { baoHa, thoiBao } from './view/quyen.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
 import { createLair } from './view/trum.js';
 import { report } from './view/thanh-trum.js';
-import { loot } from './view/loot.js';
+import { baoDo, loot } from './view/loot.js';
+import { createNhan } from './view/nhan.js';
+import { conLai } from './view/roi.js';
 import { createVet, dinh, giong, khoac, lanh, yeu } from './view/vet.js';
 import { VER, createRoll, holdFor } from './net/roll.js';
 import { findCode, linkTo, load, newCode, openRoom } from './net/room.js';
@@ -84,7 +86,7 @@ function bio() {
 // Tủ trang phục của tướng đang xem. Bộ chưa có vẫn ướm thử được, chỉ không mặc vào trận
 function bo() {
   const L = slot === 'me' ? boCua(cur) : [], on = thu || tu.on(cur), B = BO[on]; $('cao').hidden = !L.length; if (!L.length) return;
-  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${!k ? 'Bản thường' : BO[k].luoi ? CAP[BO[k].cap].ten : BO[k].ten}</button>`).join('')}</div>${B ? `<p><b>${B.luoi ? B.ten : CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ' Hạ trùm để nhận.'}</p>` : ''}`;
+  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${!k ? 'Bản thường' : BO[k].luoi ? CAP[BO[k].cap].ten : BO[k].ten}</button>`).join('')}</div>${B ? `<p><b>${B.luoi ? B.ten : CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ` Rơi khi hạ Chằn Tinh: mỗi lần ${CAP[B.cap].ti * 100}%, chậm nhất ${conLai(B.cap)} lần nữa là có một bộ ${CAP[B.cap].ten}.`}</p>` : ''}`;
 }
 $('cao').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; thu = tu.mac(cur, k) ? '' : k; bo(); names(); showcase(); if (room) tell(); hoi.hero(); $('cao').querySelector('[aria-pressed=true]')?.focus(); };
 const read = () => { $('cskill').innerHTML = `<b>${KITS[cur][part].name}.</b> ${hint(ABOUT[cur]['zxcvf'.indexOf(part) + 1])}`; for (const b of $('ckit').children) b.setAttribute('aria-pressed', b.dataset.q === part); };
@@ -104,6 +106,9 @@ const cast = [{}, {}, {}, {}], fit = new Set(); let men = [null, null]; // fit: 
 const store = createStore({ fx, cuts, stage }), closet = createCloset((id) => { fit.add(id); if (state === 'menu') change(); }, khoac), life = (id, fig) => (fig.live ? createLife(HEFT[id]) : null);
 const fresh = () => ({ ox: 0, oy: 0, oz: 0, walk: 0, run: 0, dir: [0, 1], face: null, hurt: 0, jerk: 0, air: 0, vy: 0, fall: 0, land: 0, tumble: 0, rise: 0, guard: 0, knock: 0, parry: 0, dash: null, flip: 0, lean: 0, g: null, px: 0, py: 0, pz: 0, down: 0, pin: 0, gulp: 0, flow: createFlow() });
 function dress(...ids) { vet.xoa(); lair.hide(); men.splice(ids.length).forEach((M) => { M.fig.root.visible = false; if (M.twin) M.twin.fig.root.visible = false; }); ids.forEach((id, i) => { if (men[i]) { men[i].fig.root.visible = false; men[i].fig.ghost?.(0); if (men[i].twin) men[i].twin.fig.root.visible = false; } const k = closet.has(mac(i, id)) ? mac(i, id) : id, fig = (cast[i][k] ??= closet.make(k)); /* áo chưa kéo về kịp thì mặc bản thường */ if (!fig.root.parent) scene.add(fig.root); fig.root.visible = true; fig.root.rotation.set(0, 0, 0); fig.root.scale.setScalar(1); fig.form?.(0); lanh(fig); men[i] = { fig, life: life(id, fig), ...fresh() }; if (id === 'hoa' && m) { const twin = (cast[i].twin ??= closet.make('hoa')); if (!twin.root.parent) scene.add(twin.root); twin.root.visible = false; giong(twin, fig); men[i].twin = { fig: twin, life: life('hoa', twin), ...fresh() }; } }); } // twin: hình nhân của Họa Sư, cùng một mô hình với người thật
+// Màn nhận trang phục rơi từ trùm. qua: bộ vừa rơi mà chưa mở, duoc: đã mở, để ghi vào bảng cuối trận
+let qua = null, duoc = null; const san = (F) => { if (F && !F.root.parent) { F.root.visible = false; scene.add(F.root); stage.compile(F.root); } return F; };
+const nhan = createNhan({ stage, cuts, fx, shade, sound, make: (id) => closet.has(id) && san(cast[0][id] ??= closet.make(id)), dich: () => san(Object.values(cast[1]).find((F) => F.rig) ?? (closet.has('son') ? (cast[1].son ??= closet.make('son')) : null)), xa() { men.forEach((M) => { M.fig.root.visible = false; if (M.twin) M.twin.fig.root.visible = false; }); } });
 // Đồ mới về: dựng sẵn và dịch shader ở phía sau rồi mới thay, để màn hình không khựng. Chỉ thay lúc ở màn chính, đang đánh thì giữ nguyên người đang đánh
 let changing = false;
 async function change() {
@@ -174,7 +179,7 @@ let kick = 0, roll = 0, charge = 0, pull = 0, stop = 0, stopIn = 0; // stopIn: k
 const jolt = (k, r = 0) => { if (OPT.calm) return; kick += k; roll += r; };
 const impact = (x, y, z, blur, pop) => { if (OPT.calm) return; hit.at.set(x, y, z); hit.blur = Math.max(hit.blur, blur); if (pop) hit.pop = 0.075; };
 function begin() {
-  canh.end(); stage.clearPost(); sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
+  nhan.dong(); qua = duoc = null; canh.end(); stage.clearPost(); sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
   ME = room && !room.host ? 1 : 0; const trum = pick.trum, ids = trum ? team ?? [pick.me] : ME ? [pick.foe, pick.me] : [pick.me, pick.foe], ao = trum ? (team && aos) || [tu.on(pick.me)] : ME ? [pick.ao, tu.on(pick.me)] : [tu.on(pick.me), pick.ao]; sap(...ao); wait = 0; aside = false; $('net').textContent = '';
   if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping), showOf(...ids)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else if (hoi.on) { net = crew.band; ME = crew.me; m = net.m; crew = null; }
@@ -186,7 +191,7 @@ function begin() {
 const OPEN = () => (m.big === undefined ? 'Hiệp 1' : 'Hạ Chằn Tinh!'), rival = () => (m.big === undefined ? prey(m, 1 - ME) : lair.target(m, m.f[ME])); // rival: chỗ máy quay bám và máy tự ngắm
 function aimAtFoe() { const [a, b] = m.big === undefined ? m.f : [m.f[ME], m.f[m.big]]; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
 function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? '' : thu || tu.on(a), pick.ao); closet.want(mac(0, a)); store.want(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
-function toMenu() { canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
+function toMenu() { nhan.dong(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
 
 const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
 function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); }
@@ -209,7 +214,8 @@ function result() {
 
 // Hết trận đấu trùm. loot() là chỗ duy nhất chạy khi hạ được trùm, trang phục rơi ra sẽ gắn ở đó
 function spoils() {
-  const won = champ === ME, got = won ? loot(m, ME) : null; if (won && quest.locked('giong')) quest.feed(true); state = 'result'; document.exitPointerLock?.(); sound.play(won ? 'win' : 'lose');
+  if (qua) { [qua, duoc] = [null, qua]; state = 'result'; thoiBao(); document.exitPointerLock?.(); return nhan.bat(duoc, spoils); }
+  const won = champ === ME, got = won ? baoDo(duoc) : null; if (won && quest.locked('giong')) quest.feed(true); state = 'result'; document.exitPointerLock?.(); sound.play(won ? 'win' : 'lose');
   panel(won ? 'Hạ được Chằn Tinh' : 'Chưa hạ được Chằn Tinh', report(m, ME, COLOR, got), ['Đánh lại', hoi.on ? ready : begin], hoi.on ? ['Về phòng chờ', toMenu] : ['Về màn chính', toMenu]); $('panel').dataset.won = +won;
 }
 
@@ -351,7 +357,7 @@ function handle(e) {
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
   else if (e.t === 'cut') { const raid = m.big !== undefined; inCut = true; pad?.drop(); fx.clear(); shield.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); if (raid) men.forEach((M, i) => { M.fig.root.visible = i === e.by; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, raid ? lair.vai(m) : men[1 - e.by].fig, mac(e.by, e.id), e.by === ME); sound.cut(tune, e.id); }
-  else if (e.t === 'round' && m.big !== undefined) { champ = e.win === m.big ? m.big : ME; sound.play('round'); keys.clear(); mouse = false; pad?.drop(); freeze = stop = stopIn = 0; if (champ === ME) { ended = true; slow = 0; hud.show(false); lair.slain(m); baoHa(m, ME, true, 'Hạ gục Chằn Tinh'); } else { slow = 1; sound.play('down', 1, 0, 1, 0.7); hud.say(m.big > 1 ? 'Cả đội gục ngã' : 'Bạn gục ngã', 3); } }
+  else if (e.t === 'round' && m.big !== undefined) { champ = e.win === m.big ? m.big : ME; sound.play('round'); keys.clear(); mouse = false; pad?.drop(); freeze = stop = stopIn = 0; if (champ === ME) { ended = true; slow = 0; hud.show(false); lair.slain(m); baoHa(m, ME, true, 'Hạ gục Chằn Tinh'); qua = loot(m, ME); if (qua) { closet.want(qua); store.want(...m.f.slice(0, m.big).map((f, i) => mac(i, f.id)), qua); sound.need(qua, BO[qua].cua); } } else { slow = 1; sound.play('down', 1, 0, 1, 0.7); hud.say(m.big > 1 ? 'Cả đội gục ngã' : 'Bạn gục ngã', 3); } }
   else if (e.t === 'round' && e.win >= 0 && m.f[e.win].wins >= RULES.wins && CANH[m.f[e.win].id]) { ended = true; champ = e.win; freeze = stop = stopIn = slow = 0; keys.clear(); mouse = false; pad?.drop(); hud.show(false); sound.play('round'); canh.ha(m, men, ME, e.win, m.f[1 - e.win].hp <= 0, cam); baoHa(m, e.win, e.win === ME); }
   else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); const ket = e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp'; if (e.win < 0 || !baoHa(m, e.win, e.win === ME, ket)) hud.say(ket, 2); }
   else if (e.t === 'done') { if (!ended || m.big !== undefined) { champ = m.winner && m.big === undefined ? m.winner : champ; result(); } }
@@ -377,7 +383,7 @@ function tick() {
 const film = () => { const q = m.phase === 'cut' ? m.cut : m.big !== undefined && m.phase === 'fight' && m.f[ME].film; return q ? [q.id, q.t] : null; }, XEM = new Set(['left', 'round', 'done', 'slain']); // XEM: đang xem phim thì chỉ nghe những chuyện này của trận
 // Hết màn ra sân, hoặc cả hai cùng bấm bỏ qua: máy quay trượt về sau lưng mình
 function endShow() { show = 0; if (m.big !== undefined) lair.endShow(); camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say(OPEN(), 1.2); if (m.big !== undefined) { const q = m; setTimeout(() => { if (m === q && state === 'play') hud.say('Vệt vàng thì Block, vệt đỏ thì né', 2.6); }, 1500); } } }
-const skipAll = () => { thoiBao(); if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
+const skipAll = () => { if (nhan.on) return nhan.qua(); thoiBao(); if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
 function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (m.big !== undefined) { lair.hetPhim(m); if (m.phase === 'fight') { aimAtFoe(); if (m.big > 1) lair.am(m); } } if (state === 'play') hud.show(true); tapped.clear(); }
 
 // ---------- Máy quay ----------
@@ -448,7 +454,8 @@ function frame(ms) {
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
   if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room ? room.drop() : stopMatch('Mất kết nối với chủ phòng.', ['Về màn chính', quitRoom]); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   if (m) { const t = [fps.text, net && `Trễ mạng ${Math.round((room ?? hoi).ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
-  const now = (U.uTime.value += dt * pace); if (state === 'menu' || (!inCut && (m?.phase === 'ready' || m?.phase === 'over' || (m?.big !== undefined && m.f[m.big].invuln > 0 && !m.shots.length && !m.zones.length)))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
+  const now = (U.uTime.value += dt * pace); if (state === 'menu' || nhan.on || (!inCut && (m?.phase === 'ready' || m?.phase === 'over' || (m?.big !== undefined && m.f[m.big].invuln > 0 && !m.shots.length && !m.zones.length)))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
+  if (nhan.on) return nhan.chay(dt, now);
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
     if (state !== 'play') acc = 0; const back = freeze > 0 ? 0 : 1 - acc / DT;
@@ -489,7 +496,7 @@ setTimeout(async () => {
 window.__game = { vet,
   get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store, closet, pick,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level, trum: false }); names(); choose(null); begin(); }, choose,
-  async trum(ids, level = 'vua') { Object.assign(pick, { me: ids[0], level, trum: true }); await lair.load(); names(); choose(null); team = ids.length > 1 ? ids : null; begin(); }, lair, mates(fn) { mates = fn; },
+  async trum(ids, level = 'vua') { Object.assign(pick, { me: ids[0], level, trum: true }); await lair.load(); names(); choose(null); team = ids.length > 1 ? ids : null; begin(); }, lair, nhan, mates(fn) { mates = fn; },
   look(y, p) { yaw = y; pitch = p; }, foe(fn) { bot = fn; }, get yaw() { return yaw; },
   run(s, hz = 60) { stage.renderer.setAnimationLoop(null); for (let i = 0; i < s * hz; i++) frame(last + 1000 / hz); last = performance.now(); return m && { phase: m.phase, t: m.tick, hp: m.f.map((f) => Math.round(f.hp)), at: m.f.map((f) => [f.x, f.y, f.z].map((v) => +v.toFixed(1))) }; },
   live() { last = performance.now(); stage.renderer.setAnimationLoop(frame); },

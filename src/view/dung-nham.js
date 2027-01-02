@@ -51,7 +51,7 @@ export function createNham(P, T) {
   const gom = [nui(P.geo.nui0, false), nui(P.geo.nui0, false, { n: 1 }), nui(P.geo.nui0, false, { n: 1, nhe: true }), thu(P, 'steed')];
   // Kẻ thua hoá tượng đá núi lửa: k 0 là người thường, 1 là đá hẳn
   const hoaDa = (F, k) => hoa(F, 'nham', k, 'float e=fbm3(vG.xy*5.+vG.z*4.),on=smoothstep(e-.12,e+.02,uHoa*1.15),r=smoothstep(.10,.0,abs(e-uHoa*1.15+.05)); vec3 q=voro(vG.xy*9.+vG.z*7.); float l=dot(c,vec3(.3,.5,.2)); vec3 d=vec3(.012,.010,.011)+vec3(.10,.085,.08)*l; d=mix(d,vec3(2.2,.38,.03),smoothstep(.07,.01,q.y)*(.25+.55*(1.-uHoa)+.2*sin(uTime*2.+e*9.))); return mix(c,d,on)+vec3(2.6,.7,.08)*r*step(.01,uHoa)*(1.-uHoa*uHoa);');
-  return { ...K, zone, ho, hoaDa, matHo, cot, tan, bom, khoi, lua, nui, thu, da: THAN, bui: TRO, than: 0.9, nut: [2.6, 0.70, 0.07], loe: [2.8, 1.15, 0.26],
+  return { ...K, zone, ho, hoaDa, matHo, cot, tan, bom, lua, nui, thu, da: THAN, bui: TRO, than: 0.9, nut: [2.6, 0.70, 0.07], loe: [2.8, 1.15, 0.26],
     warm: () => [...K.warm(), ...gom, mesh(QUAD, HO_V, HO_F, PRE, {}, 2), mesh(COT, COT_V, COT_F, PRE, { uR: { value: new THREE.Vector2(1, 1) } }, 4), ...['arc'].map((g) => art0.dai(g, 'giong+', false))],
     on(e, m, foe, now, lean, id) {
       const f = m.f[e.by], yaw = f ? f.yaw + PI : 0, dx = S(yaw), dz = C(yaw), q = { x: e.x, y: e.y ?? 0, z: e.z }, at = [e.x, (e.y ?? 0) + 0.5, e.z], thap = (e.y ?? 0) < 0.4, r0 = K.on(e, m, foe, now, lean, id);
