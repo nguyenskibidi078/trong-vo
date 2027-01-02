@@ -4,7 +4,7 @@
 const cache = new Map(), LUA = /vec3 fire\(float h\)\{[^}]*\}/;
 const pha = (f, g, foe) => { const k = g + (foe ? 1 : 0) + f; if (!cache.has(k)) { if (cache.size > 200) cache.clear(); cache.set(k, `${f.replace('void main()', 'void goc_()')}\nvec3 nhuom_(vec3 c,float a){ ${g} }\nvoid main(){ goc_(); gl_FragColor.rgb=${foe ? 'mix(nhuom_(gl_FragColor.rgb,gl_FragColor.a),gl_FragColor.rgb,.5)' : 'nhuom_(gl_FragColor.rgb,gl_FragColor.a)'}; }`); } return cache.get(k); };
 export function nhuom(o, k, foe) { // địch mặc thì giữ nửa màu hồng báo nguy hiểm
-  const g = k?.nhuom, lua = k?.lua; if ((!g && !lua) || !o) return o;
+  const g = k?.nhuom, lua = typeof k?.lua === 'string' && k.lua; if ((!g && !lua) || !o) return o;
   o.traverse((m) => { const q = m.material; if (!q?.isShaderMaterial || q.userData.nhuom || m.userData.nguyen || !q.fragmentShader.includes('void main()')) return; q.userData.nhuom = true; if (lua) q.fragmentShader = q.fragmentShader.replace(LUA, lua); if (g) q.fragmentShader = pha(q.fragmentShader, g, foe); q.needsUpdate = true; }); return o;
 }
 // Thay vài đoạn trong shader của một vật, báo lỗi ngay nếu đoạn gốc đã đổi

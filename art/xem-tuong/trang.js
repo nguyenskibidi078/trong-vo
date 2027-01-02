@@ -117,6 +117,16 @@ for (const k in HERO) if (!k.endsWith('+')) Object.assign(HERO[k].acts, { vao: [
 HERO['thuy-long'] = { name: 'Long Vương', acts: { ...HERO.thuy.acts,
   atk: ['Đánh thường', 'Siêu đao miệng rồng, vệt chém viền vàng. Đòn trúng thì tóe vàng.'], z: ['Ba Kiếm Ngư', 'Ba con rồng nước nhỏ phóng nối nhau.'], x: ['Vòi Bạch Tuộc', 'Rồng nước cuộn quanh xoáy rồi siết vào giữa.'], c: ['Cưỡi Cá Mập', 'Cưỡi rồng nước lao xuyên qua địch.'], v: ['Cá Voi Phá Sóng', 'Rồng từ dưới sân cõng địch lên cao rồi lao đầu xuống.'], f: ['Dâng Nước', 'Sóng cuộn cả đàn rồng ập tới.'], phim: ['Phim chiêu cuối', 'Rồng vươn qua trăng, cúi xuống nhìn địch rồi đớp.'],
   vao: ['Ra sân', 'Rồng phá nước vọt lên, chúi xuống tan thành người.'], mung: ['Kết liễu', 'Rồng quấn kẻ thua treo lên, chầu ngọc trên tay.'] } };
+HERO['son-lua'] = { name: 'Hỏa Diệm Sơn', acts: { ...HERO.son.acts,
+  atk: ['Đánh thường', 'Rìu kéo theo dải lửa, nhát cuối nứt sân cho dung nham phụt lên.'], z: ['Gà Chín Cựa', 'Gà dung nham lao tới đâu đất cháy tới đó.'], x: ['Dời Núi', 'Vách đá núi lửa mọc lên, khe nứt chảy lửa.'], c: ['Ngựa Chín Hồng Mao', 'Ngựa dung nham ủi địch đi.'], v: ['Voi Chín Ngà', 'Mỗi cú giậm một vành cột lửa lan ra.'], f: ['Núi Cao Bấy Nhiêu', 'Vòng núi lửa khép lại quanh địch.'], phim: ['Phim chiêu cuối', 'Núi lửa đội đất mọc lên, địch đứng giữa lòng miệng núi.'],
+  vao: ['Ra sân', 'Đá núi lửa nứt ra thành người.'], mung: ['Kết liễu', 'Kẻ thua hóa tượng đá núi lửa.'] } };
+HERO['giong-nga'] = { name: 'Tre Ngà', acts: { ...HERO.giong.acts,
+  atk: ['Đánh thường', 'Giáo tre ngà, nhát cuối tre đâm lên theo hướng đánh.'], z: ['Giáo Xuyên Trận', 'Ngọn giáo phóng tới đâu tre vàng mọc tới đó.'], x: ['Ngựa Sắt Đi Về', 'Ngựa ngà bờm lửa ngọc húc đi húc về.'], c: ['Múa Giáo Che Thân', 'Múa giáo thành vành lửa ngọc và lá tre.'], v: ['Ghim Giáo Ngựa Giày', 'Tre ghim địch rồi ngựa ngà giày qua.'], phim: ['Lên Ngựa', 'Rừng tre vọt lên, ngựa ngà phi ra từ vòng ấn.'],
+  vao: ['Ra sân', 'Búp măng khổng lồ nở ra.'], mung: ['Kết liễu', 'Kẻ thua bị nhốt trong lồng tre treo trên cây tre cong.'] } };
+HERO['giong-nga+'] = { name: 'Tre Ngà cưỡi ngựa', acts: { ...HERO['giong+'].acts, phim: ['Phim chiêu cuối', 'Tre hất địch lên khỏi tầng mây, ngựa phi dọc thân tre rồi bổ xuống.'] } };
+HERO['ho-nguyet'] = { name: 'Trăng Máu', acts: { ...HERO.ho.acts,
+  atk: ['Đánh thường', 'Đại kiếm vành trăng, nhát cuối liềm đá trăng dựng lên.'], z: ['Trăng Khuyết', 'Ba vầng trăng máu quay quanh người.'], x: ['Miệng Vực', 'Hút hết vào rồi bắn cả vầng trăng ra.'], c: ['Lỗ Sâu', 'Tám tuần trăng sáng dọc đường độn thổ.'], v: ['Nhật Thực', 'Trăng máu treo trên đầu, nứt dần rồi vỡ đôi.'], phim: ['Phim chiêu cuối', 'Trăng sà xuống sát đất, một nhát chém đôi mặt trăng.'],
+  vao: ['Ra sân', 'Tám tuần trăng chập lại thành trăng máu rồi vỡ.'], mung: ['Kết liễu', 'Hai nửa mặt trăng ập lại nhốt kẻ thua.'] } };
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 
@@ -147,7 +157,7 @@ async function start() {
     try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; const at = ao ? [...$('acts').children].find((b) => b.ariaPressed === 'true')?.id.slice(5) ?? 'all' : 'all'; acts(at); show.who(k); show.pick(at); }
     catch (e) { console.warn(e); if (wish !== k) return; who.value = wish = hero; $('note').textContent = `Chưa tải được ${HERO[k].name}. Bạn chọn lại khi mạng khỏe hơn nhé.`; }
   };
-  $('ao').hidden = !ao; if (ao) group('ao', LIST.map((k) => [k, goc(k) === k ? `${HERO[k].name} thường` : HERO[k].name]), (k) => { who.value = k; who.onchange(); }, hero);
+  $('ao').hidden = !ao; if (ao) group('ao', LIST.map((k) => [k, goc(k.replace('+', '')) === k.replace('+', '') ? `${HERO[k].name} thường` : HERO[k].name]), (k) => { who.value = k; who.onchange(); }, hero);
   group('side', [['0', 'Mình đánh'], ['1', 'Bị đánh']], (k) => { sound.wake(); show.side(k); }, '0'); group('ground', [['sao', 'Trời sao'], ['toi', 'Sơn mài'], ['sang', 'Tranh giấy']], (k) => { sound.wake(); show.ground(k); }, 'sao');
   const slow = $('slow'); slow.onclick = () => { const on = slow.getAttribute('aria-pressed') !== 'true'; slow.setAttribute('aria-pressed', on); show.pace(on ? 0.35 : 1); };
   const near = $('near'); near.onclick = () => { const on = near.getAttribute('aria-pressed') !== 'true'; near.setAttribute('aria-pressed', on); show.near(on); };
