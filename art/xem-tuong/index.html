@@ -26,7 +26,7 @@ select{min-height:44px;grid-column:1/-1;padding:4px 10px;border:1px solid var(--
 :is(button,select):focus-visible{outline:3px solid #fff;outline-offset:2px}
 #note{margin:0;max-width:44ch;font-size:16px;color:var(--ink);text-shadow:0 1px 3px #000}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center}
-#load p{margin:0;max-width:34ch}
+#load p{margin:0;max-width:34ch}#loi{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 #load strong{font:700 34px/1.1 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
 progress{width:min(280px,70vw);height:8px;margin:auto;accent-color:var(--gold)}
 body:not(.ready) :is(#top,#panel),.ready #load,[hidden]{display:none!important}
@@ -36,7 +36,7 @@ body:not(.ready) :is(#top,#panel),.ready #load,[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><strong>TÊN_TRANG</strong><p id="wait" role="status">Đang tải trang</p><progress id="bar" max="1" value="0" aria-label="Tiến độ tải"></progress></div>
+<div id="load"><strong>TÊN_TRANG</strong><p id="wait" role="status">Đang tải trang</p><progress id="bar" max="1" value="0" aria-label="Tiến độ tải"></progress><p id="loi" hidden></p></div>
 <header id="top"><h1><span id="name">TÊN_TƯỚNG</span></h1><p id="note">TÊN_TRANG</p></header>
 <main id="panel">
 <select id="who" aria-label="Tướng" hidden></select>
@@ -46,6 +46,6 @@ body:not(.ready) :is(#top,#panel),.ready #load,[hidden]{display:none!important}
 <div class="pick" id="more" role="group" aria-label="Khác"><button type="button" id="slow" aria-pressed="false">Chậm</button><button type="button" id="near" aria-pressed="false">Lại gần</button><button type="button" id="mute" aria-pressed="false">Tắt tiếng</button></div>
 <div class="pick" id="ground" role="group" aria-label="Nền sân"></div>
 </main>
-<script type="module" src="xem.js"></script>
+<script type="module" src="xem.js" onerror="wait.textContent='Chưa tải được trang. Bạn mở lại khi mạng khỏe hơn nhé.'"></script>
 </body>
 </html>

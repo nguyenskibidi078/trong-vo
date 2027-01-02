@@ -152,18 +152,21 @@ function hear(m, e) {
   else if (e.t === 'hit') sfx((e.dmg >= 90 ? 'heavy_' : e.dmg >= 25 ? 'hit_' : 'nick_') + id, 1); else if (e.t === 'land') sfx(e.kind); else if (e.t === 'dash') sfx('dash_' + id); else if (e.t === 'cut') sound.cut(mac(e.by, e.id) + (e.reel ? ':' + e.reel : '+'), e.id);
 }
 
+let luc = 'mở cảnh 3D', mat = false; // đang làm tới đâu, và card hình có vừa bị thu hồi không: để màn báo lỗi nói được lý do
+const nho = (f) => { try { return f(sessionStorage); } catch { return false; } };
 async function start() {
   const LIST = __TUONG__, stage = buildStage(), cuts = buildCutscenes(stage), closet = createCloset(() => {}), show = createShow(stage, (id) => closet.make(id), {}, FOE, cuts), store = createStore({ fx: show.sides.moi.fx, cuts, stage });
   let hero = LIST[0], wish = hero, H = HERO[hero]; const bare = (id) => id.replace('+', '');
   // Đủ đồ của một tướng: người, đối thủ, bộ hiệu ứng và tiếng
   async function ready(id, tell) { const pair = [...new Set([goc(id), id, FOE(id)])], from = performance.now(); done = 0; want = store.live.has('chung') ? 7 : 13; sound.need(id); closet.want(...pair); store.want(...new Set([goc(id), id])); while (!store.ready || !pair.every(closet.has)) { tell(Math.min(1, done / want)); if (performance.now() - from > 90000) throw new Error('mạng'); await nap(120); store.settle(); } store.settle(); }
+  stage.renderer.domElement.addEventListener('webglcontextlost', () => { mat = true; }); luc = 'tải đồ';
   await ready(bare(hero), (k) => say(0.7 * k, 'Đang tải'));
-  say(0.72, 'Đang dựng sân'); const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool();
+  say(0.72, 'Đang dựng sân'); luc = 'dựng sân'; const cool = show.sides.moi.fx.warm(); stage.cam.position.set(0, 2, 9); stage.cam.lookAt(0, 1, 0); await Promise.all([stage.compile(stage.scene), stage.compilePost(), stage.bake((k) => say(0.72 + 0.25 * k, 'Đang dựng sân'))]); cool(); luc = 'bày nút';
   const room = () => { const p = $('panel').getBoundingClientRect(), h = innerHeight, w = innerWidth, side = p.height > h * 0.6 && p.width < w * 0.6; show.pad(side ? 0 : $('top').getBoundingClientRect().bottom / h * 0.6, side ? 0 : (h - p.top) / h, side ? (w - p.left) / w : 0); };
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));
   show.onTurn((_, k) => { sound.still(); $('name').textContent = H.acts[k][0]; $('note').textContent = H.acts[k][1]; for (const b of $('acts').children) b.toggleAttribute('data-now', b.id === `acts-${k}`); }); show.onEvent((_, e) => hear(show.match, e));
   const acts = (at = 'all') => group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, at); acts();
-  const who = $('who'); ao = LIST.some((k) => goc(k) !== k); who.hidden = ao || LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
+  const who = $('who'), ao = LIST.some((k) => goc(k) !== k); who.hidden = ao || LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
   who.onchange = async () => {
     const k = wish = who.value; sound.wake();
     try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; const at = ao ? [...$('acts').children].find((b) => b.ariaPressed === 'true')?.id.slice(5) ?? 'all' : 'all'; acts(at); show.who(k); show.pick(at); }
@@ -176,7 +179,13 @@ async function start() {
   const mute = $('mute'); mute.onclick = () => { sound.wake(); mute.setAttribute('aria-pressed', sound.toggle()); };
   const c = stage.renderer.domElement; let px = 0, py = 0, id = null; c.addEventListener('pointerdown', (e) => { sound.wake(); if (id !== null) return; id = e.pointerId; px = e.clientX; py = e.clientY; c.setPointerCapture(id); }); c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; show.drag((e.clientX - px) * -0.008, (e.clientY - py) * 0.004); px = e.clientX; py = e.clientY; }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, (e) => { if (e.pointerId === id) id = null; });
   addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') show.drag(e.key === 'ArrowLeft' ? 0.12 : -0.12, 0); }); document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
-  document.body.classList.add('ready'); room(); const tuner = createTuner(() => stage.scale, stage.quality); show.who(hero); show.ground('sao'); show.show('moi'); show.pick('all'); let last = performance.now();
+  nho((q) => q.removeItem('thu')); luc = 'diễn'; document.body.classList.add('ready'); room(); const tuner = createTuner(() => stage.scale, stage.quality); show.who(hero); show.ground('sao'); show.show('moi'); show.pick('all'); let last = performance.now();
   stage.renderer.setAnimationLoop((now) => { const raw = now - last; if (raw < 10) return; last = now; if (raw < 400) tuner(raw); show.step(Math.min(raw / 1000, 0.05)); show.render(); });
 }
-start().catch((e) => { console.error(e); $('bar').hidden = true; $('wait').textContent = navigator.onLine === false || e.message === 'mạng' ? 'Mạng yếu quá nên chưa tải xong. Bạn mở lại trang khi có mạng nhé.' : 'Máy này chưa dựng được cảnh 3D. Bạn thử mở bằng Chrome mới nhất nhé.'; });
+// Lỗi thì nói rõ vì sao, để chụp màn hình gửi về là biết hỏng ở đâu
+start().catch((e) => {
+  console.error(e); if (mat && nho((q) => { if (q.getItem('thu')) return false; q.setItem('thu', '1'); return true; })) return location.reload(); // card hình bị thu hồi giữa lúc tải: tự mở lại đúng một lần
+  $('bar').hidden = true; const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  $('wait').textContent = navigator.onLine === false || e.message === 'mạng' ? 'Mạng yếu quá nên chưa tải xong. Bạn mở lại trang khi có mạng nhé.' : !gl ? 'Trình duyệt này chưa bật 3D. Bạn thử mở bằng Chrome mới nhất nhé.' : mat ? 'Máy vừa hết chỗ cho hình 3D. Bạn đóng bớt ứng dụng rồi mở lại trang nhé.' : 'Trang bị lỗi khi đang dựng. Bạn chụp màn hình này gửi lại để sửa nhé.';
+  const p = $('loi'); p.hidden = false; p.textContent = `Lỗi lúc ${luc}: ${String(e?.message ?? e).slice(0, 160)}${gl ? ` (${String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60)})` : ''}`;
+});
