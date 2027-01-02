@@ -13,7 +13,7 @@ import { LITE } from '../../src/view/prefs.js';
 import { buildTramYeu } from '../../src/view/phim-lac.js';
 import { moYeu } from '../../src/view/yeu.js';
 
-export const LAU = 7.0, DICH = 'son'; const PI = Math.PI, VO = { uu: () => 0, tries: 6 }, CHO = [[0, 4.5], [0, -4.5]];
+export const LAU = 7.4, DICH = 'son'; const PI = Math.PI, VO = { uu: () => 0, tries: 6 }, CHO = [[0, 4.5], [0, -4.5]];
 export async function dungPhim(stage, tell = () => {}) {
   let xong = 0; const TONG = 20, dem = async (p) => { const r = await p; tell(Math.min(1, ++xong / TONG)); return r; }, bin = async (n) => inflate(await dem(pull(n, VO))), anh = async (n, srgb, rong = 0) => texture(await dem(image(n, rong, VO)), srgb);
   const nguoi = async (id) => { const [raw, color, bump, stuff] = await Promise.all([bin(`tuong/${id}.bin`), anh(`tuong/${id}-mau.webp`, true), anh(`tuong/${id}-noi.webp`, false, LITE ? 512 : 0), anh(`tuong/${id}-chat.webp`, false)]); const f = MOI[id](unpack(raw), { color, bump, stuff }); f.root.visible = false; return f; };
