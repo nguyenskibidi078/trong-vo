@@ -89,7 +89,7 @@ export const KITS = {
     f: { name: 'Nỏ Thần Kim Quy', range: 26, cos: 0.9, delay: s(0.5), lock: s(0.2), turn: 5 }, // thành xoay theo địch, đứng lại lock nhịp cuối rồi mới bắn: chạy ngang không thoát, phải lướt
   },
   ly: { // đôi vuốt đồng: nhanh mà ít máu, đánh vào lưng địch thì đau hơn. Lướt xuyên qua người rồi cào từ phía sau, mê hoặc cho địch đứng yên mà vòng ra lưng
-    name: 'Hồ Ly Tinh', world: 1, home: [-0.866, -0.5], hp: 1100, speed: 1.12, atk: 3,
+    name: 'Hồ Ly Tinh', world: 1, home: [-0.866, -0.5], hp: 1120, speed: 1.12, atk: 3,
     basic: { wind: s(0.06), gap: s(0.2), dmg: [15, 15, 18, 30], stun: s(0.28), lunge: [9, 9, 10, 13], push: 6 }, // nhát dày nên từng nhát nhẹ, cộng lại ngang bộ đòn chung. Khựng ngắn hơn hai lần giãn cách để trúng hai nhát là lướt ra được như với tướng khác
     back: { more: 1.3, cos: -0.2 }, // cos: người đánh đứng lệch ra sau lưng địch quá mức này thì đòn được nhân more
     z: { name: 'Vuốt Hồ', cd: s(6), wind: s(0.06), dist: 5.6, time: s(0.15), r: 1.3, dmg: [34, 38, 52], stun: s(0.38), up: 3, again: s(0.9), move: 0.6 }, // cào trúng thì trong again nhịp được lướt tiếp, tối đa ba lần

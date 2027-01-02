@@ -7,6 +7,14 @@ import { PREFS, keyName, store } from './prefs.js';
 
 // heroes: tướng mới, mỗi người một câu, bản không có tướng mới thì bỏ. list: [tên, lời], lời là hàm thì được tính lúc mở bảng
 export const NEWS = [
+  { day: '2/1/2027', name: 'Tự ngắm lấy, vào game nhanh hơn',
+    list: [
+      ['Ngắm', () => TOUCH ? 'Máy quay không còn tự khóa vào địch, chạm chiêu cũng không tự trúng. Vuốt nửa phải màn hình để xoay, đưa địch vào tâm rồi hãy chạm. Kéo từ nút chiêu để chọn hướng vẫn như cũ.' : 'Máy quay không còn tự khóa vào địch sau khi lướt. Bạn tự ngắm lấy.'],
+      ['Hồ Ly Tinh', 'Bầy Hồ Ly bấm được bất cứ lúc nào đủ nộ. Bấm trong nửa giây sau khi trúng đòn mới phản được, bấm hụt thì mất nửa nộ.'],
+      ['Bạch Hồ', 'Hiệu ứng chiêu làm lại hết: lưỡi băng rủ nhũ, bông tuyết nở chỗ trúng đòn, mặt sân kết băng.'],
+      ['Trang phục', 'Máy cũng biết diện đồ. Trong phòng huấn luyện chọn được trang phục cho mình và cho hình nộm.'],
+      ['Mạng yếu', 'Vào game nhanh hơn, trận online đỡ khựng. Áo choàng bay mềm hơn. Trên điện thoại phải xoay ngang để chơi.'],
+    ] },
   { day: '2/1/2027', name: 'Đánh trùm, trang phục, huấn luyện',
     list: [
       ['Đấu trùm', 'Hạ Chằn Tinh một mình hoặc cùng bạn bè. Vệt vàng thì Block, vệt đỏ thì né.'],
