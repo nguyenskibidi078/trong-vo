@@ -20,7 +20,16 @@ export const BO = {
   'ly-bach': { cua: 'ly', cap: 4, ten: 'Bạch Hồ', dai: 'tuong/ly-bach-dai.webp', tron: 'fx/bach-tron.webp', mau: ['#5fd0ff', '#f4fbff', '#c9303c', '#16306e', '#0b1226'], ke: 'Cáo tuyết chín đuôi: tóc bạc tai cáo, áo lụa trắng nhuộm dần xuống xanh đêm, ngọn đuôi cháy lửa băng, vuốt đúc bằng băng.', ha: 'Chín đuôi phủ tuyết' },
   'giong-nga': { cua: 'giong', cap: 4, ten: 'Tre Ngà', dai: 'tuong/giong-nga-dai.webp', tron: 'fx/nga-tron.webp', mau: ['#7dff5a', '#fff0a8', '#3f9a2c', '#0b3318', '#08170d'], ke: 'Giáp nan tre đằng ngà, măng vàng quanh đầu, đôi cánh lá tre sau vai và cây giáo tre ngà.', ha: 'Tre Ngà vươn tới trời' },
 };
-export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, boCua = (id) => Object.keys(BO).filter((k) => BO[k].cua === id);
+// Ba cấp thấp: tướng nào cũng có đủ, dùng chung lưới với bản thường (luoi), chỉ tô lại bằng art/cap.py. Mỗi tướng một hoa văn: [tên, tả, màu chỉ thổ cẩm]
+const VAN = {
+  thuy: ['Sóng Nước', 'sóng vảy chồng lớp', '#18a6b4'], hoa: ['Cúc Dây', 'hoa cúc dây', '#d5283a'], ho: ['Mây Trăng', 'trăng tròn trong mây cuộn', '#b03bb5'], giong: ['Trúc Xanh', 'thân tre và chùm lá', '#e2452c'],
+  son: ['Ba Vì', 'ba ngọn núi chồng', '#4fa33a'], loi: ['Hồi Văn Sấm', 'hồi văn sấm xen tia sét', '#4a63d8'], cao: ['Mai Rùa', 'mai rùa sáu cạnh', '#d8341f'], ly: ['Sen Dây', 'sen dây', '#e23a6e'],
+};
+const THAP = [null, ['men', '#9cc6ff', (v) => `Gốm men trắng vẽ lam hoa văn ${v}, vải nhuộm chàm.`], ['cam', '#ffc46b', (v) => `Vải dệt tay từng mũi, giáp da chạm bạc hoa văn ${v}.`], ['vang', '#f7c559', (v) => `Gỗ sơn đỏ chạm nổi ${v} rồi dát vàng.`]];
+for (const [h, [ten, v, chi]] of Object.entries(VAN)) THAP.forEach((T, i) => { if (T) BO[`${h}-${T[0]}`] = { cua: h, cap: i, luoi: h, ten: `${CAP[i].ten} ${ten}`, mau: i === 2 ? [chi, '#fff4d6', chi, '#1a1420', '#120e16'] : undefined, ke: T[2](v), ha: [, , `Thổ cẩm ${ten}`, `Vàng son ${ten}`][i] }; });
+export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, boCua = (id) => Object.keys(BO).filter((k) => BO[k].cua === id).sort((a, b) => BO[a].cap - BO[b].cap);
+// Tệp hình của một bộ: cấp thấp mượn lưới của bản thường, và cả ảnh lồi lõm nếu chưa chạm nổi
+export const tep = (id, k) => (BO[id]?.luoi && (k === '.bin' || (k === '-noi.webp' && BO[id].cap < 3)) ? BO[id].luoi : id) + k;
 
 // ---------- Ai đang mặc gì trong trận ----------
 const dang = ['', '']; // mã trang phục của bên 0 và bên 1, trống là bản thường

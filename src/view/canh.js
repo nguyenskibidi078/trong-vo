@@ -57,7 +57,7 @@ export function createCanh({ cuts, fx, sound, color }) {
     ha(m, men, ME, who, ko, cam) {
       mode = ko ? 'ha' : 'mung'; t = 0; win = who; mine = who === ME; went = false; dark = U.uDark.value; from.copy(cam.position); cam.getWorldDirection(see).multiplyScalar(6).add(cam.position);
       k.copy(men[who].fig.root.position); v.copy(men[1 - who].fig.root.position); d.copy(v).sub(k).setY(0); if (d.lengthSq() < 0.01) d.set(0, 0, 1); d.normalize(); r.set(-d.z, 0, d.x); if (from.clone().sub(v).dot(r) < 0) r.negate(); // quay vòng từ phía máy quay đang đứng
-      if (ko) CANH[fx.kit(mac(who, m.f[who].id)) ? mac(who, m.f[who].id) : m.f[who].id]?.ha?.(fx, v, d);
+      if (ko) { const b = mac(who, m.f[who].id); (CANH[fx.kit(b) ? b : ''] ?? CANH[m.f[who].id])?.ha?.(fx, v, d); }
     },
     // Trả về 'song' lúc còn vẽ người thật trên sân, còn lại là đang chiếu phim. xong: tới lúc hiện bảng điểm
     chay(m, men, dt, cam, post) {

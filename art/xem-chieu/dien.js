@@ -9,7 +9,7 @@ import { createMatch, idle, step } from '../../src/sim/match.js';
 import { doll, mountUp } from '../../src/sim/skills.js';
 import { KITS, RULES, TICK, kitOf, tone } from '../../src/sim/data.js';
 import { CANH } from '../../src/view/canh.js';
-import { goc, mac, sap } from '../../src/view/trangphuc.js';
+import { BO, goc, mac, sap } from '../../src/view/trangphuc.js';
 
 const PI = Math.PI, DT = 1 / 60, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tap = (k, ...at) => (t) => ({ [k]: at.includes(t) }), hold = (k, a, b) => (t) => ({ [k]: t >= a && t < b });
 // d: đứng cách nhau, end: số nhịp của một lượt, off: địch đứng lệch sang bên cho chiêu chạy hết đường, aim: 'thẳng' là ngắm thẳng về trước
@@ -33,6 +33,7 @@ export const ACT = {
 };
 for (const k in ACT) if (!k.endsWith('+')) for (const r of ['vao', 'mung']) ACT[k][r] = { d: 9, end: 170, keys: () => ({}), now: 1, reel: r, film: 1 }; // màn ra sân và màn kết liễu
 Object.assign(ACT, { 'thuy-long': ACT.thuy, 'son-lua': ACT.son, 'giong-nga': ACT.giong, 'giong-nga+': ACT['giong+'], 'ho-nguyet': ACT.ho, 'hoa-diep': ACT.hoa, 'loi-trong': ACT.loi, 'cao-quy': ACT.cao, 'ly-bach': ACT.ly }); // trang phục: cùng luật, chỉ khác hình và tiếng
+for (const k in BO) if (BO[k].luoi) { ACT[k] ??= ACT[BO[k].cua]; if (ACT[BO[k].cua + '+']) ACT[k + '+'] ??= ACT[BO[k].cua + '+']; }
 const POSE = { thuyz: ['castA', 'castB', 'castC'], thuyx: ['stir'], thuyc: ['surf'], thuyv: ['plunge'], thuyf: ['heave'], hoaz: ['unroll'], hoax: ['flick'], hoac: ['rise'], hoav: ['paint'], hoaf: ['stroke'], hoz: ['reap'], hox: ['gape'], hoc: ['slip', 'grasp'], hov: ['eclipse'], hof: ['push'], giongz: ['stabC'], giongx: ['rally'], giongc: ['wheel'], giongv: ['hurl'], giongf: ['ignite'], 'giong+z': ['sweepR', 'sweepL', 'sweepV'], 'giong+x': ['breathe'], 'giong+c': ['bound'], 'giong+v': ['wrench'], 'giong+f': ['release'], sonz: ['loose'], sonx: ['prise'], sonc: ['canter'], sonv: ['stamp'], sonf: ['uplift'], loiz: ['smite'], loix: ['summon'], loic: ['bolt', 'bolt'], loiv: ['storm'], loif: ['skyfall'], caoz: ['spray'], caox: ['toss'], caoc: ['vault'], caov: ['loft'], caof: ['oracle'], lyz: ['lungeA', 'lungeB', 'lungeC'], lyx: ['charm'], lyc: ['wrest'], lyv: ['tails'], lyf: ['howl'] };
 const CHAIN = { thuy: ['flowR', 'flowL', 'flowS', 'flowV'], hoa: ['brushR', 'brushL', 'brushS', 'brushV'], ho: ['voidR', 'voidL', 'voidS', 'voidV'], giong: ['stabA', 'buttL', 'reapG', 'pound'], 'giong+': ['sweepR', 'sweepL', 'sweepR', 'sweepV'], son: ['hewR', 'hewL', 'hewS', 'hewV'], loi: ['maulR', 'maulL', 'whirl', 'smash'], cao: ['snapA', 'snapB', 'snapA', 'brace'], ly: ['rakeR', 'rakeL', 'twist', 'rend'] };
 const STAY = { canter: 0.5, bolt: 0.2, skyfall: 0.5 };
@@ -50,7 +51,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   const order = () => Object.keys(ACT[hero]).filter((k) => !ACT[hero][k].skip), idOf = () => goc(hero.replace('+', ''));
   const wind = (M, key, wu) => { M.g = { key, wu, t: 0, go: false }; M.flow.cut(24); }, swing = (M, key) => { M.g = { key, wu: 0, t: 0, go: true }; M.flow.cut(42); };
 
-  const roll = (e, fx) => { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.g = null; }); const bo = mac(e.by, e.id); film = { t: 0, len: e.reel ? CANH[bo][e.reel] : RULES.cut[e.id] / TICK, them: e.reel === 'mung' ? 1.6 : 0.5, id: e.id }; cuts.start(men[e.by].fig, men[1 - e.by].fig, e.reel ? `${bo}:${e.reel}` : bo, e.by === 0, ver === 'cu'); };
+  const roll = (e, fx) => { fx.clear(); men.forEach((M) => { M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.g = null; }); const ao = mac(e.by, e.id), bo = e.reel && !CANH[ao] ? e.id : ao; film = { t: 0, len: e.reel ? CANH[bo][e.reel] : RULES.cut[e.id] / TICK, them: e.reel === 'mung' ? 1.6 : 0.5, id: e.id }; cuts.start(men[e.by].fig, men[1 - e.by].fig, e.reel ? `${bo}:${e.reel}` : bo, e.by === 0, ver === 'cu'); };
   const cutOff = () => { if (!film) return; cuts.end(); stage.clearPost(); film = null; cam.clearViewOffset(); };
   function begin() {
     cutOff();
@@ -108,7 +109,7 @@ export function createShow(stage, figs, kits = {}, foeId = (id) => (id === 'son'
   }
   const both = () => { if (mode === 'both') ver = 'cu'; begin(); };
   return {
-    sides, body, get ver() { return ver; }, get skill() { return skill; }, get hero() { return hero; }, get age() { return t; }, get match() { return m; }, onTurn(f) { turn = f; }, onEvent(f) { log = f; },
+    sides, body, quen(id) { for (const k in bodies) if (k.startsWith(id + '/')) { bodies[k].fig.root.removeFromParent(); bodies[k].fig.root.traverse((o) => o.skeleton?.dispose()); delete bodies[k]; } }, get ver() { return ver; }, get skill() { return skill; }, get hero() { return hero; }, get age() { return t; }, get match() { return m; }, onTurn(f) { turn = f; }, onEvent(f) { log = f; },
     who(h) { hero = h; if (!ACT[h][skill]) skill = 'z'; both(); }, pick(k) { pickKey = k; if (k !== 'all') skill = k; both(); }, show(k) { mode = k; ver = k === 'both' ? 'cu' : k; begin(); }, side(k) { role = +k; both(); }, ground(k) { world = k; both(); }, pace(k) { slow = k; },
     near(on) { close = on; }, // lại gần để soi động tác và nét mặt
     drag(dx, dy) { spin += dx; tip = clamp(tip + dy, -0.15, 0.7); }, pad(a, b, c) { padTop = a; padLow = b; padRight = c; }, start: begin,

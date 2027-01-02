@@ -1,7 +1,7 @@
 // Vệt quét của vũ khí: dải sáng dựng từ đúng đường mà lưỡi vừa đi qua, nên dáng vung thế nào thì vệt cong thế ấy
 import * as THREE from 'three';
 import { NOISE, OPT, shared } from './glsl.js';
-import { goc } from './trangphuc.js';
+import { BO, goc } from './trangphuc.js';
 
 const N = 40, SUB = 6, LAST = 0.15; // số lát, số lát chen giữa hai khung hình, vệt sống mấy giây
 // in, out: đầu trong và đầu ngoài của lưỡi tính dọc cán; upto: nét nào sau phần này của đòn thì thôi vẽ. Tướng nào chưa khai thì chưa có vệt
@@ -25,6 +25,8 @@ const STYLE = {
   ho: { in: -0.35, out: -1.86, upto: 0.5, k: 5, hot: [2.4, 0.95, 0.3], body: [0.05, 0.015, 0.13] },
   ly: { in: 0.02, out: -0.42, upto: 0.5, k: 6, hot: [0.45, 1.8, 1.7], body: [0.04, 0.2, 0.2] },
 };
+// Thổ Cẩm và Sơn Son Thếp Vàng: giữ dáng vệt của bản thường, đổi màu theo chỉ dệt hoặc son vàng
+for (const [id, B] of Object.entries(BO)) if (B.cap === 2 || B.cap === 3) { const m = B.cap === 2 && [1, 3, 5].map((i) => (parseInt(B.mau[0].slice(i, i + 2), 16) / 255) ** 2.2); for (const d of ['', '+']) if (STYLE[B.cua + d]) STYLE[id + d] = { ...STYLE[B.cua + d], hot: m ? m.map((v) => 0.35 + v * 2.4) : [2.6, 1.5, 0.35], body: m ? m.map((v) => v * 0.45) : [0.5, 0.03, 0.012] }; }
 const VERT = `attribute vec2 aT; varying vec2 vT; varying float vF; void main(){ vT=aT; vec4 w=modelMatrix*vec4(position,1.); vF=smoothstep(.9,3.4,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG = NOISE + /* glsl */`uniform float uTime,uFoe,uFade; uniform int uK; uniform vec3 uHot,uBody; varying vec2 vT; varying float vF;
 void main(){ float a=vT.x,v=vT.y; if(a>=1.) discard; vec3 hot=uFoe>.5?vec3(2.2,.55,1.35):uHot; float left=1.-a,n=fbm3(vec2(v*6.,a*3.5-uTime*3.)),body=smoothstep(a*1.05,a*1.05+.35,n*.6+v*.62)*smoothstep(0.,.45,v); vec3 c=mix(uBody,hot*.34,v*v)*body*left; float al=body*left*.62;

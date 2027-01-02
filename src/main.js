@@ -77,7 +77,7 @@ function bio() {
 // Tủ trang phục của tướng đang xem. Bộ chưa có vẫn ướm thử được, chỉ không mặc vào trận
 function bo() {
   const L = slot === 'me' ? boCua(cur) : [], on = thu || tu.on(cur), B = BO[on]; $('cao').hidden = !L.length; if (!L.length) return;
-  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${k ? BO[k].ten : 'Bản thường'}</button>`).join('')}</div>${B ? `<p><b>${CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ' Hạ trùm để nhận.'}</p>` : ''}`;
+  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${!k ? 'Bản thường' : BO[k].luoi ? CAP[BO[k].cap].ten : BO[k].ten}</button>`).join('')}</div>${B ? `<p><b>${B.luoi ? B.ten : CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ' Hạ trùm để nhận.'}</p>` : ''}`;
 }
 $('cao').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; thu = tu.mac(cur, k) ? '' : k; bo(); names(); showcase(); if (room) tell(); $('cao').querySelector('[aria-pressed=true]')?.focus(); };
 const read = () => { $('cskill').innerHTML = `<b>${KITS[cur][part].name}.</b> ${hint(ABOUT[cur]['zxcvf'.indexOf(part) + 1])}`; for (const b of $('ckit').children) b.setAttribute('aria-pressed', b.dataset.q === part); };

@@ -16,6 +16,7 @@ import { createDiep } from './diep.js';
 import { createSam } from './trong-sam.js';
 import { createMai } from './mai-rua.js';
 import { createTuyet } from './tuyet.js';
+import { COVET, vetCap } from './cap.js';
 
 // tex: [tên tệp, có phải màu không, có lặp không]
 const two = (k) => [[k, true], [k + '-huong', false]], pack = (k) => ({ bin, tex }) => ({ ...unpackKit(bin(k)), mau: tex(k), huong: tex(k + '-huong') });
@@ -46,3 +47,4 @@ export const KITS = {
   'ly-bach': { bin: [], tex: [['bach-tron', true]], make: ({ tex }) => { const A = { tron: tex('bach-tron') }; return { 'ly-bach': (T) => createTuyet(suong, A, T) }; } },
   'giong-nga': { bin: [], tex: [['nga-tron', true]], make: ({ tex }) => { const A = { tron: tex('nga-tron') }; let k; const once = (T) => (k ??= createNga(lua, A, T)); return { 'giong-nga': once, 'giong-nga+': once }; } },
 };
+for (const id of COVET) KITS[id] = { bin: [], tex: [], make: () => { let k; const once = (T) => (k ??= vetCap(id)(T)); return { [id]: once, ...(id.startsWith('giong') && { [id + '+']: once }) }; } }; // Thổ Cẩm và Sơn Son Thếp Vàng: chỉ đổi màu vệt chém

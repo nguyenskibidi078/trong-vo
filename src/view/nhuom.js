@@ -2,10 +2,10 @@
 // Bộ của trang phục khai nhuom: thân hàm GLSL nhận c (màu đã tính), a (độ đậm), trả về màu mới. Vật nào đã tự có màu riêng thì đặt userData.nguyen = true
 // lua: cả hàm fire() của bộ, thay cho lửa đỏ ở mọi shader có dùng nó
 const cache = new Map(), LUA = /vec3 fire\(float h\)\{[^}]*\}/;
-const pha = (f, g, foe) => { const k = g + (foe ? 1 : 0) + f; if (!cache.has(k)) { if (cache.size > 200) cache.clear(); cache.set(k, `${f.replace('void main()', 'void goc_()')}\nvec3 nhuom_(vec3 c,float a){ ${g} }\nvoid main(){ goc_(); gl_FragColor.rgb=${foe ? 'mix(nhuom_(gl_FragColor.rgb,gl_FragColor.a),gl_FragColor.rgb,.5)' : 'nhuom_(gl_FragColor.rgb,gl_FragColor.a)'}; }`); } return cache.get(k); };
+const pha = (f, g) => { const k = g + f; if (!cache.has(k)) { if (cache.size > 200) cache.clear(); cache.set(k, `${f.replace('void main()', 'void goc_()')}\nuniform float uNuaMau; vec3 nhuom_(vec3 c,float a){ ${g} }\nvoid main(){ goc_(); gl_FragColor.rgb=mix(nhuom_(gl_FragColor.rgb,gl_FragColor.a),gl_FragColor.rgb,uNuaMau); }`); } return cache.get(k); };
 export function nhuom(o, k, foe) { // địch mặc thì giữ nửa màu hồng báo nguy hiểm
   const g = k?.nhuom, lua = typeof k?.lua === 'string' && k.lua; if ((!g && !lua) || !o) return o;
-  o.traverse((m) => { const q = m.material; if (!q?.isShaderMaterial || q.userData.nhuom || m.userData.nguyen || !q.fragmentShader.includes('void main()')) return; q.userData.nhuom = true; if (lua) q.fragmentShader = q.fragmentShader.replace(LUA, lua); if (g) q.fragmentShader = pha(q.fragmentShader, g, foe); q.needsUpdate = true; }); return o;
+  o.traverse((m) => { const q = m.material; if (!q?.isShaderMaterial || q.userData.nhuom || m.userData.nguyen || !q.fragmentShader.includes('void main()')) return; q.userData.nhuom = true; if (lua) q.fragmentShader = q.fragmentShader.replace(LUA, lua); if (g) { q.fragmentShader = pha(q.fragmentShader, g); q.uniforms.uNuaMau = { value: foe ? 0.5 : 0 }; } q.needsUpdate = true; }); return o;
 }
 // Thay vài đoạn trong shader của một vật, báo lỗi ngay nếu đoạn gốc đã đổi
 export function khac(o, ...swaps) {

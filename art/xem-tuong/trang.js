@@ -8,7 +8,7 @@ import { OPT } from '../../src/view/glsl.js';
 import { tone } from '../../src/sim/data.js';
 import * as sound from '../../src/view/sound.js';
 import { createShow } from '../xem-chieu/dien.js';
-import { goc, mac } from '../../src/view/trangphuc.js';
+import { BO, CAP, capOf, goc, mac } from '../../src/view/trangphuc.js';
 
 const $ = (id) => document.getElementById(id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), FOE = (id) => (goc(id) === 'son' ? 'thuy' : 'son'); OPT.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Mỗi màn: tên nút, câu giải thích
@@ -139,6 +139,7 @@ HERO['loi-trong'] = { name: 'Trống Sấm', acts: { ...HERO.loi.acts,
 HERO['ly-bach'] = { name: 'Bạch Hồ', acts: { ...HERO.ly.acts,
   atk: ['Đánh thường', 'Vuốt băng, nhát cuối để lại một bông tuyết kết trên sân và gai băng đâm lên.'], z: ['Vuốt Hồ', 'Lướt qua để lại hàng gai băng, cáo tuyết chạy theo.'], x: ['Mê Hoặc', 'Đốm lửa băng kéo theo vệt tuyết.'], c: ['Giật Hồn', 'Lướt xuyên qua, hồn địch bị giật ra giữa vòng băng.'], v: ['Cửu Vĩ', 'Chín đuôi quật quanh người, cú chót cả vòng gai băng dựng lên.'], phim: ['Phim chiêu cuối', 'Vẫn là bầy hồ ly phản đòn, nhưng trên hồ băng dưới cực quang, cú bổ cuối dựng cả rừng gai băng.'],
   vao: ['Ra sân', 'Cáo tuyết chạy xuyên bão, nhảy lên rồi hóa người, chín đuôi bật mở từng chiếc.'], mung: ['Kết liễu', 'Thổi một hơi cho kẻ thua đóng băng, quay lưng búng tay thì băng vỡ.'] } };
+for (const k in BO) if (BO[k].luoi) for (const d of ['', '+']) if (HERO[BO[k].cua + d]) HERO[k + d] = { name: BO[k].ten, acts: HERO[BO[k].cua + d].acts }; // ba cấp thấp dùng đúng chiêu của bản thường
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 
@@ -166,13 +167,19 @@ async function start() {
   addEventListener('resize', room); new ResizeObserver(room).observe($('panel'));
   show.onTurn((_, k) => { sound.still(); $('name').textContent = H.acts[k][0]; $('note').textContent = H.acts[k][1]; for (const b of $('acts').children) b.toggleAttribute('data-now', b.id === `acts-${k}`); }); show.onEvent((_, e) => hear(show.match, e));
   const acts = (at = 'all') => group('acts', Object.entries(H.acts).map(([k, [n]]) => [k, n]), (k) => { show.pick(k); sound.wake(); }, at); acts();
-  const who = $('who'), ao = LIST.some((k) => goc(k) !== k); who.hidden = ao || LIST.length < 2; who.replaceChildren(...LIST.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
-  who.onchange = async () => {
-    const k = wish = who.value; sound.wake();
-    try { await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) return; hero = k; H = HERO[k]; const at = ao ? [...$('acts').children].find((b) => b.ariaPressed === 'true')?.id.slice(5) ?? 'all' : 'all'; acts(at); show.who(k); show.pick(at); }
-    catch (e) { console.warn(e); if (wish !== k) return; who.value = wish = hero; $('note').textContent = `Chưa tải được ${HERO[k].name}. Bạn chọn lại khi mạng khỏe hơn nhé.`; }
-  };
-  $('ao').hidden = !ao; if (ao) group('ao', LIST.map((k) => [k, goc(k.replace('+', '')) === k.replace('+', '') ? `${HERO[k].name} thường` : HERO[k].name]), (k) => { who.value = k; who.onchange(); }, hero);
+  // tu: trang cả tủ đồ, chọn tướng rồi chọn cấp. Còn lại thì một hàng nút gồm đúng các bộ mang theo
+  document.body.classList.toggle('tu', __TU__);
+  const tu = __TU__, dong = (k) => goc(bare(k)) + (k.endsWith('+') ? '+' : ''), dongs = [...new Set(LIST.map(dong))], who = $('who'), ao = LIST.some((k) => goc(k) !== k), list = tu ? dongs : LIST; who.hidden = tu ? false : ao || LIST.length < 2; who.replaceChildren(...list.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = HERO[k].name; return o; }));
+  const nhan = (k) => { const b = bare(k); return tu ? (b === goc(b) ? 'Thường' : BO[b].luoi ? CAP[BO[b].cap].ten : BO[b].ten) : goc(b) === b ? `${HERO[k].name} thường` : HERO[k].name; };
+  const hang = () => { $('ao').hidden = !ao; if (ao) group('ao', LIST.filter((k) => !tu || dong(k) === dong(hero)).map((k) => [k, nhan(k)]), doi, hero); who.value = tu ? dong(hero) : hero; $('ver').hidden = !tu || !BO[bare(hero)]; $('ver').textContent = BO[bare(hero)]?.ten ?? ''; };
+  async function doi(k) {
+    wish = k; sound.wake();
+    try {
+      await ready(bare(k), (q) => { if (wish === k) $('note').textContent = `Đang tải ${HERO[k].name} ${Math.round(q * 100)}%`; }); if (wish !== k) { if (![wish, hero].some((q) => bare(q) === bare(k))) closet.quen(bare(k)); return; }
+      const cu = bare(hero); hero = k; H = HERO[k]; const at = ao ? [...$('acts').children].find((b) => b.ariaPressed === 'true')?.id.slice(5) ?? 'all' : 'all'; acts(H.acts[at] ? at : 'all'); show.who(k); show.pick(H.acts[at] ? at : 'all'); hang(); if (tu && cu !== bare(k) && BO[cu]) { show.quen(cu); closet.quen(cu); }
+    } catch (e) { console.warn(e); if (wish !== k) return; wish = hero; hang(); $('note').textContent = `Chưa tải được ${HERO[k].name}. Bạn chọn lại khi mạng khỏe hơn nhé.`; }
+  }
+  who.onchange = () => doi(tu ? LIST.find((k) => dong(k) === who.value && capOf(bare(k)) === capOf(bare(hero))) ?? who.value : who.value); hang();
   group('side', [['0', 'Mình đánh'], ['1', 'Bị đánh']], (k) => { sound.wake(); show.side(k); }, '0'); group('ground', [['sao', 'Trời sao'], ['toi', 'Sơn mài'], ['sang', 'Tranh giấy']], (k) => { sound.wake(); show.ground(k); }, 'sao');
   const slow = $('slow'); slow.onclick = () => { const on = slow.getAttribute('aria-pressed') !== 'true'; slow.setAttribute('aria-pressed', on); show.pace(on ? 0.35 : 1); };
   const near = $('near'); near.onclick = () => { const on = near.getAttribute('aria-pressed') !== 'true'; near.setAttribute('aria-pressed', on); show.near(on); };

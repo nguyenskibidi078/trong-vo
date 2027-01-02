@@ -12,7 +12,7 @@ import { duoi, lua, san, vuot } from './hon.js';
 import { nhuom } from './nhuom.js';
 import { sweep, warmSweep } from './quet.js';
 import { clearLuc } from './luc.js';
-import { BO, goc, mac } from './trangphuc.js';
+import { BO, capOf, goc, mac } from './trangphuc.js';
 import { KITS, RULES, TICK, tone } from '../sim/data.js';
 import { across, leap, ringOf, swat } from '../sim/skills.js';
 
@@ -412,16 +412,18 @@ export function buildEffects(scene) {
   const dir = V(), lenses = [], made = {}, still = () => { winds.forEach((w, i) => { if (w) free(w.o); winds[i] = null; }); rigs.forEach((R, i) => { if (R) free(R.o); rigs[i] = null; }); }; // still: bỏ các hình đang gắn theo người, khung sau tự dựng lại bằng bộ mới
 
   function entity(key, make, e, foe, pos) {
-    let L = live.get(key); if (!L) { { const K = rieng(e.by, now); L = as(now.f[e.by] ? tone(now.f[e.by]) : null, foe, () => make(e, foe), K); L.k = K; nhuom(L.g, K, foe); } L.id = now.f[e.by] ? tone(now.f[e.by]) : null; L.foe = foe; live.set(key, L); scene.add(L.g); }
+    let L = live.get(key); if (!L) { { const r = rieng(e.by, now), K = r?.vet ? null : r; L = as(now.f[e.by] ? tone(now.f[e.by]) : null, foe, () => make(e, foe), K); L.k = K; nhuom(L.g, K, foe); } L.id = now.f[e.by] ? tone(now.f[e.by]) : null; L.foe = foe; live.set(key, L); scene.add(L.g); }
     L.seen = true; L.g.position.set(pos.x, pos.y + (L.lift ?? 0), pos.z); return L;
   }
 
   // Bộ hiệu ứng dựng bằng Blender, tải xong lúc nào thì thay lúc ấy
-  const kits = {}, bo = (by, id) => kits[mac(by, id)] ?? kits[id], rieng = (by, m, id = m.f[by] && tone(m.f[by])) => { const k = id && mac(by, id); return k && k !== id ? kits[k] ?? null : null; }, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR, LA };
+  // Trang phục nhuộm màu thì shader đã nhuộm là shader khác: kèm mẫu đã nhuộm, không thì lần đầu tung chiêu bị khựng
+  const am = (k, id) => { if (!BO[id.replace('+', '')] || k.vet || k.am || !(k.nhuom || k.lua)) return k; const w = k.warm; k.am = true; k.warm = () => [...w(), ...made.chung.moi(), blade(CUT_GEO.arc, ARC, 0)].map((o) => nhuom(o, k, false)); return k; };
+  const kits = {}, bo = (by, id) => { const k = kits[mac(by, id)]; return k && !k.vet ? k : kits[id]; }, rieng = (by, m, id = m.f[by] && tone(m.f[by])) => { const k = id && mac(by, id); return k && k !== id ? kits[k] ?? null : null; }, KIND = { GOLD, WATER, INK, FOAM, SHARD, SPARK, FLICK, SPRAY, MOSS, GUST, DROP, MIST, SMOKE, EMBER, STAR, LA };
   return {
     art: () => art, kit: (id) => kits[id], KIND, voi: (id, fn) => as(goc(id), false, fn, kits[id] ?? null),
     // build: dựng trước một bộ mà chưa dùng, install: đưa bộ đã dựng vào sân. Bộ chung phải đi trước
-    build(id, make) { return (made[id] ??= make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, who, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag })); },
+    build(id, make) { return (made[id] ??= am(make({ scene, temp, set, emit, raw: parts.emit, ring, flash, lay, shards, streak, crack, cut, gash, KIND, who, seat, riders, free, models, art: () => art ?? made.chung, now: () => now, view: () => view, lag: () => lag }), id)); },
     install(id, make) { const k = make ? this.build(id, make) : made[id]; still(); if (id === 'chung') return (art = k); kits[id] = k; if (BO[id]) return k; /* trang phục: chỉ bên nào mặc mới dùng, không đè lên của bản thường */ Object.assign(makeShot, k.shot); Object.assign(makeZone, k.zone); Object.assign(models, k.models); return k; },
     emit, temp, ring, flash, lenses, seat, riders, setPx: (px) => { parts.uniforms.uPx.value = px; }, look: (yaw) => { view = yaw + PI; },
     // Vị trí giữa hai nhịp suy từ vận tốc, để mượt trên màn hình 144 Hz
@@ -438,7 +440,7 @@ export function buildEffects(scene) {
       // chiêu đang gồng
       m.f.forEach((f, i) => {
         const a = f.act, foe = i !== me, key = a && tone(f) + a.key; if (rigs[i]) rigs[i].o.visible = !busy; if (!busy) as(tone(f), foe, () => gallop(f, i, foe, dt)); if (winds[i] && winds[i].key !== key) { free(winds[i].o); winds[i] = null; }
-        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(nhuom(o, who.k, who.foe)); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; who.k = rieng(i, m); if (bo(i, tone(f))?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
+        if (!a || busy) return; const put = (o) => { winds[i] = { key, o }; scene.add(nhuom(o, who.k, who.foe)); return o; }, W = winds[i]?.o, t = a.t / TICK; who.id = tone(f); who.foe = foe; who.k = rieng(i, m); if (who.k?.vet) who.k = null; if (bo(i, tone(f))?.wind?.({ f, a, i, foe, key, W, put, t, dt })) return;
         if (key === 'thuyx' && a.spot && !foe) { const o = W ?? put(decal(8, a.r)); set(o, 'uR', a.r); o.position.set(a.spot.x, a.spot.y + 0.06, a.spot.z); }
         else if (key === 'hov') { const o = W ?? put((() => { const g = new THREE.Group(), s = star(foe); g.add(decal(7, KITS.ho.v.r, foe), s.g); g.userData.set = s.set; return g; })()), k = clamp(t / (KITS.ho.v.wind / TICK)); o.position.set(f.x, f.y + 0.06, f.z); set(o.children[0], 'uQ', k); o.children[1].position.y = 2.4 + (SUN - 2.4) * ease(k); o.userData.set(0.15 + 1.3 * k, 0); if (dt > 0) emit(4, k > 0.6 ? STAR : EMBER, { at: [f.x, f.y + o.children[1].position.y, f.z], inward: 5, life: [0.25, 0.5], size: [0.06, 0.2] }); }
         else if (key === 'hox') { // luồng hút hình nón xoay theo tâm ngắm; đã ngậm được địch thì thôi hút
@@ -462,7 +464,7 @@ export function buildEffects(scene) {
     on(e, m, me) {
       const f = e.by != null ? m.f[e.by] : null, now = () => m.f[e.by], // chơi online, mỗi lần tua lại là m.f được thay mới, nên hình bám nhân vật phải hỏi lại chứ không giữ f
         id = f && tone(f, e), foe = e.by !== me, matter = MATTER[id], p = [e.x, (e.y ?? 0) + 1, e.z];
-      now.m = () => m; who.id = id; who.foe = foe; who.k = e.by != null ? rieng(e.by, m, id) : null; if (bo(e.by, id)?.on?.(e, m, foe, now, lean, id)) return;
+      now.m = () => m; who.id = id; who.foe = foe; who.k = e.by != null ? rieng(e.by, m, id) : null; if (who.k?.vet && e.t !== 'slash') who.k = null; if (e.t === 'hit' && e.dmg > 0 && !e.block && capOf(mac(e.by, id).replace('+', '')) === 3) parts.emit(e.dmg >= 60 ? 40 : e.dmg >= 25 ? 20 : 8, GOLD, { at: [e.x, e.y, e.z], box: 0.12, v: [0, 3, 0], speed: [2, e.dmg >= 60 ? 11 : 7], life: [0.5, 1.2], size: [0.05, 0.16], g: 9 }); if (bo(e.by, id)?.on?.(e, m, foe, now, lean, id)) return;
       if (e.t === 'cast') { if (RIDES[id]?.includes(e.key)) mount(now, foe, id, e.key, e.by); }
       else if (e.t === 'slash' && id === 'cao') { const yaw = f.yaw + PI, q = [e.x + S(yaw) * 1.35, e.y + 1.42, e.z + Math.cos(yaw) * 1.35], o = oc(0, e.n === 3 ? 1 : 0.55, foe); lean[e.by] = 0; o.position.set(...q); o.rotation.y = yaw; temp(o, 0.24, (_, k) => { o.set('uQ', 0.15 + 0.95 * k); o.set('uFade', 1 - ease((k - 0.5) / 0.5)); }); flash(...q, e.n === 3 ? 1.1 : 0.6); }
       else if (e.t === 'slash') { // đánh thường: phải, trái, xoay người, bổ dọc

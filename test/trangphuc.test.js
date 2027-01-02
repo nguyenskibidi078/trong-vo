@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { KITS } from '../src/sim/data.js';
 import { RECIPES } from '../src/view/synth.js';
-import { BO, CAP, capOf, clean, goc, mac, nhanMa, sap, tu } from '../src/view/trangphuc.js';
+import { BO, CAP, boCua, capOf, clean, goc, mac, nhanMa, sap, tep, tu } from '../src/view/trangphuc.js';
 
 const at = (f) => new URL(`../${f}`, import.meta.url), src = (f) => readFileSync(at(`src/${f}`), 'utf8');
 
 test('bộ nào cũng khai đủ, có đủ tệp hình và không nặng quá', () => {
   for (const [id, B] of Object.entries(BO)) {
     assert.ok(KITS[B.cua] && CAP[B.cap] && B.ten && B.ke, id); if (B.cap > 1) assert.ok(B.ha, `${id} thiếu lời báo hạ`);
-    const files = ['.bin', '-mau.webp', '-noi.webp', '-chat.webp', ...(B.anh ?? []).map((k) => `-${k}.webp`)].map((k) => `assets/tuong/${id}${k}`); for (const f of [...files, ...[B.dai, B.tron].filter(Boolean).map((f) => `assets/${f}`)]) assert.ok(existsSync(at(f)), f);
+    const files = ['.bin', '-mau.webp', '-noi.webp', '-chat.webp', ...(B.anh ?? []).map((k) => `-${k}.webp`)].map((k) => `assets/tuong/${tep(id, k)}`); for (const f of [...files, ...[B.dai, B.tron].filter(Boolean).map((f) => `assets/${f}`)]) assert.ok(existsSync(at(f)), f);
     assert.ok(files.reduce((n, f) => n + statSync(at(f)).size, 0) < 760 * 1024, `${id} nặng quá`);
   }
+  for (const h in KITS) if (h !== 'chung') assert.deepEqual(boCua(h).map(capOf), [1, 2, 3, 4], `${h} phải có đủ bốn cấp, xếp từ thấp lên cao`);
   assert.deepEqual(CAP.slice(1).map((c) => c.chac), [3, 10, 25, 60]); for (let i = 2; i < CAP.length; i++) assert.ok(CAP[i].ti < CAP[i - 1].ti && CAP[i].chac > CAP[i - 1].chac);
 });
 test('luật trận không biết tới trang phục, nên mặc hay không cũng đánh như nhau', () => {

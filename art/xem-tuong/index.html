@@ -19,7 +19,7 @@ h1{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:700
 #ver{padding:3px 10px;border-radius:4px;background:var(--glass);font:700 16px/1.4 'Sofia Sans Semi Condensed','Roboto Condensed',system-ui,sans-serif;white-space:nowrap}
 #panel{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:2fr 2fr 3fr;gap:8px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--glass)}
 .pick{display:grid;gap:6px}
-#show{grid-template-columns:repeat(3,1fr)}#side{grid-template-columns:repeat(2,1fr)}#ground{grid-template-columns:repeat(3,1fr)}#acts{grid-template-columns:repeat(3,1fr)}#more{grid-template-columns:repeat(3,1fr)}#acts button[data-now]{border-color:var(--gold);color:var(--gold)}#acts button[data-now][aria-pressed=true]{color:var(--dark)}#acts,#ao{grid-column:1/-1}#ao{grid-template-columns:repeat(2,1fr)}
+#show{grid-template-columns:repeat(3,1fr)}#side{grid-template-columns:repeat(2,1fr)}#ground{grid-template-columns:repeat(3,1fr)}#acts{grid-template-columns:repeat(3,1fr)}#more{grid-template-columns:repeat(3,1fr)}#acts button[data-now]{border-color:var(--gold);color:var(--gold)}#acts button[data-now][aria-pressed=true]{color:var(--dark)}#acts,#ao{grid-column:1/-1}#ao{grid-template-columns:repeat(2,1fr)}.tu #panel{max-height:52vh;overflow-y:auto;gap:6px}.tu .pick{gap:5px}.tu #ao{grid-template-columns:repeat(6,1fr)}.tu #ao button{grid-column:span 2}.tu #ao button:nth-child(n+4){grid-column:span 3}.tu #panel button{min-height:40px;font-size:15px}@media(min-aspect-ratio:1/1){.tu #panel{max-height:none}}
 button{min-height:44px;padding:4px 5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-weight:700;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark)}
 select{min-height:44px;grid-column:1/-1;padding:4px 10px;border:1px solid var(--gold);border-radius:6px;background:var(--bg);color:var(--gold);font:inherit;font-weight:700;cursor:pointer}
@@ -37,7 +37,7 @@ body:not(.ready) :is(#top,#panel),.ready #load,[hidden]{display:none!important}
 </head>
 <body>
 <div id="load"><strong>TÊN_TRANG</strong><p id="wait" role="status">Đang tải trang</p><progress id="bar" max="1" value="0" aria-label="Tiến độ tải"></progress><p id="loi" hidden></p></div>
-<header id="top"><h1><span id="name">TÊN_TƯỚNG</span></h1><p id="note">TÊN_TRANG</p></header>
+<header id="top"><h1><span id="name">TÊN_TƯỚNG</span><span id="ver" hidden></span></h1><p id="note">TÊN_TRANG</p></header>
 <main id="panel">
 <select id="who" aria-label="Tướng" hidden></select>
 <div class="pick" id="ao" role="group" aria-label="Trang phục" hidden></div>
