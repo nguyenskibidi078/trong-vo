@@ -493,7 +493,7 @@ setTimeout(async () => {
 }, 60);
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ
-window.__game = { vet,
+window.__game = { vet, BO, tu,
   get m() { return m; }, get state() { return state; }, get room() { return room; }, get net() { return net; }, get me() { return ME; }, get men() { return men; }, fx, keys, tapped, stage, pad, store, closet, pick,
   start(a, b, level = 'vua') { Object.assign(pick, { me: a, foe: b, level, trum: false }); names(); choose(null); begin(); }, choose,
   async trum(ids, level = 'vua') { Object.assign(pick, { me: ids[0], level, trum: true }); await lair.load(); names(); choose(null); team = ids.length > 1 ? ids : null; begin(); }, lair, nhan, mates(fn) { mates = fn; },
