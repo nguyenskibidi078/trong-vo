@@ -86,7 +86,7 @@ export const buildLake = (o, X = {}) => reel({ ...o, len: LEN + TRE }, (C) => {
   X.them?.(C, { HIT: TRE + HIT, BACK: TRE + BACK });
 
   return {
-    props, tune: 'ly+', bo: X.bo,
+    props, tune: 'ly+', bo: X.bo, nho: 0.72, // nho: ống kính ở đây sát người, nên trùm vào vai thì thu bớt lại
     start() { gather(); }, end() { tails(C.hero, () => true); C.hero.root.scale.setScalar(1); },
     update(gio, cam, post) {
       const t = gio - TRE, hero = C.hero, foe = C.foe; W.uToc.value = W.uVa.value = 0; W.uSong.value.z = -1; for (const q of W.uSpot.value) q.set(0, 0, 0); for (const F of pack) F.root.visible = false; C.land(1, gio, 0.2); hero.root.visible = foe.root.visible = false; C.up = 500; tails(hero, () => true); C.at(H, 0, 0, 0); moon(1, -0.25, 0.34);

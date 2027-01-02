@@ -1,6 +1,7 @@
-import { KITS, RULES, TICK, canUlt, kitOf } from './sim/data.js';
+import { KITS, RULES, TICK, canUlt, foe as rival, hostile, kitOf } from './sim/data.js';
 import { idle } from './sim/match.js';
 import { PARRY, across, carry, hole, out, prey, ringOf, risen, rod, soul, tower, within } from './sim/skills.js';
+import { BOSS, marks, nearest, ringR, standing } from './sim/trum.js';
 
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu; near: mét đứng xa thêm (âm là gần lại) trước từng đối thủ; slow: gặp đối thủ này thì nghỉ lâu gấp mấy lần.
@@ -30,12 +31,14 @@ export function createBot(level, seed) {
   reset();
 
   const snap = (m, i) => {
-    const e = m.f[1 - i], R = e.force?.ride && e.force, maw = R?.kind === 'maw', to = R && (maw ? [R.x + R.sx * 6, 0, R.z + R.sz * 6] : carry(R, 1)), p = prey(m, 1 - i); // R: địch đang bị chiêu của mình giữ, nhắm sẵn vào chỗ sẽ rơi. p: Họa Sư tàng hình thì chỉ thấy hình nhân
+    const e = m.f[rival(m, i)], R = e.force?.ride && e.force, maw = R?.kind === 'maw', to = R && (maw ? [R.x + R.sx * 6, 0, R.z + R.sz * 6] : carry(R, 1)), p = m.big === undefined ? prey(m, 1 - i) : e.away ? e : nearest(m, m.f[i].x, m.f[i].y, m.f[i].z); // R: địch đang bị chiêu của mình giữ, nhắm sẵn vào chỗ sẽ rơi. p: Họa Sư tàng hình thì chỉ thấy hình nhân
     return {
-      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.invuln, guard: e.guard, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b, go: e.act.go },
-      shots: m.shots.filter((s) => s.by !== i).map((s) => ({ ...s })), zones: m.zones.filter((q) => q.by !== i).map((q) => ({ ...q })),
+      ...(R ? { x: to[0], y: 0, z: to[2], vx: 0, vz: 0, stun: R.t + kitOf(m.f[i])[maw ? 'x' : 'v'].stun * RULES.stunDecay, up: R.t } : { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, stun: e.fall || e.stun, up: 0 }), id: e.id, ride: e.ride, ground: e.ground, invuln: e.away ? 99 : e.invuln, peril: m.big === undefined ? null : peril(m), guard: e.guard, yaw: e.yaw, charm: e.charm, act: e.act && { key: e.act.key, t: e.act.t, id: m.tick - e.act.t, dir: e.act.dir, flat: e.act.flat, to: e.act.to, at: e.act.at, a: e.act.a, b: e.act.b, go: e.act.go },
+      shots: m.shots.filter((s) => hostile(m, s.by, i)).map((s) => ({ ...s })), zones: m.zones.filter((q) => hostile(m, q.by, i)).map((q) => ({ ...q })),
     };
   };
+  // Đấu trùm: mọi thứ sắp giáng xuống sân, chụp lại để bot thấy chậm như người
+  const peril = (m) => { const b = m.f[m.big], a = b.act; return { marks: marks(m).map((q) => ({ ...q })), haz: m.haz.map((q) => ({ ...q })), run: a?.key === 'huc' && a.t > a.wind && !a.stop ? { x: b.x, z: b.z, yaw: b.yaw, id: a.id } : null, spin: a?.key === 'quat' && a.t > a.wind && !a.pause ? { x: b.x, z: b.z, th: a.th, way: a.way, id: a.id, w: 2.7 / a.slow } : null, coil: a?.key === 'siet' && a.close && a.t > 80 ? { x: a.x, z: a.z, r: ringR(a), id: a.id } : null, spray: a?.key === 'phun' && a.t > a.wind ? { x: b.x, z: b.z, yaw: b.yaw, id: a.id } : null }; };
   const willing = (id) => { if (!roll.has(id)) roll.set(id, rnd() < L.dodge); return roll.get(id); };
 
   const early = (n) => (n > 8 ? n + 9 : n); // máy không định canh perfect thì giơ sớm hẳn, và thấy muộn quá thì có lúc bỏ lỡ (dud), để người chơi được nới nhịp mà máy không giỏi lên theo
@@ -73,6 +76,7 @@ export function createBot(level, seed) {
       else if (q.kind === 'cage') { const R = ringOf({ ...q, t: Math.min(q.delay, q.t + L.delay) }); if (l < R + 0.5 && q.t + L.delay < q.delay) add(q.id, { t: R - l < 5 ? 0.1 : 0.5, dx: dx / l, dz: dz / l, walk: R - l >= 5 }); }
       else if (q.kind === 'ripple') { const t = (l - KITS.son.v.wave * (q.t * DT + late)) / KITS.son.v.wave; if (t > -0.05 && t < 0.6) add(q.id, { t, jump: true }); }
     }
+    if (o.peril) { beware(me, o.peril, add, late, (on) => { raw = on; }); return worst; }
     const a = o.act; raw = a?.key === 'f';
     const spot = (id, p, r, t) => { const dx = me.x - p.x, dz = me.z - p.z, l = Math.hypot(dx, dz) || 1, need = r + 0.8 - l; if (need > 0) add(id, { t, dx: dx / l, dz: dz / l, walk: need / 7 < t }); };
     if (a?.key === 'v' && foeId === 'ly') spot(`v${a.id}`, o, KITS.ly.v.r + 0.6, 0.12); // chín đuôi đang quật thì lùi ra
@@ -93,6 +97,21 @@ export function createBot(level, seed) {
       const dx = me.x - o.x, dz = me.z - o.z, l = Math.hypot(dx, dz) || 1, side = dx * -a.flat[1] + dz * a.flat[0], k = side >= 0 ? 1 : -1; if (l < KITS.ho.x.range + 1 && (dx * a.flat[0] + dz * a.flat[1]) / l > KITS.ho.x.cos - 0.05) add(`x${a.id}`, { t: 0.15, dx: -a.flat[1] * k, dz: a.flat[0] * k, walk: l > 7 });
     }
     return worst;
+  }
+
+  // Né đòn của trùm. add: cùng hàm gom mối nguy ở trên
+  function beware(me, P, add, late, red) {
+    const side = (q, dx, dz) => { const x = me.x - q.x, z = me.z - q.z, lat = x * -dz + z * dx, k = lat >= 0 ? 1 : -1; return { lat: Math.abs(lat), along: x * dx + z * dz, dx: -dz * k, dz: dx * k }; }, out = (q) => { const x = me.x - q.x, z = me.z - q.z, l = Math.hypot(x, z) || 1; return { l, dx: x / l, dz: z / l }; };
+    for (const q of P.marks) {
+      red(!!q.red); const t = q.left * DT - late; if (t < -0.05 || q.spin) continue;
+      if (q.lane) { const s = side(q, q.dx, q.dz), need = q.lane[1] + 0.7 - s.lat; if (need > 0 && s.along > -1.5 && s.along < q.lane[0] + 1) add(q.id, { t, dx: s.dx, dz: s.dz, walk: need / 7 < t }); }
+      else if (q.arc || q.disc) { const s = out(q), R = q.arc ? q.arc[0] : q.disc, need = R + 0.7 - s.l; if (need > 0 && (!q.arc || (s.dx * q.dx + s.dz * q.dz) >= q.arc[1] - 0.05)) add(q.id, { t, dx: s.dx, dz: s.dz, walk: need / 7 < t }); }
+    }
+    red(true); if (P.run) { const s = side(P.run, -Math.sin(P.run.yaw), -Math.cos(P.run.yaw)); if (s.lat < 2.9 && s.along > 0) add(`r${P.run.id}`, { t: s.along / 21 - late, dx: s.dx, dz: s.dz }); }
+    red(false); if (P.spray) { const s = side(P.spray, -Math.sin(P.spray.yaw), -Math.cos(P.spray.yaw)), q = out(P.spray); if (q.l < 12.5 && s.along > 0 && s.lat < q.l * 0.6) add(`p${P.spray.id}`, { t: 0.15, dx: s.dx, dz: s.dz }); }
+    if (P.spin) { const q = out(P.spin), a = Math.atan2(q.dz, q.dx); let d = ((a - P.spin.th) * P.spin.way) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; const t = d / P.spin.w - late; if (q.l < 16.5 && t > -0.05 && t < 0.8) add(`${P.spin.id}:${P.spin.way}`, { t: t + 0.08, jump: true }); }
+    red(true); if (P.coil) { const q = out(P.coil), gap = P.coil.r - q.l; if (gap > -1.6) add(`c${P.coil.id}`, { t: gap < 2.6 ? 0.1 : 0.6, dx: q.dx, dz: q.dz, walk: gap >= 2.6 }); }
+    red(false); for (const q of P.haz) { const s = out(q); if (q.kind === 'wave') { const t = (s.l - q.speed * (q.t * DT + late)) / q.speed; if (t > -0.05 && t < 0.6) add(q.id, { t, jump: true }); } else if (q.kind === 'pool' && s.l < BOSS.pool.r + 0.5) add(`${q.id}:${Math.floor(q.t / 60)}`, { t: 0.4, dx: s.dx, dz: s.dz, walk: true }); }
   }
 
   // Điểm cho từng chiêu theo tình huống; cao nhất thì tung. rash: bot Dễ và Vừa thấy chậm, bấm F cả khi địch còn tỉnh; bot giỏi chờ địch choáng cho khỏi bị ngắt lúc gồng
@@ -135,7 +154,7 @@ export function createBot(level, seed) {
       if (up('v') && d < 15) S.v = st > 0.3 ? 2.6 : walls.length ? 1.5 : 1.15;
       if (up('f') && d < 17) S.f = rash ? (st > 0.35 ? 5 : d < 8 ? 1 : 0) : st > 0.2 ? 5 : 0;
     } else if (me.id === 'loi') { // cắm cột gần địch trước, rồi Bổ Sét và Thiên Phạt giật lan qua cột; ấn sét càng nhiều càng nên gọi mây
-      const q = rod(m, i), hot = q && Math.hypot(q.x - foe.x, q.z - foe.z) < k.x.wide, n = m.f[1 - i].mark;
+      const q = rod(m, i), hot = q && Math.hypot(q.x - foe.x, q.z - foe.z) < k.x.wide, n = m.f[rival(m, i)].mark;
       if (up('z') && d < 17) S.z = (st > 0 ? 2 : 1.35) + (hot ? 0.4 : 0);
       if (up('x') && d < 14 && !hot) S.x = st > 0.1 ? 1.9 : 1.4;
       if (up('c') && d > 2.5 && d < 10) S.c = (st > 0.1 ? 2.1 : 1.05) + (hot ? 0.5 : 0);
@@ -162,6 +181,7 @@ export function createBot(level, seed) {
       if (up('f') && d < 16) S.f = slow ? 5 : st > 0.5 ? 4 : d < 7 ? 1 : 0;
     }
     if (foe.guard) { S.atk &&= S.atk * 0.8; if (S.f) S.f += 1.2; for (const k of HOLDS[me.id] ?? '') if (S[k]) S[k] += 0.9; } // địch đang thủ thì dùng chiêu cuối và chiêu bắt giữ
+    if (m.big !== undefined && me.id !== 'ly' && up('f') && d < 12) S.f = Math.max(S.f ?? 0, 3); // trùm to và chậm, đầy nộ là tung luôn
     return S;
   }
 
@@ -181,7 +201,8 @@ export function createBot(level, seed) {
   }
 
   return function think(m, i) {
-    const input = idle(), me = m.f[i], foeId = m.f[1 - i].id;
+    const input = idle(), me = m.f[i], foeId = m.f[rival(m, i)].id;
+    if (me.down || me.left) return input;
     if (m.phase === 'cut') return input;
     L = { ...T, ...T[me.id] };
     if (m.phase !== 'fight') { if (seen.length) reset(); return input; }
@@ -190,7 +211,7 @@ export function createBot(level, seed) {
     const o = seen[0], late = L.delay * DT, st = (seen[seen.length - 1 - L.read].stun - L.read) * DT, d0 = st > 0 ? 0.3 : 0.85;
     const foe = { x: o.x + o.vx * late * d0, y: o.y, z: o.z + o.vz * late * d0, ground: o.ground, guard: o.guard > 12 && L.combo > 1 };
     const ghost = me.id === 'ly' && soul(m, i); if (ghost && st <= 0 && Math.hypot(ghost.x - me.x, ghost.z - me.z) < Math.hypot(foe.x - me.x, foe.z - me.z) - 0.8) Object.assign(foe, { x: ghost.x, y: 0, z: ghost.z, lone: true }); // hồn ở gần hơn người thì cào hồn
-    const post = foeId === 'cao' && tower(m, 1 - i); if (post && st <= 0) { const a = Math.hypot(post.x - me.x, post.z - me.z), b = Math.hypot(foe.x - me.x, foe.z - me.z); if (a < b - 1 && a < 7 && Math.sin(post.id * 91.7) * 0.5 + 0.5 < 0.35 + L.dodge) Object.assign(foe, { x: post.x, y: 0, z: post.z, lone: true }); } // tháp nỏ chắn đường thì đập tháp trước
+    const post = foeId === 'cao' && tower(m, rival(m, i)); if (post && st <= 0) { const a = Math.hypot(post.x - me.x, post.z - me.z), b = Math.hypot(foe.x - me.x, foe.z - me.z); if (a < b - 1 && a < 7 && Math.sin(post.id * 91.7) * 0.5 + 0.5 < 0.35 + L.dodge) Object.assign(foe, { x: post.x, y: 0, z: post.z, lone: true }); } // tháp nỏ chắn đường thì đập tháp trước
     let dx = foe.x - me.x, dz = foe.z - me.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     if (roll.size > 60) roll.clear(); if (arms.size > 60) arms.clear();
     if (wait > 0) wait--;
@@ -205,9 +226,10 @@ export function createBot(level, seed) {
     const pull = Math.max(-1, Math.min(1, (d - pref) * 0.3)), strafe = st > 0.15 ? 0.1 : 0.85;
     let wx = dx * pull - dz * turn * strafe, wz = dz * pull + dx * turn * strafe;
     if (me.id === 'ly' && st > 0.2 && d < 7) { const bx = foe.x + Math.sin(o.yaw) * 1.7 - me.x, bz = foe.z + Math.cos(o.yaw) * 1.7 - me.z, q = Math.hypot(bx, bz) || 1; wx = bx / q - dz * 0.4 * turn; wz = bz / q + dx * 0.4 * turn; } // địch đang đơ thì vòng ra sau lưng
-    const own = foeId === 'ly' && !me.act && soul(m, 1 - i); if (own && own.t > KITS.ly.c.arm - 10 && Math.sin(own.id * 91.7) * 0.5 + 0.5 < 0.3 + L.dodge) { const sx = own.x - me.x, sz = own.z - me.z, q = Math.hypot(sx, sz) || 1; wx = sx / q; wz = sz / q; } // hồn mình bị giật thì chạy lại nhập vào, bot giỏi thì nhớ hơn
+    const own = foeId === 'ly' && !me.act && soul(m, rival(m, i)); if (own && own.t > KITS.ly.c.arm - 10 && Math.sin(own.id * 91.7) * 0.5 + 0.5 < 0.3 + L.dodge) { const sx = own.x - me.x, sz = own.z - me.z, q = Math.hypot(sx, sz) || 1; wx = sx / q; wz = sz / q; } // hồn mình bị giật thì chạy lại nhập vào, bot giỏi thì nhớ hơn
     const rr = Math.hypot(me.x, me.z); if (rr > 24) { wx -= (me.x / rr) * (rr - 24) * 0.4; wz -= (me.z / rr) * (rr - 24) * 0.4; }
 
+    const hurt = m.big !== undefined && m.f.find((f, j) => j < m.big && f.down && !f.left); if (hurt) { const x = hurt.x - me.x, z = hurt.z - me.z, q = Math.hypot(x, z) || 1; wx = q > 1.4 ? x / q : 0; wz = q > 1.4 ? z / q : 0; } // đồng đội ngã thì chạy lại cứu
     if (me.veil && !veil) snare = rnd() < (L.foil ?? 0) ? Math.round((L.wink ?? 0) + rnd() * 10) : -1;
     veil = me.veil; if (snare >= 0 && snare-- === 0 && canUlt(me)) input.f = !me.prev.f;
 
@@ -224,7 +246,7 @@ export function createBot(level, seed) {
     // Đỡ: đòn nào không né thì có khi giơ lên đỡ. Địch đang chém liên hồi ngay trước mặt thì thủ một lúc
     if (up > 0) up--; if (down > 0) down--; const dash = w && !w.walk && me.dashes > 0;
     if (me.stun <= 0 && cover && !dash && cover.t * TICK <= cover.off && !(cover.dud && !me.guard && cover.t * TICK < RULES.block.perfect)) { up = 0; down = Math.max(down, Math.min(30, Math.max(0, cover.t * TICK)) + 5); }
-    if (o.act?.key === 'atk' && foeId !== 'cao' && d < (KITS[foeId].atk ?? RULES.atk.range) + 1.4 && down <= 0 && st <= 0) { const a = plan(`a${Math.floor(o.act.id / 50)}`); if (a && !a.used) { a.used = true; up = Math.round(rnd() * 10); down = up + 16 + Math.round(rnd() * 22); } }
+    if (o.act?.key === 'atk' && !o.peril && foeId !== 'cao' && d < (KITS[foeId].atk ?? RULES.atk.range) + 1.4 && down <= 0 && st <= 0) { const a = plan(`a${Math.floor(o.act.id / 50)}`); if (a && !a.used) { a.used = true; up = Math.round(rnd() * 10); down = up + 16 + Math.round(rnd() * 22); } }
     const ward = down > 0 && up <= 0 && !me.act && !input.dash && st <= 0; if (ward) input.block = true;
     if (me.id === 'hoa' && me.act?.key === 'c') { wx = dx; wz = dz; if (!me.act.to && me.act.t > 13 && d < 5.5 - me.act.t * 0.01) input.c = !me.prev.c; } // hạc bay tới trên đầu địch rồi mới bổ xuống
     const l = Math.max(1, Math.hypot(wx, wz)); input.yaw = 0; input.side = wx / l; input.fwd = -wz / l;

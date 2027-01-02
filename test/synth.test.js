@@ -22,5 +22,6 @@ test('trận đấu gọi tiếng nào thì có tiếng đó', () => {
   for (const m of src('main.js').replaceAll("$('menu')", '').matchAll(/(?:sound\.play|sfx)\(([^;]*)/g)) for (const q of m[1].matchAll(/'([a-z]+)'/gi)) if (!['f', 'v', 'dash', 'land', 'jump', 'crush', 'stroke'].includes(q[1]) || q[1] === 'land') want.push(q[1]);
   for (const f of ['sound', ...readdirSync(new URL('../src/view/', import.meta.url)).filter((f) => /^phim-/.test(f) || (/^canh-/.test(f) && src(`view/${f}`).includes('@'))).map((f) => f.slice(0, -3))]) for (const m of src(`view/${f}.js`).matchAll(/\[[\w. +*-]+, '([\w+@-]+)'/g)) want.push(m[1]);
   for (const k of Object.keys(RECIPES)) if (k.includes('@') && want.includes(k.split('@')[0])) want.push(k); // tiếng trang phục được gọi khi tiếng thường cùng tên được gọi
+  for (const [, k] of src('view/trum.js').matchAll(/'(ch_\w+|slam|down|up|blaze|crumble|ram)'/g)) want.push(k); want.push('nick_chan', 'hit_chan', 'heavy_chan');
   assert.deepEqual([...new Set(want)].filter((k) => !RECIPES[k]), []); assert.deepEqual(Object.keys(RECIPES).filter((k) => !want.includes(k)), [], 'tiếng dựng ra mà không ai gọi');
 });

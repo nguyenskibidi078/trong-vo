@@ -5,7 +5,7 @@ import { CUT, V, buildBurst, lin, ss, strip } from './cutkit.js';
 
 // Chân Trời Sự Kiện: sao kéo vệt về một điểm, hố đen trên trời tiến lại gần, sân vỡ bị hút lên, địch hoá sợi quấn quanh vành sáng, rồi nổ
 const OPEN = 0.7, THREAD = 1.6, SINK = 2.28, DARK = 2.42, BLOW = CUT.out, NEAR = 7.4;
-const TINT = { thuy: [0.15, 1.5, 1.35], hoa: [1.05, 1.0, 0.92], ho: [1.9, 0.62, 0.16], giong: [2.0, 1.1, 0.2], son: [0.6, 1.3, 0.3], loi: [0.45, 0.75, 2.0], cao: [2.0, 0.55, 0.12], ly: [0.2, 1.5, 1.6] };
+const TINT = { thuy: [0.15, 1.5, 1.35], hoa: [1.05, 1.0, 0.92], ho: [1.9, 0.62, 0.16], giong: [2.0, 1.1, 0.2], son: [0.6, 1.3, 0.3], loi: [0.45, 0.75, 2.0], cao: [2.0, 0.55, 0.12], ly: [0.2, 1.5, 1.6], chan: [0.9, 1.5, 0.2], tran: [0.9, 1.5, 0.2] };
 const AXES = 'uniform vec3 uDir; vec3 A,X,Y; void axes(){ A=normalize(uDir); X=normalize(cross(A,vec3(0.,1.,0.))); Y=cross(X,A); }'; // A chỉ vào tâm hố đen
 
 const DUST = NOISE + /* glsl */`

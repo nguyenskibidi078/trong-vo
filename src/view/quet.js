@@ -23,6 +23,7 @@ const STYLE = {
   'hoa-diep': { in: -0.95, out: -1.62, upto: 0.56, k: 4, hot: [2.0, 0.9, 0.2], body: [0.62, 0.035, 0.016] },
   'ho-nguyet': { in: -0.35, out: -1.86, upto: 0.5, k: 5, hot: [2.3, 0.42, 0.30], body: [0.16, 0.006, 0.014] },
   ho: { in: -0.35, out: -1.86, upto: 0.5, k: 5, hot: [2.4, 0.95, 0.3], body: [0.05, 0.015, 0.13] },
+  chan: { in: -1.5, out: -4.3, upto: 0.5, k: 1, hot: [2.3, 0.85, 0.2], body: [0.24, 0.17, 0.08] }, // chùy của trùm, số đo đã nhân cỡ người
   ly: { in: 0.02, out: -0.42, upto: 0.5, k: 6, hot: [0.45, 1.8, 1.7], body: [0.04, 0.2, 0.2] },
 };
 // Thổ Cẩm và Sơn Son Thếp Vàng: giữ dáng vệt của bản thường, đổi màu theo chỉ dệt hoặc son vàng

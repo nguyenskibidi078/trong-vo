@@ -32,8 +32,8 @@ export const goc = (id) => BO[id]?.cua ?? id, capOf = (id) => BO[id]?.cap ?? 0, 
 export const tep = (id, k) => (BO[id]?.luoi && (k === '.bin' || (k === '-noi.webp' && BO[id].cap < 3)) ? BO[id].luoi : id) + k;
 
 // ---------- Ai đang mặc gì trong trận ----------
-const dang = ['', '']; // mã trang phục của bên 0 và bên 1, trống là bản thường
-export const sap = (a, b) => { dang[0] = a || ''; dang[1] = b || ''; };
+const dang = ['', '']; // mã trang phục của từng chỗ trong trận, trống là bản thường. Đấu trùm thì tới bốn chỗ
+export const sap = (...L) => { dang.length = 0; dang.push(...L.map((k) => k || '')); };
 // id có thể là 'giong+' lúc cưỡi ngựa; bộ nào có dạng ấy thì khai thêm mã kèm dấu cộng
 export function mac(by, id) { const d = dang[by], up = id?.endsWith('+') ? '+' : ''; return d && BO[d].cua === (up ? id.slice(0, -1) : id) ? d + up : id; }
 

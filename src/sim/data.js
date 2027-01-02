@@ -106,3 +106,7 @@ export const kitOf = (f) => (f.ride > 0 ? KITS[f.id].ride : KITS[f.id]);
 export const tone = (f, e) => f.id + (e?.up ?? f.ride > 0 ? '+' : '');
 // Bấm F được chưa: đi bộ thì phải đầy nộ, cưỡi ngựa thì phải đợi lửa sắp tàn, Hồ Ly Tinh thì phải vừa trúng đòn
 export const canUlt = (f) => (f.ride > 0 ? f.ride <= KITS[f.id].ride.last : f.rage >= RULES.rageMax && (!KITS[f.id].f.window || f.veil > 0));
+// Đối thủ của người thứ i là ai. Đấu hai người thì là người kia; đấu trùm (m.big: chỗ của trùm trong m.f) thì mọi tướng đánh trùm, trùm đánh người nó đang nhắm
+export const foe = (m, i) => (m.big === undefined ? 1 - i : i === m.big ? m.f[i].on : m.big);
+// Hai người này có đánh nhau không: đồng đội thì không
+export const hostile = (m, a, b) => a !== b && (m.big === undefined || a === m.big || b === m.big);

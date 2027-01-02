@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { KITS, RULES, TICK, canUlt, kitOf, tone } from '../sim/data.js';
+import { KITS, RULES, TICK, canUlt, hostile, kitOf, tone } from '../sim/data.js';
 import { hole, out, prey } from '../sim/skills.js';
+import { createBars } from './thanh-trum.js';
 import { TOUCH } from './device.js';
 import { icon } from './icons.js';
 import { PREFS, keyName } from './prefs.js';
@@ -26,7 +27,7 @@ const again = (m, f, k) => { const a = f.act; if (f.id === 'ho' && k === 'c') re
 
 export function buildHud() {
   const side = [$('p0'), $('p1')], bar = side.map((s) => s.querySelectorAll('.hp i, .hp b')), wins = side.map((s) => s.querySelector('.wins'));
-  let slots = {}, form = '', last = false, sayT = 0, comboT = 0, me = 0;
+  const trum = createBars(COLOR); let slots = {}, form = '', last = false, sayT = 0, comboT = 0, me = 0;
   const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   return {
     show(on) { $('hud').hidden = !on; if (!on) this.edge(0, 0, 0); },
@@ -37,16 +38,15 @@ export function buildHud() {
       slots = Object.fromEntries([...$('skills').children].map((d) => [d.dataset.k, [d, d.firstChild]]));
     },
     begin(m, i, face) {
-      me = i;
-      [i, 1 - i].forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; side[s].querySelector('img').src = face[mac(k, m.f[k].id)] ?? face[m.f[k].id]; khoac(side[s], mac(k, m.f[k].id)); }); khoac($('skills'), mac(i, m.f[i].id));
-      this.skills(m.f[i].id); $('nums').textContent = ''; $('combo').className = '';
+      me = i; trum.begin(m, i, face); this.skills(m.f[i].id); $('nums').textContent = ''; $('combo').className = ''; khoac($('skills'), mac(i, m.f[i].id));
+      (m.big === undefined ? [i, 1 - i] : [i]).forEach((k, s) => { side[s].style.setProperty('--c', COLOR[m.f[k].id]); side[s].querySelector('h2').textContent = KITS[m.f[k].id].name; side[s].querySelector('img').src = face[mac(k, m.f[k].id)] ?? face[m.f[k].id]; khoac(side[s], mac(k, m.f[k].id)); });
     },
     say(t, sec = 1.1) { text($('say'), t); $('say').className = 'on'; sayT = sec; },
     frame(m, dt) {
       if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = '';
       if (comboT > 0 && (comboT -= dt) <= 0) $('combo').className = '';
-      const sec = Math.ceil(m.clock / TICK); text($('clock'), String(sec)); $('clock').classList.toggle('low', sec <= 10);
-      [me, 1 - me].forEach((k, s) => { const f = m.f[k]; bar[s].forEach((b) => (b.style.transform = `translateX(${(((f.hp / f.max) - 1) * 100).toFixed(1)}%)`)); const w = '<u class="on"></u>'.repeat(f.wins) + '<u></u>'.repeat(RULES.wins - f.wins); if (wins[s].dataset.w !== String(f.wins)) { wins[s].innerHTML = w; wins[s].dataset.w = f.wins; } });
+      if (m.big !== undefined) trum.frame(m, me, bar, $('clock')); else { const sec = Math.ceil(m.clock / TICK); text($('clock'), String(sec)); $('clock').classList.toggle('low', sec <= 10); }
+      (m.big === undefined ? [me, 1 - me] : []).forEach((k, s) => { const f = m.f[k]; bar[s].forEach((b) => (b.style.transform = `translateX(${(((f.hp / f.max) - 1) * 100).toFixed(1)}%)`)); const w = '<u class="on"></u>'.repeat(f.wins) + '<u></u>'.repeat(RULES.wins - f.wins); if (wins[s].dataset.w !== String(f.wins)) { wins[s].innerHTML = w; wins[s].dataset.w = f.wins; } });
       const f = m.f[me], K = kitOf(f), trap = K.f.window && f.rage >= RULES.rageMax, burn = trap || (f.ride && canUlt(f));
       if (form !== tone(f)) { form = tone(f); for (const k of 'zxcvf') slots[k][1].innerHTML = icon(form, k); } // lên hay xuống ngựa là đổi cả bộ chiêu
       if (burn && !last) this.say(trap ? (TOUCH ? 'Trúng đòn thì chạm chiêu cuối!' : `Trúng đòn thì ấn ${keyName(PREFS.keys.f)}!`) : TOUCH ? 'Phóng ngựa!' : `Ấn ${keyName(PREFS.keys.f)} để phóng ngựa`); last = burn;
@@ -57,22 +57,22 @@ export function buildHud() {
       // đang cưỡi ngựa thì vòng này đếm ngược giờ cháy
     },
     hit(e, m, cam) {
-      if (e.dmg <= 0) return; p.set(e.x, e.y + 0.7, e.z).project(cam);
-      if (p.z < 1) { const b = document.createElement('b'); b.textContent = Math.round(e.dmg); b.className = (e.block ? 'do ' : e.dmg >= 90 ? 'big ' : '') + (e.by === me ? '' : 'me'); b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth + (Math.random() - 0.5) * 46}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); }
-      if (e.by === me && e.n > 1) { $('combo').innerHTML = `${e.n} đòn<small>${Math.round(m.f[1 - me].combo.dmg)} sát thương${e.capped ? ', chạm trần' : ''}</small>`; $('combo').className = 'on'; comboT = 1.3; }
+      if (e.dmg <= 0 || (m.big !== undefined && e.by !== me && e.to !== me)) return; p.set(e.x, e.y + 0.7, e.z).project(cam);
+      if (p.z < 1) { const b = document.createElement('b'); b.textContent = Math.round(e.dmg); b.className = (e.block ? 'do ' : e.dmg >= 90 || e.crit ? 'big ' : '') + (e.by === me ? '' : 'me'); b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth + (Math.random() - 0.5) * 46}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); }
+      if (e.by === me && e.n > 1) { $('combo').innerHTML = `${e.n} đòn<small>${Math.round(m.f[m.big ?? 1 - me].combo.dmg)} sát thương${e.capped ? ', chạm trần' : ''}</small>`; $('combo').className = 'on'; comboT = 1.3; }
     },
     perfect(e, cam) { p.set(e.x, e.y + 1.1, e.z).project(cam); if (p.z > 1) return; const b = document.createElement('b'); b.textContent = 'Perfect!'; b.className = 'pf'; b.style.transform = `translate(${((p.x + 1) / 2) * innerWidth - 60}px, ${((1 - p.y) / 2) * innerHeight}px)`; b.onanimationend = () => b.remove(); $('nums').append(b); },
     edge(l, r, b) { const e = $('edges').children; [l, r, b].forEach((v, i) => (e[i].style.opacity = v)); },
     // Mũi tên chỉ địch ngoài khung nhìn, mép màn hình báo đòn đang tới từ chỗ không thấy
     awareness(m, cam) {
-      const a = m.f[me], d = m.f[1 - me], seen = prey(m, 1 - me), A = $('arrow'); p.set(seen.x, seen.y + 1, seen.z); q.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
+      const a = m.f[me], d = m.f[m.big ?? 1 - me], seen = m.big === undefined ? prey(m, 1 - me) : d, A = $('arrow'); p.set(seen.x, seen.y + 1, seen.z); q.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
       const off = q.z > 0 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1; A.hidden = !off;
       if (off) { const an = Math.atan2(q.y * 0.35, q.x), rx = innerWidth / 2 - 60, ry = innerHeight / 2 - 90, k = Math.min(rx / Math.max(1e-3, Math.abs(Math.cos(an))), ry / Math.max(1e-3, Math.abs(Math.sin(an)))); A.style.transform = `translate(${innerWidth / 2 + Math.cos(an) * k}px, ${innerHeight / 2 - Math.sin(an) * k}px) rotate(${-an}rad)`; }
       const e = [0, 0, 0];
       const warn = (x, y, z, w) => { q.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); p.set(x, y, z).project(cam); if (q.z < 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) return; const s = Math.abs(q.x) > Math.abs(q.z) * 0.6 ? (q.x < 0 ? 0 : 1) : 2; e[s] = Math.max(e[s], w); };
-      for (const s of m.shots) if (s.by !== me && !s.stay) { const dx = a.x - s.x, dz = a.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, t = (dx * s.vx + dz * s.vz) / (v * v), miss = Math.abs(dx * -s.vz + dz * s.vx) / v; if (t > -0.05 && t < 0.9 && miss < s.r + 1.6) warn(s.x, s.y, s.z, 1 - t * 0.6); }
-      for (const z of m.zones) if (z.by !== me && z.t < z.delay && Math.hypot(a.x - z.x, a.z - z.z) < z.r + 0.5) warn(z.x, z.y, z.z, 0.9);
-      if (d.act && ((d.act.key === 'v' && d.id === 'ho' && Math.hypot(a.x - d.x, a.z - d.z) < KITS.ho.v.r + 1) || (d.act.key === 'f' && (d.ride || !KITS[d.id].ride)))) warn(d.x, d.y + 1, d.z, 0.9);
+      for (const s of m.shots) if (hostile(m, s.by, me) && !s.stay) { const dx = a.x - s.x, dz = a.z - s.z, v = Math.hypot(s.vx, s.vz) || 1, t = (dx * s.vx + dz * s.vz) / (v * v), miss = Math.abs(dx * -s.vz + dz * s.vx) / v; if (t > -0.05 && t < 0.9 && miss < s.r + 1.6) warn(s.x, s.y, s.z, 1 - t * 0.6); }
+      for (const z of m.zones) if (hostile(m, z.by, me) && z.t < z.delay && Math.hypot(a.x - z.x, a.z - z.z) < z.r + 0.5) warn(z.x, z.y, z.z, 0.9);
+      if (m.big !== undefined) trum.warn(m, a, warn); else if (d.act && ((d.act.key === 'v' && d.id === 'ho' && Math.hypot(a.x - d.x, a.z - d.z) < KITS.ho.v.r + 1) || (d.act.key === 'f' && (d.ride || !KITS[d.id].ride)))) warn(d.x, d.y + 1, d.z, 0.9);
       this.edge(...e);
     },
   };
