@@ -117,6 +117,7 @@ function lash(m, test, spec, props = true) { // thử với từng người; th�
   if (props) for (let i = 0; i < m.big; i++) { const q = tower(m, i), p = doll(m, i); if (q && test({ x: q.x, y: 0, z: q.z, iframes: 0 }, -1)) dent(m, q, 45); if (p && p.t > 6 && test({ x: p.x, y: 0, z: p.z, iframes: 0 }, -1)) p.pop = true; }
 }
 const away = (d, x, z, v, up) => { const dx = d.x - x, dz = d.z - z, l = Math.hypot(dx, dz) || 1; return [(dx / l) * v, up, (dz / l) * v]; };
+// from any: đòn chạy khắp sân (vòng chấn động, đuôi quét) tới từ hướng nào cũng đỡ được, vì người chơi đang nhìn trùm chứ không nhìn chỗ nó tới
 // Một chỗ sắp ăn đòn. Vẽ vệt báo trên sân, máy né đòn và tính trúng đều hỏi chung hàm này
 export function inside(q, d, e = RULES.body * 0.5) {
   const x = d.x - q.x, z = d.z - q.z, l = Math.hypot(x, z); if (q.lane) { const a = x * q.dx + z * q.dz; return a > -1 && a < q.lane[0] + e && Math.abs(x * q.dz - z * q.dx) < q.lane[1] + e; }
@@ -157,6 +158,14 @@ export function marks(m) {
   return out;
 }
 
+// Đòn sắp chạm vào người f mà gần nhất: còn mấy nhịp, đỏ hay vàng. Dùng để nhắc người chơi bấm gì và bấm lúc nào
+export function threat(m, f) {
+  const b = boss(m), a = b.act, out = marks(m).filter((q) => !q.spin && inside(q, f, 0.3)).map((q) => ({ left: q.left, red: !!q.red })), wait = (rad, v) => (rad / v) * TICK;
+  for (const q of m.haz) if (q.kind === 'wave') { const l = Math.hypot(f.x - q.x, f.z - q.z), R = q.speed * q.t * DT; if (l > R + 0.8 && l < q.reach) out.push({ left: wait(l - R - 0.8, q.speed), red: false, hop: true }); }
+  if (a?.key === 'quat' && a.th !== undefined && a.turn !== 2 && !b.fall) { const x = f.x - b.x, z = f.z - b.z, d = (((Math.atan2(z, x) - a.th) * a.way) % TAU + TAU) % TAU; if (Math.hypot(x, z) < MOVES.quat.len && a.gone + d < TAU * 0.96) out.push({ left: wait(Math.max(0, d - 0.55 / (Math.hypot(x, z) || 1)), MOVES.quat.speed / a.slow) + Math.max(0, a.wind - a.t) + (a.pause || 0), red: false, hop: true }); }
+  return out.sort((p, q) => p.left - q.left)[0] ?? null;
+}
+
 function perform(m, b) {
   const a = b.act, M = MOVES[a.key], on = m.f[b.on]; a.t++; const done = (rest) => { b.act = null; b.rest = Math.round((rest + BOSS.rest[b.stage - 1]) * BOSS.levels[m.level].rest * (1 - BOSS.crowd.rest * (crew(m) - 1))); b.on = pick(m); };
   const hit = (p) => (d) => d.y < 3.4 && inside(p, d);
@@ -194,7 +203,7 @@ function perform(m, b) {
   if (a.key === 'troi') { face(b, on.x, on.z, 2); if (a.t >= M.time) done(0); return; }
   if (a.key === 'quat') { // đuôi trồi lên rồi quét vòng sát mặt trống hai lượt ngược chiều: nhảy qua
     a.wind = Math.round(M.wind * a.slow); const w = M.speed / a.slow; if (a.t === 1) { a.way = roll(m) < 0.5 ? 1 : -1; a.th = Math.atan2(on.z - b.z, on.x - b.x) - a.way * 1.9; a.gone = 0; a.cut = m.f.map(() => -99); } if (a.t <= a.wind || (a.pause && a.pause-- > 0)) return; if (a.turn === 2) { done(M.rest); return; }
-    a.th += a.way * w * DT; a.gone += w * DT; const th = a.th, way = a.way; lash(m, (d, i) => { const x = d.x - b.x, z = d.z - b.z, l = Math.hypot(x, z), e = Math.atan2(Math.sin(Math.atan2(z, x) - th), Math.cos(Math.atan2(z, x) - th)); return l < M.len && l > 1 && d.y < M.high && Math.abs(e) * l < 0.55 + l * w * DT && d.iframes <= 0 && (i < 0 || a.t - a.cut[i] > 30); }, (d, i) => { a.cut[i] = a.t; const x = -Math.sin(th) * way, z = Math.cos(th) * way; return { dmg: M.dmg, stun: M.stun, push: [x * M.push, M.up, z * M.push], from: { x: d.x - x * 3, z: d.z - z * 3 } }; }, a.t % 12 === 0);
+    a.th += a.way * w * DT; a.gone += w * DT; const th = a.th, way = a.way; lash(m, (d, i) => { const x = d.x - b.x, z = d.z - b.z, l = Math.hypot(x, z), e = Math.atan2(Math.sin(Math.atan2(z, x) - th), Math.cos(Math.atan2(z, x) - th)); return l < M.len && l > 1 && d.y < M.high && Math.abs(e) * l < 0.55 + l * w * DT && d.iframes <= 0 && (i < 0 || a.t - a.cut[i] > 30); }, (d, i) => { a.cut[i] = a.t; const x = -Math.sin(th) * way, z = Math.cos(th) * way; return { dmg: M.dmg, stun: M.stun, push: [x * M.push, M.up, z * M.push], from: { any: true } }; }, a.t % 12 === 0);
     if (a.gone >= TAU * 0.96) { a.turn = (a.turn ?? 0) + 1; a.gone = 0; a.way *= -1; a.pause = Math.round(M.gap * a.slow); say(m, 'lash', { n: a.turn }); } return;
   }
   if (a.key === 'lan') { // lặn mất, vệt đỏ đuổi theo người xa nhất, đứng lại một nhịp rồi trồi lên đớp
@@ -222,7 +231,7 @@ function prowl(m, b) {
 
 function hazards(m) {
   m.haz = m.haz.filter((q) => { q.t++;
-    if (q.kind === 'wave') { const R = q.speed * q.t * DT; lash(m, (d, i) => i >= 0 && !has(q.cut, i) && d.iframes <= 0 && d.y < 0.7 && Math.abs(Math.hypot(d.x - q.x, d.z - q.z) - R) < 0.8, (d, i) => { q.cut.push(i); return { dmg: q.dmg, stun: 20, push: away(d, q.x, q.z, 3, 4), from: { x: q.x, z: q.z } }; }, false); return R < q.reach; }
+    if (q.kind === 'wave') { const R = q.speed * q.t * DT; lash(m, (d, i) => i >= 0 && !has(q.cut, i) && d.iframes <= 0 && d.y < 0.7 && Math.abs(Math.hypot(d.x - q.x, d.z - q.z) - R) < 0.8, (d, i) => { q.cut.push(i); return { dmg: q.dmg, stun: 20, push: away(d, q.x, q.z, 3, 4), from: { any: true } }; }, false); return R < q.reach; }
     if (q.kind === 'shard') { const S = BOSS.shard; if (q.t === S.delay) { lash(m, (d, i) => i >= 0 && d.iframes <= 0 && d.y < 2.5 && Math.hypot(d.x - q.x, d.z - q.z) < S.r + 0.2, (d) => ({ dmg: S.dmg, stun: 20, push: away(d, q.x, q.z, 3, 8), from: { any: true } }), false); say(m, 'shard', { x: q.x, y: 0, z: q.z }); } return q.t < S.delay; }
     const P = BOSS.pool; if (q.t > 20 && q.t % P.every === 0) lash(m, (d, i) => i >= 0 && d.y < 1 && Math.hypot(d.x - q.x, d.z - q.z) < P.r, () => ({ dmg: P.dmg, stun: 0, key: 'x', from: { any: true } }), false); return q.t < P.life;
   });

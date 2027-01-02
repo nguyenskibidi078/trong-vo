@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KITS, RULES } from '../src/sim/data.js';
 import { idle, step } from '../src/sim/match.js';
-import { BOSS, MOVES, boss, createRaid, inside, marks, maul } from '../src/sim/trum.js';
+import { BOSS, MOVES, boss, createRaid, inside, marks, maul, threat } from '../src/sim/trum.js';
 import { createBot } from '../src/bot.js';
 import { clip } from '../src/view/trum.js';
 import { compose, createFlow } from '../src/view/moves.js';
@@ -58,4 +58,13 @@ test('dáng trùm không bao giờ ra số hỏng, kể cả khi vẽ giữa hai
   for (let seed = 1; seed < 9; seed++) { const m = open(['son', 'giong'], 'vua', seed), B = [createBot('kho', seed), createBot('kho', seed + 50)], flow = createFlow(); let was = '';
     for (let t = 0; t < 7200 && m.phase !== 'done'; t++) { for (const f of m.f.slice(0, 2)) f.hp = f.max; step(m, B.map((b, i) => b(m, i))); const f = m.f[m.big]; if (f.snake) break;
       for (const back of [0.97, 0.4, 0]) { const C = clip(f, f.act ? f.act.t - back : 0), name = C ? C.key + (C.sw > 0) : ''; if (name !== was) { flow.cut(); was = name; } const P = flow.step(compose(F, { walk: t, run: 0, air: 0, act: C }, t / 60), 1 / 180); assert.ok(whole(P), `${f.act?.key} nhịp ${f.act?.t} lùi ${back}`); } } }
+});
+test('giữ Block thì mọi đòn vàng đều nhẹ đi dù nhìn lệch, đòn đỏ thì vẫn đau nguyên', () => {
+  for (const key of ['bo', 'quet', 'giam', 'lien', 'phun', 'mo', 'quat', 'nhay', 'huc', 'lan']) for (const off of [-0.9, 0, 0.9]) {
+    const m = open(['son']), b = boss(m), f = m.f[0]; if (['lien', 'huc', 'phun'].includes(key)) b.stage = 2; force(m, key, 0, 4); let yellow = 0; for (let t = 0; t < 420; t++) { b.rest = 999; f.hp = f.max; step(m, [{ ...idle(), yaw: Math.atan2(-(b.x - f.x), -(b.z - f.z)) + off, block: true, aim: { x: 0, y: 1, z: 0 } }]); for (const e of m.events) if (e.t === 'hit' && e.to === 0) { if (e.red) assert.ok(!e.block, key); else if (f.stun <= 0) { yellow++; assert.ok(e.block > 0, `${key} lệch ${off} nhịp ${t}`); } } }
+    if (!['nhay', 'huc', 'lan'].includes(key)) assert.ok(yellow, key);
+  }
+});
+test('lời nhắc đếm đúng lúc đòn chạm và đúng màu', () => {
+  for (const key of ['bo', 'quet', 'giam', 'mo', 'quat', 'nhay', 'lan']) { const m = open(['son']), b = boss(m), f = m.f[0]; force(m, key, 0, 5); let was = null, ok = false; for (let t = 0; t < 420 && !ok; t++) { b.rest = 999; Object.assign(f, { vx: 0, vz: 0, hp: f.max }); step(m, all(m)); const e = m.events.find((q) => q.t === 'hit' && q.to === 0); if (e) { assert.ok(was && was.left < 4, `${key} ${was?.left}`); assert.equal(!!was.red, !!e.red, key); ok = true; } was = threat(m, f); } assert.ok(ok, key); }
 });

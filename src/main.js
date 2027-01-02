@@ -366,7 +366,7 @@ function tick() {
   if (was === 'over' && m.phase === 'ready') { fx.clear(); shield.clear(); aimAtFoe(); hud.say(`Hiệp ${m.round}`, 1.2); }
 }
 // Hết màn ra sân, hoặc cả hai cùng bấm bỏ qua: máy quay trượt về sau lưng mình
-function endShow() { show = 0; if (m.big !== undefined) lair.endShow(); camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say(OPEN(), 1.2); } }
+function endShow() { show = 0; if (m.big !== undefined) lair.endShow(); camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say(OPEN(), 1.2); if (m.big !== undefined) { const q = m; setTimeout(() => { if (m === q && state === 'play') hud.say('Vệt vàng thì Block, vệt đỏ thì né', 2.6); }, 1500); } } }
 const skipAll = () => { if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
 function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (state === 'play') hud.show(true); tapped.clear(); }
 
