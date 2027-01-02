@@ -1,13 +1,13 @@
 // Hồ Ly Tinh: sương Hồ Tây. Lửa hồ, đuôi quất, vết vuốt vẽ trong hon.js; bạch hồ chín đuôi nặn trong Blender (art/fx/suong.py), phóng to và cho phát sáng thì thành hồn cáo
 import * as THREE from 'three';
 import { C, PI, S, STEAM, V, clamp, ease, rnd } from './chung.js';
-import { chi, duoi, hon, lua, san, vuot } from './hon.js';
+import { chi, duoi as duoiGoc, hon, lua as luaGoc, san as sanGoc, vuot } from './hon.js';
 import { KITS, TICK, canUlt } from '../sim/data.js';
 import { den, im, song, toi, van } from './luc.js';
 
-export function createSuong(P, T) {
-  const art = T.art(), { temp, set, emit, ring, KIND, raw } = T, { STAR, GUST } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu } = art, K = KITS.ly, HOT = [0.25, 1.2, 1.2], hot = (foe) => (foe ? [2.3, 0.75, 1.3] : [0.7, 1.9, 1.8]);
-  const MIST = V(0.66, 0.74, 0.80), LONG = V(0.92, 0.92, 0.96);
+export function createSuong(P, T, X = {}) { // X: chỗ trang phục thay đồ vẽ (lua, duoi, san, art) và màu loé, màu sương
+  const art = { ...T.art(), ...X.art }, lua = X.lua ?? luaGoc, duoi = X.duoi ?? duoiGoc, san = X.san ?? sanGoc, { temp, set, emit, ring, KIND, raw } = T, { STAR, GUST } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu } = art, K = KITS.ly, HOT = X.nut ?? [0.25, 1.2, 1.2], hot = (foe) => (foe ? [2.3, 0.75, 1.3] : X.loe ?? [0.7, 1.9, 1.8]);
+  const MIST = X.mist ?? V(0.66, 0.74, 0.80), LONG = V(0.92, 0.92, 0.96);
   const fog = (n, at, o = {}) => puff(n, STEAM, { at, tint: MIST, box: 0.4, speed: [0.3, 1.8], life: [0.6, 1.2], size: [0.6, 1.3], grow: 1.5, ...o }), spark = (n, at, o = {}) => { raw(n, STAR, { at, box: 0.2, speed: [0.5, 4], life: [0.25, 0.7], size: [0.05, 0.16], g: -1, ...o }); raw(n * 0.4, GUST, { at, box: 0.15, speed: [1, 5], life: [0.12, 0.3], g: 0, ...o, size: [0.3, 0.9] }); };
   // Đòn nhanh nên lực gọn: chớp lạnh ngắn, sân tối đi một thoáng, sóng ép nhỏ mà sắc
   const xet = (x, y, z, k, foe) => { den(x, 1.1 + y, z, 5 + 3 * k, hot(foe).map((c) => c * 0.34 * k), 0.24); song(x, 1 + y, z, 1.8 + 2 * k, 0.5 + 0.4 * k, 0.26); toi(0.16 + 0.14 * k, 0.32); if (y < 0.4) van(x, z, 5 + 4 * k, hot(foe).map((c) => c * 0.4), 0.6); };

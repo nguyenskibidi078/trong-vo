@@ -19,10 +19,11 @@ import hoNguyet from './canh-nguyet.js';
 import hoaDiep from './canh-diep.js';
 import loiTrong from './canh-sam.js';
 import caoQuy from './canh-quy.js';
+import lyBach from './canh-bach.js';
 import { khoac } from './quyen.js';
 import { BO, CAP, mac } from './trangphuc.js';
 
-export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly, 'thuy-long': thuyLong, 'son-lua': sonLua, 'giong-nga': giongNga, 'ho-nguyet': hoNguyet, 'hoa-diep': hoaDiep, 'loi-trong': loiTrong, 'cao-quy': caoQuy };
+export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly, 'thuy-long': thuyLong, 'son-lua': sonLua, 'giong-nga': giongNga, 'ho-nguyet': hoNguyet, 'hoa-diep': hoaDiep, 'loi-trong': loiTrong, 'cao-quy': caoQuy, 'ly-bach': lyBach };
 export const REELS = Object.fromEntries(Object.entries(CANH).map(([id, c]) => [id, c.phim]));
 // Số nhịp dành cho màn ra sân của hai tướng. Hai máy cùng tính ra một số nên online vẫn khớp
 export const showOf = (...ids) => ids.reduce((n, id) => n + Math.round((CANH[id]?.vao ?? 0) * TICK), 0);

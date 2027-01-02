@@ -136,6 +136,9 @@ HERO['cao-quy'] = { name: 'Rùa Vàng', acts: { ...HERO.cao.acts,
 HERO['loi-trong'] = { name: 'Trống Sấm', acts: { ...HERO.loi.acts,
   atk: ['Đánh thường', 'Búa trống hai mặt; nhát cuối nện xuống làm vành hoa văn trống đồng dội ra.'], z: ['Bổ Sét', 'Nện búa, sét chạy sát đất, mỗi quãng lại dội một tiếng trống.'], x: ['Cột Thu Lôi', 'Tháp ba chiếc trống chồng lên nhau.'], c: ['Hóa Chớp', 'Hóa sét vàng viền tím, đi và đến đều gõ một nhịp.'], v: ['Thiên Phạt', 'Chiếc trống lớn treo trên đầu địch, gõ bốn nhịp rồi nện xuống.'], phim: ['Phim chiêu cuối', 'Cả sân hóa thành mặt trống giữa trời, ba nhát búa làm cát vàng xếp thành hoa văn và hất địch lên cao.'],
   vao: ['Ra sân', 'Bảy chiếc trống rơi dồn dập rồi bay về treo sau lưng.'], mung: ['Kết liễu', 'Úp trống lên đầu kẻ thua, gõ ba hồi, hất cả người lẫn trống lên trời.'] } };
+HERO['ly-bach'] = { name: 'Bạch Hồ', acts: { ...HERO.ly.acts,
+  atk: ['Đánh thường', 'Vuốt băng, nhát cuối để lại một bông tuyết kết trên sân và gai băng đâm lên.'], z: ['Vuốt Hồ', 'Lướt qua để lại hàng gai băng, cáo tuyết chạy theo.'], x: ['Mê Hoặc', 'Đốm lửa băng kéo theo vệt tuyết.'], c: ['Giật Hồn', 'Lướt xuyên qua, hồn địch bị giật ra giữa vòng băng.'], v: ['Cửu Vĩ', 'Chín đuôi quật quanh người, cú chót cả vòng gai băng dựng lên.'], phim: ['Phim chiêu cuối', 'Vẫn là bầy hồ ly phản đòn, nhưng trên hồ băng dưới cực quang, cú bổ cuối dựng cả rừng gai băng.'],
+  vao: ['Ra sân', 'Cáo tuyết chạy xuyên bão, nhảy lên rồi hóa người, chín đuôi bật mở từng chiếc.'], mung: ['Kết liễu', 'Thổi một hơi cho kẻ thua đóng băng, quay lưng búng tay thì băng vỡ.'] } };
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 

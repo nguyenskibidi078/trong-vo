@@ -8,6 +8,7 @@ import { FIGURES } from './figures.js';
 import { skinMat } from './heroes.js';
 import { lua, vuot } from './hon.js';
 import { ARC, CUT_GEO, STYLE, blade } from './slash.js';
+import { nhuom } from './nhuom.js';
 import { make } from './ten.js';
 
 // CHEM: lúc vũ khí địch chạm ảo ảnh, DEM: bỗng dưng đứng giữa đầm đêm, MO: quay lại thấy cả bầy. Từ đó trở đi mốc giờ tính lùi TRE giây, để nhịp cào giữ nguyên khi đoạn mở đầu dài ngắn khác đi
@@ -40,7 +41,7 @@ const vet = () => make(VET, VET_V, VET_F, { uA: { value: V() }, uB: { value: V()
 
 // Phân thân mặc đúng đồ của người thật, thêm phần hiện ra và tan đi trong lửa hồ. uFade 0 là chưa có, uMa là viền ma
 const TAN = [['uniform float uGlow,uTime;', 'uniform float uGlow,uTime,uFade,uMa,uHat;'], ['vec3 V=normalize(cameraPosition-vW),n=normalize(vN);', 'if(!(dot(vN,vN)>.1)) discard; float tan0=fbm3(vec2(vW.x*2.7+vW.z*2.1+uHat,vW.y*2.9))*.85+.15*vn(vT*90.); if(tan0>uFade*1.1) discard; vec3 V=normalize(cameraPosition-vW),n=normalize(vN);'], ['gl_FragColor=vec4(c,1.);', '{ float m=uFade<.999?smoothstep(.20,.0,uFade*1.1-tan0):0.; c=mix(c,vec3(.35,1.9,1.8),m); c+=vec3(.12,.80,.78)*uMa*pow(clamp(1.-dot(n,V),0.,1.),2.2); } gl_FragColor=vec4(c,1.);']];
-const ghostly = (m) => close(m, [...TAN[0], { uFade: { value: 1 }, uMa: { value: 0 }, uHat: { value: Math.random() * 40 } }], TAN[1], TAN[2]);
+const ghostly = (m, doi = (q) => q) => close(m, [...TAN[0], { uFade: { value: 1 }, uMa: { value: 0 }, uHat: { value: Math.random() * 40 } }], TAN[1], TAN[2].map((q, i) => (i ? doi(q) : q)));
 const MAU = () => { const g = new THREE.BufferGeometry(), n = (k) => new THREE.Float32BufferAttribute(new Float32Array(3 * k), k); for (const [a, k] of [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]]) g.setAttribute(a, n(k)); const b = new THREE.Bone(), m = new THREE.SkinnedMesh(g, skinMat({ color: null, bump: null, stuff: null })); m.add(b); m.bind(new THREE.Skeleton([b])); return ghostly(m); }; // mẫu để dịch shader sẵn lúc tải
 
 const CROUCH = { hy: -0.44, hw: -24, tp: 40, tw: -10, np: -30, gx: -0.50, gy: -0.16, gz: 0.34, ok: 0, ox: 0.46, oy: 0.34, oz: -0.40, lx: 0.24, lz: 0.62, rx: -0.30, rz: -0.52, rp: 30 };
@@ -53,14 +54,15 @@ const GUARD = { hy: -0.16, tp: 6, np: 0, gx: -0.3, gy: 0.4, gz: 0.4, ox: 0.34, o
 const JERK = [{ hy: -0.12, hw: 26, tp: -10, tw: 40, tr: 14, np: -10, nw: 30, gx: -0.56, gy: 0.44, gz: -0.10, ox: 0.50, oy: 0.10, oz: -0.30, ok: 0, lx: 0.3, lz: 0.2, rx: -0.2, rz: -0.5, rp: 40 }, { hy: -0.16, hw: -30, tp: 24, tw: -44, tr: -16, np: 20, gx: -0.30, gy: 0.0, gz: -0.36, ox: 0.60, oy: 0.56, oz: 0.0, ok: 0, lx: 0.2, lz: -0.4, lp: 40, rx: -0.34, rz: 0.24 }, { hy: -0.06, hz: 0.10, tp: -34, tw: 6, np: -34, gx: -0.60, gy: 0.66, gz: -0.20, ox: 0.60, oy: 0.70, oz: -0.20, ok: 0, lx: 0.2, lz: 0.5, rx: -0.2, rz: -0.3, rp: 50 }, { hy: -0.34, hz: -0.10, tp: 56, tw: 10, np: 30, gx: -0.24, gy: 0.06, gz: 0.40, ox: 0.24, oy: 0.10, oz: 0.44, ok: 0, lx: 0.26, lz: 0.34, rx: -0.26, rz: -0.1, rp: 20 }];
 const FOES = { thuy: 'cutR', hoa: 'inkR', ho: 'cutR', giong: 'cutL', son: 'cutR', loi: 'maulR', cao: 'cutR', ly: 'rakeR' }, CHEMS = { thuy: 'cutV', hoa: 'cutV', ho: 'cleave', giong: 'cutV', son: 'cleave', loi: 'smash', cao: 'brace', ly: 'rend' }; // CHEMS: nhát nặng nhất của từng tướng, chém trúng ảo ảnh
 
-export const buildLake = (o) => reel({ ...o, len: LEN + TRE }, (C) => {
-  const { art, fx } = C, kit = fx.kit?.('ly'), sky = backdrop(DAM, W), N = LITE ? 7 : 9, a = V(), b = V(), c = V(), H = V(), Q = V(), P = V(), key = V();
+// X: trang phục thay cảnh và màu chứ không đổi nhịp. bo: mã bộ, doi: đổi màu trong shader, loe/nut: màu loé và màu khe nứt, suong: màu khói, them(C, mốc): thêm cảnh ở cú bổ cuối
+export const buildLake = (o, X = {}) => reel({ ...o, len: LEN + TRE }, (C) => {
+  const { art, fx } = C, kit = fx.kit?.(X.bo ?? 'ly'), LOE = X.loe ?? [0.3, 1.1, 1.1], NUT = X.nut ?? [0.18, 1.0, 0.95], SUONG = X.suong ?? [0.13, 0.30, 0.34], sky = backdrop(X.doi ? X.doi(DAM) : DAM, W), N = LITE ? 7 : 9, a = V(), b = V(), c = V(), H = V(), Q = V(), P = V(), key = V();
   const vets = NINE.map(vet), rakes = CUTS.map((q) => vuot(1, false, q[4])), arcs = CUTS.map(() => blade(CUT_GEO.arc, ARC, STYLE.ly)), dom = NINE.map(() => lua(0.36, false)); arcs.forEach((m) => { m.rotation.order = 'YXZ'; });
-  const props = [sky, ...dom, ...vets, ...rakes, ...arcs, MAU()], pack = []; let from = null;
+  if (X.bo && kit) for (const m of [...dom, ...vets, ...rakes, ...arcs]) nhuom(m, kit, false); const props = [sky, ...dom, ...vets, ...rakes, ...arcs, MAU()], pack = []; let from = null;
   // Cả bầy dựng một lần rồi giữ lại; người thật là cô số 0
-  const gather = () => { const h = C.hero, src = h.double ?? null; if (pack.length && from === src) return; for (const F of pack) { C.scene.remove(F.root); props.splice(props.indexOf(F.root), 1); } pack.length = 0; from = src; for (let i = 1; i < N; i++) { const F = src ? src() : FIGURES.ly(); if (F.mesh) { const tint = F.mesh.onBeforeRender; ghostly(F.mesh); F.mesh.onBeforeRender = tint; F.jade = F.mesh.material; } F.root.visible = false; C.scene.add(F.root); props.push(F.root); pack.push(F); } };
+  const gather = () => { const h = C.hero, src = h.double ?? null; if (pack.length && from === src) return; for (const F of pack) { C.scene.remove(F.root); props.splice(props.indexOf(F.root), 1); } pack.length = 0; from = src; for (let i = 1; i < N; i++) { const F = src ? src() : FIGURES.ly(); if (F.mesh) { const tint = F.mesh.onBeforeRender; ghostly(F.mesh, X.doi); F.mesh.onBeforeRender = tint; F.jade = F.mesh.material; } F.root.visible = false; C.scene.add(F.root); props.push(F.root); pack.push(F); } };
   const who = (i) => (i ? pack[i - 1] : C.hero), tails = (F, on) => { if (F.rig) for (const k of NINE) F.rig.hide['duA' + k] = F.rig.hide['duB' + k] = !on(k); }, fade = (i, k, ma = 0) => { const u = i && who(i).jade?.uniforms; if (u?.uFade) { u.uFade.value = k; u.uMa.value = ma; } if (i && k <= 0.01) who(i).root.visible = false; };
-  const lone = (i) => tails(who(i), (k) => k === i), fog = (n, at, v, q = {}) => art?.puff(n, STEAM, { at, v, tint: key.set(0.13, 0.30, 0.34), ...q });
+  const lone = (i) => tails(who(i), (k) => k === i), fog = (n, at, v, q = {}) => art?.puff(n, STEAM, { at, v, tint: key.set(...SUONG), ...q });
   const stand = (i, x, side, y, th, pitch = 0, roll = 0) => { const F = who(i); C.put(F, C.at(P, x, side, y), -th, pitch, roll); W.uSpot.value[i].set(P.x, 0.75 * clamp(1 - y / 3), P.z); return F; };
   const streak = (m, p, q, w, k) => { m.visible = k > 0.01; m.material.uniforms.uA.value.copy(p); m.material.uniforms.uB.value.copy(q); m.set('uW', w); m.set('uFade', k); };
   const world = (cam) => { C.bare(true); sky.visible = true; W.uCamP.value.copy(cam.position).setY(Math.max(0.05, cam.position.y - 500)); }, moon = (x, side, y, r = 0.24) => { const d = C.dir(x, side, y); W.uTrang.value.set(...d).normalize(); W.uCo.value = r; }, gale = (th, k) => { W.uGio.value.set(...C.dir(K(th), S(th))); W.uToc.value = k; };
@@ -75,15 +77,16 @@ export const buildLake = (o) => reel({ ...o, len: LEN + TRE }, (C) => {
     const last = k >= 0 ? CUTS[k] : null, x = last ? t - last[0] : 9, e = last ? Math.exp(-Math.max(0, x - last[5]) * 7) * ss(0, 0.03, x) : 0, turn = k >= 0 ? PI + 0.9 * [1, -1, 0.4, -1.3, 0.2, 0.8, 2, 3.2, 4][k] * (0.6 + 0.4 * e) : PI + 0.5 * S(t * 9) * ss(RING, RING + 0.2, t), th = last ? last[1] - -turn : 0;
     F.root.rotation.set(0.34 * e * K(th), C.face + turn, -0.34 * e * S(th) + (last && x < last[5] ? 0.03 * S(t * 190) : 0), 'YXZ'); return f; };
 
-  C.cue(CHEM + 0.03, () => { const p = C.arr(-1.5, 0, 1); fog(16, p, C.dir(-5, 0, 0.8), { box: 0.55, speed: 3.5, life: [0.3, 0.75], size: [0.6, 1.5], raw: true }); art?.loe(...p, 1.1, [0.3, 1.1, 1.1], 0.1); });
+  C.cue(CHEM + 0.03, () => { const p = C.arr(-1.5, 0, 1); fog(16, p, C.dir(-5, 0, 0.8), { box: 0.55, speed: 3.5, life: [0.3, 0.75], size: [0.6, 1.5], raw: true }); art?.loe(...p, 1.1, LOE, 0.1); });
   for (const r of RANK.slice(1, N)) C.cue(TRE + SPLIT + 0.05 * Math.abs(r), () => fog(3, C.arr(-4.4, 0.5 * Math.sign(r), 0.7), C.dir(0, 9 * Math.sign(r), 1), { box: 0.4, life: [0.25, 0.5], size: [0.5, 1], raw: true }));
   C.every(TRE + RING, TRE + LEAP, () => { const w = Math.random() * 6.3; fog(0.22, C.arr(K(w) * 4.6, S(w) * 4.6, 0.2), C.dir(-S(w) * 6, K(w) * 6, 0.5), { box: 0.4, life: [0.35, 0.7], size: [0.7, 1.5], raw: true }); });
-  CUTS.forEach(([T, th, , y, , hold], i) => C.cue(TRE + T, () => { const p = [H.x, H.y + 1.1, H.z]; fog(i < 6 ? 5 : 3, p, C.dir(K(th) * 9, S(th) * 9, 1.5), { box: 0.25, speed: 2, life: [0.2, 0.45], size: [0.3, 0.8], raw: true }); art?.loe(...p, 0.9, [0.3, 1.1, 1.1], 0.08); }));
+  CUTS.forEach(([T, th, , y, , hold], i) => C.cue(TRE + T, () => { const p = [H.x, H.y + 1.1, H.z]; fog(i < 6 ? 5 : 3, p, C.dir(K(th) * 9, S(th) * 9, 1.5), { box: 0.25, speed: 2, life: [0.2, 0.45], size: [0.3, 0.8], raw: true }); art?.loe(...p, 0.9, LOE, 0.08); }));
   C.cue(TRE + PARRY, () => { fog(9, C.arr(-1.3, 0.2, 1), C.dir(-2, 0, 1), { box: 0.5, speed: 3, life: [0.35, 0.7], size: [0.6, 1.4], raw: true }); });
-  C.cue(TRE + HIT, () => { const e = { x: C.E.x, y: 0, z: C.E.z }; if (!art) return; art.loe(e.x, 1.2, e.z, 1.1, [0.25, 0.8, 0.8], 0.07); art.scar('ly', e, 5.4, 4, { hot: [0.18, 1.0, 0.95] }); const xa = C.mine ? 1 : -1, sau = C.xyz(0, 2.7 * xa); for (const k of [1, -1]) art.rubble(C.mine ? 13 : 6, C.xyz(1.7 * k, 0.9 * xa), 1.7, { v: C.dir(5 * k, 4.5 * xa), out: [0, 2.2] }); art.rubble(12, e, 1, { size: [0.03, 0.09] }); art.slabs(sau, C.mine ? 3 : 2, { n: C.mine ? 13 : 6, life: 3 }); art.blast(e, 1.8, STEAM, { ringN: 0 }); kit?.wave(e.x, e.z, 9, false, 0.8); for (const i of NINE) { const w = i * PI / 4.5 + 0.2, d = { x: S(w), z: K(w) }; art.rip('ly', e, d.x, d.z, 6.5, 0.7, 2.4, 0.02 + i * 0.012, { foe: false, hot: [0.18, 1.0, 0.95] }); } }); // chín rãnh vuốt toé ra chín hướng; đá to văng sang hai bên và ra sau, phía máy quay chỉ có vụn nhỏ để không che mất cú bổ
+  C.cue(TRE + HIT, () => { const e = { x: C.E.x, y: 0, z: C.E.z }; if (!art) return; art.loe(e.x, 1.2, e.z, 1.1, LOE.map((v) => v * 0.75), 0.07); art.scar('ly', e, 5.4, 4, { hot: NUT }); const xa = C.mine ? 1 : -1, sau = C.xyz(0, 2.7 * xa); for (const k of [1, -1]) art.rubble(C.mine ? 13 : 6, C.xyz(1.7 * k, 0.9 * xa), 1.7, { v: C.dir(5 * k, 4.5 * xa), out: [0, 2.2] }); art.rubble(12, e, 1, { size: [0.03, 0.09] }); art.slabs(sau, C.mine ? 3 : 2, { n: C.mine ? 13 : 6, life: 3 }); art.blast(e, 1.8, STEAM, { ringN: 0 }); kit?.wave(e.x, e.z, 9, false, 0.8); for (const i of NINE) { const w = i * PI / 4.5 + 0.2, d = { x: S(w), z: K(w) }; art.rip('ly', e, d.x, d.z, 6.5, 0.7, 2.4, 0.02 + i * 0.012, { foe: false, hot: NUT }); } }); // chín rãnh vuốt toé ra chín hướng; đá to văng sang hai bên và ra sau, phía máy quay chỉ có vụn nhỏ để không che mất cú bổ
+  X.them?.(C, { HIT: TRE + HIT, BACK: TRE + BACK });
 
   return {
-    props, tune: 'ly+',
+    props, tune: 'ly+', bo: X.bo,
     start() { gather(); }, end() { tails(C.hero, () => true); C.hero.root.scale.setScalar(1); },
     update(gio, cam, post) {
       const t = gio - TRE, hero = C.hero, foe = C.foe; W.uToc.value = W.uVa.value = 0; W.uSong.value.z = -1; for (const q of W.uSpot.value) q.set(0, 0, 0); for (const F of pack) F.root.visible = false; C.land(1, gio, 0.2); hero.root.visible = foe.root.visible = false; C.up = 500; tails(hero, () => true); C.at(H, 0, 0, 0); moon(1, -0.25, 0.34);

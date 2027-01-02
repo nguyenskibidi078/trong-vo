@@ -58,3 +58,5 @@ export function tranhDongHo(body, map) {
 export const trongSam = (body, map) => Object.assign(figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map, { SAM: 1 }), { cloakU: { uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } }, charged: true, grip: [-0.55, 0.5], name: 'loi', bo: 'loi-trong' });
 // Cao Lỗ mặc Rùa Vàng: khe ngọc trên mai sáng lan từ sống lưng ra mép
 export const ruaVang = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0.67, shoulder: 0.27, shoulderY: 0.53, upper: 0.305, fore: 0.275, thigh: 0.465, shin: 0.455 }, body, map, { QUY: 1 }), { grip: [-0.56, 0.18], name: 'cao', bo: 'cao-quy' });
+// Hồ Ly Tinh mặc Bạch Hồ: ngọn đuôi cháy lửa băng. double: bầy phân thân trong phim cũng mặc bộ này
+export const bachHo = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map, { BACH: 1 }), { grip: [-0.05, 0.05], claw: true, name: 'ly', bo: 'ly-bach', double: () => bachHo(body, map) });

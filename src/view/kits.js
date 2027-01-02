@@ -15,6 +15,7 @@ import { createNguyet } from './nguyet.js';
 import { createDiep } from './diep.js';
 import { createSam } from './trong-sam.js';
 import { createMai } from './mai-rua.js';
+import { createTuyet } from './tuyet.js';
 
 // tex: [tên tệp, có phải màu không, có lặp không]
 const two = (k) => [[k, true], [k + '-huong', false]], pack = (k) => ({ bin, tex }) => ({ ...unpackKit(bin(k)), mau: tex(k), huong: tex(k + '-huong') });
@@ -23,6 +24,7 @@ let dat; // phần đất đá của Sơn Tinh, bộ Hỏa Diệm Sơn dùng chu
 let muc; // hổ, hạc, rồng của Họa Sư, bộ Tranh Đông Hồ dùng chung
 let set; // mây, tia sét của Thiên Lôi, bộ Trống Sấm dùng chung
 let no; // nỏ, tên, rùa của Cao Lỗ, bộ Rùa Vàng dùng chung
+let suong; // cáo trắng của Hồ Ly Tinh, bộ Bạch Hồ dùng chung
 let khong; // trăng khắc và vân của Hố Đen, bộ Trăng Máu dùng chung
 let nuoc; // phần nước của Thủy Tinh, bộ Long Vương dùng chung chứ không tải lại
 export const KITS = {
@@ -34,12 +36,13 @@ export const KITS = {
   hoa: { bin: ['muc'], tex: [...two('muc'), ['muc-vay', false, true]], make: (G) => { const P = muc = { ...pack('muc')(G), vay: G.tex('muc-vay') }; return { hoa: (T) => createMuc(P, T) }; } },
   loi: { bin: ['set'], tex: two('set'), make: (G) => { const P = set = pack('set')(G); return { loi: (T) => createSet(P, T) }; } },
   cao: { bin: ['no'], tex: two('no'), make: (G) => { const P = no = pack('no')(G); return { cao: (T) => createNo(P, T) }; } },
-  ly: { bin: ['suong'], tex: two('suong'), make: (G) => { const P = pack('suong')(G); return { ly: (T) => createSuong(P, T) }; } },
+  ly: { bin: ['suong'], tex: two('suong'), make: (G) => { const P = suong = pack('suong')(G); return { ly: (T) => createSuong(P, T) }; } },
   son: { bin: ['dat'], tex: two('dat'), make: (G) => { const P = dat = pack('dat')(G); return { son: (T) => createDat(P, T) }; } },
   'son-lua': { bin: [], tex: [['nham-tron', true]], make: () => ({ 'son-lua': (T) => createNham(dat, T) }) },
   'ho-nguyet': { bin: [], tex: [['nguyet-tron', true], ['nguyet-mat', false, true]], make: ({ tex }) => { const A = { tron: tex('nguyet-tron'), mat: tex('nguyet-mat') }; return { 'ho-nguyet': (T) => createNguyet(khong, A, T) }; } },
   'hoa-diep': { bin: [], tex: [['diep-tron', true], ['diep-van', false]], make: ({ tex }) => { const A = { tron: tex('diep-tron'), van: tex('diep-van') }; return { 'hoa-diep': (T) => createDiep(muc, A, T) }; } },
   'loi-trong': { bin: [], tex: [['sam-tron', true]], make: ({ tex }) => { const A = { tron: tex('sam-tron') }; return { 'loi-trong': (T) => createSam(set, A, T) }; } },
   'cao-quy': { bin: [], tex: [['quy-tron', true]], make: ({ tex }) => { const A = { tron: tex('quy-tron') }; return { 'cao-quy': (T) => createMai(no, A, T) }; } },
+  'ly-bach': { bin: [], tex: [['bach-tron', true]], make: ({ tex }) => { const A = { tron: tex('bach-tron') }; return { 'ly-bach': (T) => createTuyet(suong, A, T) }; } },
   'giong-nga': { bin: [], tex: [['nga-tron', true]], make: ({ tex }) => { const A = { tron: tex('nga-tron') }; let k; const once = (T) => (k ??= createNga(lua, A, T)); return { 'giong-nga': once, 'giong-nga+': once }; } },
 };
