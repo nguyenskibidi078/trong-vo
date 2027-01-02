@@ -123,7 +123,7 @@ export function buildStage() {
     compile(s) { renderer.setRenderTarget(composer.renderTarget1); const p = renderer.compileAsync(s, cam); renderer.setRenderTarget(null); return p; },
     // Vẽ nháp mỗi shader một lần vào khung tí hon, mỗi nhịp một cái. Dịch xong thôi chưa đủ: lần vẽ đầu card vẫn bắt máy chờ, tung chiêu nào lần đầu là khựng ở chiêu ấy
     async taste(root) {
-      const list = []; root.traverse((o) => { if (o.material && !o.material.length && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) list.push(o); });
+      const list = []; root.traverse((o) => { if (o.material && !o.material.length && (o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender || o.userData.vai)) list.push(o); });
       for (const o of list) {
         const key = renderer.properties.get(o.material).currentProgram; if (!key || tried.has(key)) continue; tried.add(key);
         const was = [o.visible, o.frustumCulled, o.layers.mask]; o.visible = true; o.frustumCulled = false; o.layers.mask = cam.layers.mask;

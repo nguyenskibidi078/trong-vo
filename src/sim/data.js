@@ -96,7 +96,7 @@ export const KITS = {
     x: { name: 'Mê Hoặc', cd: s(9), wind: s(0.2), speed: 15, range: 17, r: 0.75, turn: 1.7, dmg: 34, charm: s(1.15), walk: 3.6 }, // trúng thì địch ngơ ngẩn bước lại gần, bị đánh thì tỉnh
     c: { name: 'Giật Hồn', cd: s(9), wind: s(0.1), dist: 7, time: s(0.2), r: 1.35, dmg: 36, stun: s(0.36), out: 3.2, past: 1.9, life: s(3.4), arm: s(0.5), touch: 1.15, share: 0.45, slow: 0.85 }, // hồn đứng cách lưng địch out mét, mình dừng quá hồn past mét; đánh trúng hồn thì người chịu share phần đòn. Sau arm nhịp, địch chạy lại chạm vào hồn mình là nhập lại; chưa nhập thì chân nặng (slow)
     v: { name: 'Cửu Vĩ', cd: s(12), wind: s(0.2), move: 0.6, armor: 1, r: 3.5, n: 8, every: s(0.1), dmg: 13, end: 56, stun: s(0.5), throw: 6.5 }, // tám đuôi quật 10, đuôi thứ chín quấn địch quăng ra sau lưng mình
-    f: { name: 'Bầy Hồ Ly', window: s(0.5), most: 90, dmg: 200, safe: s(0.5) }, // đòn phản: trúng đòn xong trong window nhịp bấm F thì đòn ấy chỉ trúng ảo ảnh, trả lại nhiều nhất most máu, rồi cả bầy đánh trả dmg. safe: xong phim được miễn đòn chừng này nhịp, để đạn đang bay không trúng ngay
+    f: { name: 'Bầy Hồ Ly', window: s(0.5), hut: 0.5, most: 90, dmg: 200, safe: s(0.5) }, // đòn phản: trúng đòn xong trong window nhịp bấm F thì đòn ấy chỉ trúng ảo ảnh, bấm lúc khác là hụt, chỉ còn lại hut phần nộ, trả lại nhiều nhất most máu, rồi cả bầy đánh trả dmg. safe: xong phim được miễn đòn chừng này nhịp, để đạn đang bay không trúng ngay
   },
 };
 
@@ -105,7 +105,7 @@ export const kitOf = (f) => (f.ride > 0 ? KITS[f.id].ride : KITS[f.id]);
 // Tên kèm dạng: 'giong' lúc đi bộ, 'giong+' lúc cưỡi ngựa cháy. Hai dạng khác chiêu, khác hình, khác tiếng. e: sự kiện có ghi sẵn dạng lúc tung chiêu
 export const tone = (f, e) => f.id + (e?.up ?? f.ride > 0 ? '+' : '');
 // Bấm F được chưa: đi bộ thì phải đầy nộ, cưỡi ngựa thì phải đợi lửa sắp tàn, Hồ Ly Tinh thì phải vừa trúng đòn
-export const canUlt = (f) => (f.ride > 0 ? f.ride <= KITS[f.id].ride.last : f.rage >= RULES.rageMax && (!KITS[f.id].f.window || f.veil > 0));
+export const canUlt = (f) => (f.ride > 0 ? f.ride <= KITS[f.id].ride.last : f.rage >= RULES.rageMax);
 // Đối thủ của người thứ i là ai. Đấu hai người thì là người kia; đấu trùm (m.big: chỗ của trùm trong m.f) thì mọi tướng đánh trùm, trùm đánh người nó đang nhắm
 export const foe = (m, i) => (m.big === undefined ? 1 - i : i === m.big ? m.f[i].on : m.big);
 // Hai người này có đánh nhau không: đồng đội thì không

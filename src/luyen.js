@@ -35,7 +35,7 @@ export function createLuyen(opt, { me = 0, fight = null, rnd = Math.random } = {
     opt, plan: null, out: [], // plan: đòn hình nộm đang sửa soạn hoặc đã tung, at là nhịp nó chạm người. out: việc vừa xảy ra, main.js lấy ra để kêu tiếng và viết lời chấm
     so: { n: 0, perfect: 0, chuoi: 0, dai: 0 }, dam: { n: 0, dmg: 0, top: 0 }, // so: điểm tập Block, dam: combo đang đánh
   };
-  let walk = {}, press = -99, drop = -99, held = false, tried = false, wait = null, last = null; // press drop: nhịp vừa bấm, vừa buông nút Block. wait: đòn đã trúng mà chưa biết là bấm muộn hay không bấm. last: nhịp đòn trước chạm
+  let walk = {}, press = -99, drop = -99, held = false, wait = null, last = null; // press drop: nhịp vừa bấm, vừa buông nút Block. wait: đòn đã trúng mà chưa biết là bấm muộn hay không bấm. last: nhịp đòn trước chạm
 
   const grade = (kind, more = {}) => { const S = L.so, ok = kind === 'perfect'; if (kind !== 'ne') { S.n++; if (ok) S.perfect++; S.chuoi = ok ? S.chuoi + 1 : 0; S.dai = Math.max(S.dai, S.chuoi); } L.out.push({ t: 'cham', kind, ...more }); };
   const loose = (m) => m.shots.some((s) => s.by === foe) || m.zones.some((q) => q.by === foe && q.kind !== 'soul'); // đòn của hình nộm còn đang diễn
@@ -84,11 +84,11 @@ export function createLuyen(opt, { me = 0, fight = null, rnd = Math.random } = {
     }
     if (L.opt.bai === 'do') for (const k in d.cd) d.cd[k] = 0;
     for (const e of m.events) {
+      if (e.t === 'hut' && e.by === me) L.out.push({ t: 'phan' });
       if (e.t === 'hit' && e.by === me && e.dmg > 0) { const D = L.dam; D.dmg = Math.round(d.combo.dmg); D.n = Math.max(1, d.combo.n); D.top = Math.max(D.top, D.dmg); L.out.push({ t: 'dam' }); }
       const P = L.plan; if (L.opt.bai === 'do' && P?.go && !P.done && ((e.t === 'hit' && e.by === foe) || ((e.t === 'perfect' || e.t === 'dodge') && e.by === me))) judge(m, e);
     }
     if (wait && press >= wait.at) { grade('muon', { key: wait.key, by: now - wait.at, off: wait.at - press }); wait = null; } else if (wait && now - wait.at > LATE) { grade('khong', { key: wait.key }); wait = null; }
-    if (KITS[f.id].f.window && input.f && !tried && !f.veil && f.act?.key !== 'f') L.out.push({ t: 'phan' }); tried = input.f; // Hồ Ly Tinh chưa trúng đòn mà bấm chiêu cuối
     const P = L.plan; if (!P || L.opt.bai !== 'do') return;
     if (!P.go) { const c = CUE[L.opt.nhip]; if (c && P.cue && P.at - now <= c * P.cue && P.lead !== null) { if (P.at - now > c * (P.cue - 1)) L.out.push({ t: 'go', n: P.cue }); P.cue--; } }
     else if (!P.done && now - P.go > 3 && calm(m)) L.plan = null; // đánh trượt thì không tính

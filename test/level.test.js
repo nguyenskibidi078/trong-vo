@@ -17,12 +17,12 @@ test('người quen tay: qua Vừa dễ dàng, vất vả ở Khó, hiếm khi t
   const vua = odds(QUEN, 'vua'), kho = odds(QUEN, 'kho'), cuc = odds(QUEN, 'cuc'); assert.ok(vua >= 0.85, `Vừa ${vua}`); assert.ok(kho >= 0.25 && kho <= 0.6, `Khó ${kho}`); assert.ok(cuc < kho, `Cực khó ${cuc}`);
 });
 
-// Cùng tay nghề, một người chạm điện thoại (tự ngắm), một người ngắm chuột
+// Cùng tay nghề, một người chạm điện thoại, một người ngắm chuột. Cả hai tự xoay như nhau, người chạm được nới tâm một chút nhưng thấy chậm hơn
 export function touchOdds(who, n) {
   const ids = Object.keys(KITS), win = {}; for (const a of ids) { win[a] = 0; for (const b of ids) for (let k = 0; k < n; k++) {
     const m = createMatch(a, b), P = [createBot(who, k * 2 + 1), createBot(who, k * 2 + 2)], A = createAimer();
-    while (m.phase !== 'done') { const f = m.f[0], I = P.map((p, i) => p(m, i)); if (m.phase === 'fight') { for (const c of 'zxcvf') if (I[0][c] && !f.prev[c]) A.cast(c); I[0].aim = A.at(f, m.f[1]); } else A.reset(); step(m, I); }
+    while (m.phase !== 'done') { const f = m.f[0], I = P.map((p, i) => p(m, i)); if (m.phase === 'fight') { for (const c of 'zxcvf') if (I[0][c] && !f.prev[c]) A.cast(c); const a = I[0].aim, l = Math.hypot(a.x - f.x, a.z - f.z) || 1; I[0].aim = A.at(f, m.f[1], { x: f.x, z: f.z, dx: (a.x - f.x) / l, dz: (a.z - f.z) / l, far: a }); } else A.reset(); step(m, I); }
     win[a] += (m.winner === 0) / (n * ids.length); } }
   return win;
 }
-test('tự ngắm trên điện thoại không lấn át người ngắm chuột cùng tay nghề', () => { const w = Object.values(touchOdds(QUEN, 4)), all = w.reduce((s, v) => s + v / w.length, 0); assert.ok(all >= 0.38 && all <= 0.64, `${all}`); });
+test('chạm trên điện thoại không lấn át người ngắm chuột cùng tay nghề, cũng không lép vế', () => { const w = Object.values(touchOdds(QUEN, 4)), all = w.reduce((s, v) => s + v / w.length, 0); assert.ok(all >= 0.38 && all <= 0.64, `${all}`); });

@@ -23,7 +23,7 @@ import { ABOUT, buildHud, COLOR } from './view/hud.js';
 import * as sound from './view/sound.js';
 import { TOUCH } from './view/device.js';
 import { icon } from './view/icons.js';
-import { SIDE, track } from './view/touchaim.js';
+import { SIDE, sees } from './view/touchaim.js';
 import { createPad } from './view/pad.js';
 import { buildGuide } from './view/guide.js';
 import { createTuner } from './view/tuner.js';
@@ -36,6 +36,7 @@ import * as news from './view/news.js';
 import { createBar, sheet } from './view/luyen.js';
 import { NEED, quest, share } from './view/quest.js';
 import { createKip } from './view/kip.js';
+import { thrifty } from './view/assets.js';
 import { BO, CAP, ROI, boCua, goc, mac, nhanMa, sap, tu } from './view/trangphuc.js';
 import { baoHa, thoiBao } from './view/quyen.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
@@ -62,6 +63,8 @@ const stage = buildStage(), { scene, cam, post } = stage, cuts = buildCutscenes(
 
 // ---------- Màn hình chính và màn chọn tướng ----------
 const pick = { me: 'thuy', foe: 'hoa', ao: '', level: 'vua', trum: false }, FACE = {}; // FACE: ảnh chân dung, chụp từ chính mô hình lúc tải
+// Bot mặc gì: theo người chơi chọn, không chọn thì từ trận thứ hai cứ hai tướng lại một tướng diện đồ, mỗi trận một khác. Trận đầu và lúc mạng yếu thì mặc thường cho đỡ phải tải
+let van = 0; const aoMay = (id) => tu.may(id) ?? ((van > 0 && !thrifty() && (van + Object.keys(KITS).indexOf(id)) % 2 && boCua(id).find((k) => BO[k].cap === 4 && tu.co(k))) || ''), doiAo = () => { if (!room) pick.ao = aoMay(pick.foe); };
 let thu = '', slot = null, cur = 'thuy', part = 'z', grow = 9; // ao: trang phục của người bên kia, thu: bộ đang ướm ở màn chọn. slot: đang chọn tướng cho ai, cur: tướng đang xem, part: chiêu đang đọc, grow: giây từ lúc Gióng vươn vai
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M5 11h14v10H5Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 $('levels').innerHTML = [['de', 'Dễ'], ['vua', 'Vừa'], ['kho', 'Khó'], ['cuc', 'Cực khó']].map(([k, t]) => `<label><input type="radio" name="level" value="${k}"${pick.level === k ? ' checked' : ''}><span>${t}</span></label>`).join('');
@@ -88,13 +91,13 @@ function bio() {
 }
 // Tủ trang phục của tướng đang xem. Bộ chưa có vẫn ướm thử được, chỉ không mặc vào trận
 function bo() {
-  const L = slot === 'me' ? boCua(cur).filter((k) => ROI.mo || tu.co(k)) : [], on = thu || tu.on(cur), B = BO[on]; $('cao').hidden = !L.length; if (!L.length) return;
-  $('cao').innerHTML = `<h3>Trang phục</h3><div>${['', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${!k ? 'Bản thường' : BO[k].luoi ? CAP[BO[k].cap].ten : BO[k].ten}</button>`).join('')}</div>${B ? `<p><b>${B.luoi || !ROI.mo ? B.ten : CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ` Rơi khi hạ Chằn Tinh: mỗi lần ${CAP[B.cap].ti * 100}%, chậm nhất ${conLai(B.cap)} lần nữa là có một bộ ${CAP[B.cap].ten}.`}</p>` : ''}`;
+  const bot = slot === 'foe', L = slot ? boCua(cur).filter((k) => ROI.mo || tu.co(k)) : [], on = bot ? tu.may(cur) ?? 'tuy' : thu || tu.on(cur), B = BO[on]; $('cao').hidden = !L.length; if (!L.length) return;
+  $('cao').innerHTML = `<h3>Trang phục</h3><div>${[...(bot ? ['tuy'] : []), '', ...L].map((k) => `<button type="button" data-k="${k}" data-cap="${BO[k]?.cap ?? 0}" aria-pressed="${k === on}">${k && !tu.co(k) ? LOCK : ''}${k === 'tuy' ? 'Tùy bot' : !k ? 'Bản thường' : BO[k].luoi ? CAP[BO[k].cap].ten : BO[k].ten}</button>`).join('')}</div>${B ? `<p><b>${B.luoi || !ROI.mo ? B.ten : CAP[B.cap].ten}.</b> ${B.ke}${tu.co(on) ? '' : ` Rơi khi hạ Chằn Tinh: mỗi lần ${CAP[B.cap].ti * 100}%, chậm nhất ${conLai(B.cap)} lần nữa là có một bộ ${CAP[B.cap].ten}.`}</p>` : ''}`;
 }
-$('cao').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; thu = tu.mac(cur, k) ? '' : k; bo(); names(); showcase(); if (room) tell(); hoi.hero(); $('cao').querySelector('[aria-pressed=true]')?.focus(); };
+$('cao').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (slot === 'foe') { tu.macMay(cur, k === 'tuy' ? undefined : k); if (cur === pick.foe) doiAo(); } else thu = tu.mac(cur, k) ? '' : k; bo(); names(); showcase(); if (room) tell(); hoi.hero(); $('cao').querySelector('[aria-pressed=true]')?.focus(); };
 const read = () => { $('cskill').innerHTML = `<b>${KITS[cur][part].name}.</b> ${hint(ABOUT[cur]['zxcvf'.indexOf(part) + 1])}`; for (const b of $('ckit').children) b.setAttribute('aria-pressed', b.dataset.q === part); };
-const hint = (s) => !TOUCH ? s : s.replace('Giữ phím', 'Giữ nút').replace('tâm ngắm', 'chỗ ngắm');
-function take() { if (shut(cur)) return; pick[slot] = cur; names(); choose(null); if (room) tell(); hoi.hero(); }
+const hint = (s) => !TOUCH ? s : s.replace('Giữ phím', 'Giữ nút');
+function take() { if (shut(cur)) return; pick[slot] = cur; if (slot === 'foe') doiAo(); names(); choose(null); if (room) tell(); hoi.hero(); }
 $('cme').onclick = () => choose('me'); $('cfoe').onclick = () => choose('foe'); $('back').onclick = () => choose(null); $('take').onclick = take;
 const rise = () => { choose('me', 'giong'); grow = 0; sound.play('ready_giong'); }; // Gióng vươn vai
 $('cquest').oninput = ({ target }) => { $('passno').textContent = ''; if (target.value.length < 4) return; sound.wake(); if (quest.open(target.value)) rise(); else { target.value = ''; $('passno').textContent = 'Sai mật khẩu'; } };
@@ -157,7 +160,7 @@ function animate(M, f, back, dt, now, i = m.f.indexOf(f)) { // i là -1 khi vẽ
   const eaten = f.force?.kind === 'maw'; M.gulp = to(M.gulp, eaten ? 1 : 0, eaten ? 12 : 26); r.scale.setScalar(1 - 0.94 * M.gulp); // bị Miệng Vực nuốt thì teo lại chui vào trong
   r.visible = !(f.act?.key === 'c' && (f.id === 'hoa' || (f.id === 'loi' && f.act.flat))) && !(f.hide > 0 && i >= 0 && hostile(m, i, ME)) && !f.left; F.ghost?.(f.hide > 0 ? 0.55 : 0); M.pin = to(M.pin, f.force?.ride && !eaten ? 0.35 + 1.1 * clamp(-f.vy / 12) : 0, 14); r.rotation.set(-Math.max(1.45 * M.down, M.pin), M.face, 0, 'YXZ'); r.position.y += 0.15 * M.down + 0.4 * M.pin * (1 - M.down); // pin: đang bị V giữ, lúc bị đập xuống thì nằm ngửa
   if (F.form) { F.form(up ? 1 : 0, up ? f.act?.key === 'v' : m.shots.some((s) => s.kind === 'spear' && s.by === i) || m.zones.some((q) => q.kind === 'stake' && q.by === i && q.t <= q.delay + KITS.giong.v.air)); if (up !== M.up) { M.up = up; M.life?.reset(); if (up) M.flow = createFlow(); else M.flow.cut(20); } } if (i >= 0) fx.riders[i] = M;
-  if (F.cloakU) { F.cloakU.uSpeed.value = to(F.cloakU.uSpeed.value, Math.min(v, 14), 9); F.cloakU.uLift.value = M.air * clamp(0.5 - M.vy / 14, 0.2, 1); F.cloakU.uSway.value = to(F.cloakU.uSway.value, clamp(-d * 1.2 - (M.dash ? M.dash.x * 0.8 : 0), -0.8, 0.8), 8); } F.breeze = M.run;
+  if (F.cloakU) { F.cloakU.uSpeed.value = to(F.cloakU.uSpeed.value, Math.min(v, 7.5), 9); F.cloakU.uLift.value = M.air * clamp(0.5 - M.vy / 14, 0.2, 1); F.cloakU.uSway.value = to(F.cloakU.uSway.value, clamp(-d * 0.6, -0.5, 0.5), 8); } F.breeze = M.run;
   const q = M.flip, D = M.dash, dash = D && { k: ease(D.t / 0.045) * (1 - ease((D.t - 0.2) / 0.16)), x: D.x, z: D.z };
   const p = { seat: up, walk: M.walk, run: up ? M.run : M.run * (1 - M.air), dir: M.dir, air: M.air, vy: M.vy, land: M.land, dash, tuck: q ? Math.sin(PI * q) ** 0.6 : 0, flip: q ? 360 * ease(q) : 0, lean: M.lean, act, guard: { k: Math.max(M.guard, Math.min(1, M.parry * 1.6)), hit: M.knock, ok: M.parry }, hurt: M.hurt * (1 - M.down) * (0.72 + 0.28 * M.jerk), limp: Math.max(0.75 * M.down, M.tumble) }, P = M.flow.step(compose(F, p, now), dt); solve(F, M.life ? M.life.step(P, p, dt, now) : P);
 }
@@ -193,7 +196,7 @@ function begin() {
   setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); state = 'play'; show = m.show; hud.show(!show); if (!show && !luyen) hud.say(OPEN(), 1.2); grab(); if (!TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 const OPEN = () => (m.big === undefined ? 'Hiệp 1' : 'Hạ Chằn Tinh!'), rival = () => (m.big === undefined ? prey(m, 1 - ME) : lair.target(m, m.f[ME])); // rival: chỗ máy quay bám và máy tự ngắm
-function aimAtFoe() { const [a, b] = m.big === undefined ? m.f : [m.f[ME], m.f[m.big]]; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
+function aimAtFoe() { const a = m.f[ME], b = m.f[m.big ?? 1 - ME]; yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); pitch = EYE.pitch; men.forEach((M, i) => Object.assign(M, fresh(), { px: m.f[i].x, py: m.f[i].y, pz: m.f[i].z })); men.forEach((M) => M.life?.reset()); chase.reset(a); }
 const kip = createKip(), muc = () => state === 'menu' && !slot && $('panel').hidden; // muc: vẫn đang ở màn chính, không mở bảng nào
 // Kéo đồ, dựng phim và dựng tiếng cho người sắp đánh, chờ đủ cả. Tiếng chậm quá thì thôi không chờ riêng nó
 function kipDo(opt) {
@@ -201,27 +204,27 @@ function kipDo(opt) {
   return kip.cho((ms) => { if (state !== 'menu') store.settle(); return ao.every((id) => closet.has(id) && (state !== 'menu' || !fit.has(id))) && !changing && store.ready && (ms > 5000 || sound.du(...ids)); }, { doi: lobby, ...opt });
 }
 async function vao() { if (kip.dang) return kip.luon(); wide(); if (await kipDo({ con: () => muc() && !room && !hoi.on })) begin(); } // bấm lần nữa là không chờ nữa
-function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? '' : thu || tu.on(a), pick.ao); closet.want(mac(0, a)); store.want(mac(0, a), mac(1, pick.foe)); sound.need(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
-function toMenu() { kip.thoi(); luyen = null; tapBar.end(); nhan.dong(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
+function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? aoMay(a) : thu || tu.on(a), pick.ao); closet.want(mac(0, a)); store.want(mac(0, a), mac(1, pick.foe)); sound.need(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
+function toMenu() { kip.thoi(); if (m && !luyen) van++; doiAo(); luyen = null; tapBar.end(); nhan.dong(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
 
 // ---------- Phòng huấn luyện ----------
-const TAP = newTap(), tapBar = createBar(), newSeed = () => (seed = (Date.now() ^ (seed * 7919)) | 0), tapKey = () => [pick.me, pick.foe, TAP.bai].join(); let luyen = null; // luyen: bài đang tập, null là đang đấu thật
+const TAP = newTap(), tapBar = createBar(), newSeed = () => (seed = (Date.now() ^ (seed * 7919)) | 0), tapKey = () => [pick.me, tu.on(pick.me), pick.foe, pick.ao, TAP.bai].join(); let luyen = null; // luyen: bài đang tập, null là đang đấu thật
 // Bảng chọn bài, cũng là bảng tạm dừng lúc đang tập. Đổi tướng hay đổi bài thì vào lại từ đầu, đổi mục khác thì tập tiếp luôn
 function tapSheet() {
   const live = !!luyen, same = () => live && luyen.key === tapKey(), label = () => { $('pgo').textContent = same() ? 'Tiếp tục' : 'Vào tập'; };
   panel('Huấn luyện', '', ['', () => (same() ? resume() : enterTap())], live ? ['Thoát', () => { sound.hush(false); toMenu(); }] : ['Đóng', () => hide()]); label();
-  sheet($('pbody'), { opt: TAP, pick, face: FACE, color: COLOR, shut: quest.locked, change(k, v) { if (k in pick) { pick[k] = v; closet.want(v); names(); if (!live) showcase(); } else TAP[k] = v; label(); } });
+  sheet($('pbody'), { opt: TAP, pick, ao: (who) => [who === 'me' ? tu.on(pick.me) : pick.ao, ['', ...boCua(pick[who]).filter((k) => tu.co(k))].map((k) => [k, k ? BO[k].ten : 'Bản thường'])], face: FACE, color: COLOR, shut: quest.locked, change(k, v) { if (k === 'aome') tu.mac(pick.me, v); if (k === 'aofoe') tu.macMay(pick.foe, v); if (k in pick || k.startsWith('ao')) { if (k in pick) pick[k] = v; doiAo(); closet.want(...[pick.me, pick.foe, tu.on(pick.me), pick.ao].filter(Boolean)); names(); if (!live) showcase(); } else TAP[k] = v; label(); } });
 }
 async function enterTap() {
   if (kip.dang) return kip.luon();
-  const ids = [pick.me, pick.foe, tu.on(pick.me)].filter(Boolean); sound.hush(false); sound.wake();
+  const ids = [pick.me, pick.foe, tu.on(pick.me), pick.ao].filter(Boolean); sound.hush(false); sound.wake();
   if (m) { $('pgo').disabled = true; $('pgo').textContent = 'Đang tải…'; await closet.wait(ids, 5000); if (ids.some((id) => fit.has(id))) { toMenu(); await change(); } } // đồ của tướng vừa chọn chỉ thay được lúc ở màn chính
-  $('pgo').disabled = false; if (!(await kipDo({ tap: true, doi() { $('pgo').textContent = VAOLUON; } }))) return;
+  sap(tu.on(pick.me), pick.ao); $('pgo').disabled = false; if (!(await kipDo({ tap: true, doi() { $('pgo').textContent = VAOLUON; } }))) return;
   luyen = createLuyen(TAP, { fight: createBot(pick.level, newSeed()) }); luyen.key = tapKey(); begin();
 }
 $('tap').onclick = tapSheet; const skipFilm = () => { luyen.bo(m); sound.still(); }; tapBar.skip.onclick = skipFilm;
 
-const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Chạm</b> một chiêu: tự ngắm vào địch.<br><b>Giữ rồi kéo</b>: tự chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
+const KEYS = () => TOUCH ? `<dl class="moves how">${[['atk', 'Đánh thường, giữ để đánh liên tục'], ['q', 'Né theo hướng đang đi, có hai lượt'], ['jump', 'Nhảy, bấm lần nữa để nhảy đôi'], ['block', 'Block: giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu']].map(([k, t]) => `<dt>${icon('', k)}</dt><dd>${t}</dd>`).join('')}</dl><p><b>Vuốt nửa màn hình bên phải</b> để xoay và ngắm, giữ nút đánh rồi kéo cũng xoay được.<br><b>Chạm</b> một chiêu: tung vào giữa màn hình.<br><b>Giữ rồi kéo</b>: chọn hướng hoặc chỗ rơi, kéo vào ô Hủy để bỏ.<br><b>Chiêu cuối</b> dùng được khi nút đỏ đầy nộ.</p>` : `<dl id="keys">${[[[...'WASD'], 'di chuyển'], [['Chuột'], 'xoay và ngắm, chuột trái đánh thường'], [['jump'], 'nhảy, bấm lần nữa để nhảy đôi'], [['dash'], 'né, có hai lượt'], [['block'], 'giữ để đỡ, bấm đúng lúc trúng đòn thì không mất máu'], [[...'zxcv'], 'chiêu'], [['f'], 'chiêu cuối khi đầy nộ'], [['M'], 'tắt hoặc bật tiếng']].map(([ks, t]) => `<dt>${ks.map((q) => `<kbd>${PREFS.keys[q] ? keyName(PREFS.keys[q]) : q}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('')}</dl>`;
 function panel(title, body, go, quit) { setup.close(); arrange?.stop(); delete $('panel').dataset.won; $('ptitle').textContent = title; $('pbody').innerHTML = body; $('pgo').disabled = false; $('pgo').textContent = go[0]; $('pgo').onclick = go[1]; $('pquit').hidden = !quit; if (quit) { $('pquit').textContent = quit[0]; $('pquit').onclick = quit[1]; } $('panel').hidden = false; $('pgo').focus(); $('cuon').scrollTop = 0; }
 function pause() {
   if (state !== 'play' || aside) return;
@@ -285,7 +288,7 @@ async function ready() {
 }
 function both() { if (room.go > room.game && room.foeGo > room.game) { room.game++; document.title = 'Đông Sơn Đại Chiến'; begin(); lobby(); } }
 function stopMatch(t, go) { if (m?.big !== undefined && (show || ended)) { show = 0; ended = false; lair.endShow(); stage.clearPost(); hud.show(true); } if (canh.on) { canh.end(); stage.clearPost(); hud.show(true); } state = 'result'; aside = false; document.exitPointerLock?.(); if (inCut) leaveCut(); panel(t, '', go, ['Chơi với máy', quitRoom]); }
-function leave(t, live, code) { room?.close(); room = null; pick.ao = ''; document.title = 'Đông Sơn Đại Chiến'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
+function leave(t, live, code) { room?.close(); room = null; doiAo(); document.title = 'Đông Sơn Đại Chiến'; lobby(); if (live) return stopMatch(t, ['Vào lại phòng', () => { toMenu(); enter(code, false); }]); if (t) { $('room').hidden = false; $('share').hidden = true; note(t); } }
 const hoi = createHoi({ pick, color: COLOR, face: FACE, want: (ids) => closet.want(...ids), note, sound: (n) => { sound.play(n); }, change: () => lobby(), playing: () => !!m && state !== 'menu',
   async begin(ids, me, band, mac) { if (!lair.ready) await lair.load().catch(() => {}); if (!hoi.on) return; crew = { band, me }; team = ids; aos = mac; pick.trum = true; if (slot) choose(null); begin(); lobby(); },
   stop(t, code) { stopMatch(t, ['Vào lại phòng', () => { toMenu(); party(code, false); }]); } });
@@ -325,7 +328,7 @@ const cv = stage.renderer.domElement;
 const grab = () => { if (TOUCH) return wide(); try { cv.requestPointerLock()?.catch?.(() => {}); } catch { /* không khoá được chuột thì vẫn xoay theo chuột bình thường */ } };
 // Điện thoại: mở toàn màn hình rồi xoay ngang. Máy không cho (iPhone, trình duyệt trong ứng dụng khác) thì đã có lời nhắc xoay
 async function wide() { if (!TOUCH) return; try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* chơi trong khung trình duyệt cũng được */ } }
-const guide = TOUCH ? buildGuide(scene) : null, pad = TOUCH ? createPad({ keys, tapped, mouse: (on) => { mouse = on; }, view: () => m && { f: m.f[ME], e: m.big === undefined ? m.f[1 - ME] : rival(), yaw }, pause: () => pause(), quit: () => (arrange.on ? settings(back) : net ? quitRoom() : toMenu()) }) : null;
+const guide = TOUCH ? buildGuide(scene) : null, pad = TOUCH ? createPad({ keys, tapped, mouse: (on) => { mouse = on; }, view: () => m && { f: m.f[ME], e: m.big === undefined ? m.f[1 - ME] : rival(), yaw }, look: (a, b) => { if (state !== 'play' || inCut || aside) return; yaw -= a; pitch = clamp(pitch + b, -0.1, 0.7); }, pause: () => pause(), quit: () => (arrange.on ? settings(back) : net ? quitRoom() : toMenu()) }) : null;
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && !e.repeat && state !== 'load') hud.say(sound.toggle() ? 'Tắt tiếng' : 'Bật tiếng', 0.8);
   if (e.code === 'Escape' && !e.repeat) { if (state === 'play') aside ? resume() : pause(); else if (state === 'pause') luyen ? $('pgo').click() : resume(); else if (state === 'menu') { if (!$('panel').hidden) $($('pbody').querySelector('.tapset') ? 'pquit' : 'pgo').click(); else if (slot) choose(null); } }
@@ -349,9 +352,11 @@ function aimPoint() {
   const t = m.big !== undefined ? (big > from && big < far + 1.5 ? big : far) : to > from && to < far + 1.5 && A.copy(O).addScaledVector(D, to).distanceTo(O.clone().set(e.x, clamp(A.y, e.y + 0.3, e.y + 1.7), e.z)) < 0.85 ? to : far;
   A.copy(O).addScaledVector(D, t); return { x: A.x, y: Math.max(0, A.y), z: A.z };
 }
+// Điện thoại: tia giữa màn hình nhìn từ trên xuống
+const ray = () => ({ x: cam.position.x, z: cam.position.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), far: aimPoint(), to: m.big === undefined ? 0 : 1.2 });
 function readInput() {
   const on = (c) => keys.has(c) || tapped.has(c), i = idle(); i.yaw = yaw; i.fwd = +on('KeyW') - +on('KeyS'); i.side = +on('KeyD') - +on('KeyA');
-  for (const k in PREFS.keys) i[k] = on(PREFS.keys[k]); i.atk = mouse || tapped.has('mouse'); i.aim = pad ? pad.aim(m.f[ME], rival(), yaw) : aimPoint(); tapped.clear(); return i;
+  for (const k in PREFS.keys) i[k] = on(PREFS.keys[k]); i.atk = mouse || tapped.has('mouse'); i.aim = pad ? pad.aim(m.f[ME], rival(), yaw, ray()) : aimPoint(); tapped.clear(); return i;
 }
 
 function handle(e) {
@@ -366,6 +371,7 @@ function handle(e) {
   else if (e.t === 'bolt') { sfx('bolt', vol * 0.9, 1 + e.n * 0.018); if (e.by === ME) jolt(-0.35, (e.n % 2 ? 1 : -1) * 0.006); shake = Math.max(shake, 0.10 * vol); }
   else if (e.t === 'dent') { sfx('dent', vol, e.hp < 30 ? 0.85 : 1); shake = Math.max(shake, 0.16 * vol); }
   else if (e.t === 'break') { M.g = null; M.flow.cut(18); const f = m.f[e.by]; sound.play('break', ...near(f.x, f.z)); }
+  else if (e.t === 'hut') { const f = m.f[e.by]; sound.play('break', ...near(f.x, f.z)); if (e.by === ME) hud.say('Phản hụt!', 0.8); }
   else if (e.t === 'guard') sfx('gio', vol * 0.8);
   else if (e.t === 'perfect') { M.parry = 1; M.knock = 0; shield.on(e, m); hud.perfect(e, cam); sfx('perfect', 1); sfx('do_' + id, 0.8); if (m.big !== undefined && e.by !== ME) return; shake = Math.max(shake, 0.6); stop = Math.max(stop, 10); stopIn ||= 1; slow = Math.max(slow, 0.2); if (e.by === ME) jolt(-5, 0.03); else jolt(3); impact(e.x, e.y, e.z, 0.05, 0); } // khựng hẳn một nhịp rồi trôi chậm, để thấy rõ cơ hội trả đòn
   else if (e.t === 'hit' && e.block) { const d = men[to], big = e.dmg >= 25; d.knock = big ? 1 : 0.55; shield.on(e, m); hud.hit(e, m, cam); sfx('do_' + tone(m.f[to]), (big ? 1 : 0.7) * far, big ? 0.9 : 1.05); shake = Math.max(shake, (big ? 0.4 : 0.14) * far); if (far < 1) return; stop = Math.max(stop, big ? 4 : 1); stopIn ||= 2; if (big && e.by !== ME) jolt(2.5); }
@@ -417,20 +423,20 @@ const film = () => { const q = m.phase === 'cut' ? m.cut : m.big !== undefined &
 // Hết màn ra sân, hoặc cả hai cùng bấm bỏ qua: máy quay trượt về sau lưng mình
 function endShow() { show = 0; if (m.big !== undefined) lair.endShow(); camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say(OPEN(), 1.2); if (m.big !== undefined) { const q = m; setTimeout(() => { if (m === q && state === 'play') hud.say('Vệt vàng thì Block, vệt đỏ thì né', 2.6); }, 1500); } } }
 const skipAll = () => { if (nhan.on) return nhan.qua(); thoiBao(); if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
-function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (m.big !== undefined) { lair.hetPhim(m); if (m.phase === 'fight') { aimAtFoe(); if (m.big > 1) lair.am(m); } } if (state === 'play') hud.show(true); tapped.clear(); }
+function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (m.big !== undefined) { lair.hetPhim(m); if (m.phase === 'fight') { aimAtFoe(); if (m.big > 1) lair.am(m); } } else if (m.phase === 'fight') { const a = m.f[ME], b = prey(m, 1 - ME); if (!sees({ x: a.x, z: a.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), to: 3 }, b)) yaw = Math.atan2(a.x - b.x, a.z - b.z); } if (state === 'play') hud.show(true); tapped.clear(); }
 
 // ---------- Máy quay ----------
 const look = new THREE.Vector3(), want = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), chase = createChase(); let blend = 1, eyeY = 0, lift = 0, high = 0, cutAge = 9; const EYE = TOUCH ? { side: SIDE, pitch: 0.23 } : { side: 0.75, pitch: 0.16 };
 // Đấu trùm: trùm cao gấp ba người nên máy quay lùi ra và ngước lên, càng sát chân trùm càng ngước, để vừa thấy đầu trùm vừa thấy vệt báo dưới sân
 function hunt(dt, now) {
-  const me = m.f[ME], p = men[ME].fig.root.position, e = lair.target(m, me), near = clamp(1 - (Math.hypot(e.x - p.x, e.z - p.z) - 3) / 9); yaw = chase.step(p, e, !!me.force || !!m.f[m.big].away, yaw, dt); if (TOUCH) yaw = track(yaw, p, e, dt);
+  const me = m.f[ME], p = men[ME].fig.root.position, e = lair.target(m, me), near = clamp(1 - (Math.hypot(e.x - p.x, e.z - p.z) - 3) / 9); chase.step(p, dt);
   high += ((mounted(me) ? 1 : 0) - high) * (1 - Math.exp(-dt * 5)); lift += (near - lift) * (1 - Math.exp(-dt * 3)); const side = EYE.side + 0.5, far = REACH + (TOUCH ? 1.8 : 2.3) + 1.2 * high, dip = pitch + 0.10 + 0.1 * high, cp = Math.cos(dip), fx0 = -Math.sin(yaw), fz0 = -Math.cos(yaw); eyeY += (p.y - eyeY) * (1 - Math.exp(-dt * 16));
   look.set(p.x + chase.dx - fz0 * side, eyeY + 2.15 + 0.35 * high, p.z + chase.dz + fx0 * side); want.set(look.x - fx0 * cp * far, Math.max(0.35, look.y + Math.sin(dip) * far), look.z - fz0 * cp * far); look.addScaledVector(D.set(fx0 * cp, -Math.sin(dip) + 0.10 * lift, fz0 * cp), 9); place(dt, now);
   // đồng đội lọt vào giữa ống kính và mình thì tan đi, người đang cưỡi ngựa to nên tan từ xa hơn
   D.copy(p).setY(p.y + 1.2).sub(cam.position); const d = D.length(); D.divideScalar(d); men.forEach((M, i) => { if (i === ME) return; const r = M.fig.root, to = M.rise > 0.5, a = A.copy(r.position).setY(r.position.y + 0.8).sub(cam.position).dot(D); M.che = clamp((M.che ?? 0) + (a < d + (to ? 1.2 : -0.8) && A.addScaledVector(D, -a).length() < (to ? 2.5 : 0.9) ? dt : -dt) * 7); if (M.che > 0.5) r.visible = false; });
 }
 function follow(dt, now) {
-  if (m.big !== undefined) return hunt(dt, now); const me = m.f[ME], p = men[ME].fig.root.position; const e = prey(m, 1 - ME), foe3 = men[1 - ME].twin?.fig.root.visible ? men[1 - ME].twin : men[1 - ME], R = e.force?.ride && e.force.kind !== 'whale' && e.force, still = R ? { x: R.x + R.ox, z: R.z + R.oz } : e; yaw = chase.step(p, still, !!(me.force || (e.force && !R)), yaw, dt); if (TOUCH) yaw = track(yaw, p, (e === m.f[1 - ME] ? men[1 - ME] : foe3).fig.root.position, dt); // địch tàng hình thì máy quay bám theo hình nhân, không lộ người thật
+  if (m.big !== undefined) return hunt(dt, now); const me = m.f[ME], p = men[ME].fig.root.position; chase.step(p, dt);
   high += ((mounted(me) ? 1 : 0) - high) * (1 - Math.exp(-dt * 5)); const side = EYE.side + 0.4 * high, far = REACH + 1.9 * high, dip = pitch + 0.13 * high; // người ngựa to gấp đôi: lùi, nhấc máy rồi chúc xuống, cho khỏi che địch mà tâm ngắm vẫn vào người địch
   const cp = Math.cos(dip), fx0 = -Math.sin(yaw), fz0 = -Math.cos(yaw); eyeY += (p.y - eyeY) * (1 - Math.exp(-dt * 16));
   look.set(p.x + chase.dx - fz0 * side, eyeY + 1.65 + 0.35 * high, p.z + chase.dz + fx0 * side); want.set(look.x - fx0 * cp * far, Math.max(0.3, look.y + Math.sin(dip) * far), look.z - fz0 * cp * far); look.addScaledVector(D.set(fx0 * cp, -Math.sin(dip), fz0 * cp), 9);
@@ -501,7 +507,7 @@ function frame(ms) {
     else if (inCut) { const q = film(); if (q) stage.main.scene = cuts.update(Math.min(RULES.cut[q[0]], q[1] + acc / DT) * DT, cam, post); }
     else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (luyen) tapBar.frame(m, luyen, acc / DT); if (state === 'play') hud.awareness(m, cam); }
     if (luyen) tapBar.skip.hidden = !inCut || state !== 'play';
-    guide?.show(state === 'play' && !inCut && !(m.big !== undefined && (show || ended || m.f[ME].down)) ? pad.guide(m.f[ME], rival(), yaw) : null, m.f[ME]);
+    guide?.show(state === 'play' && !inCut && !(m.big !== undefined && (show || ended || m.f[ME].down)) ? pad.guide(m.f[ME], rival(), yaw, ray()) : null, m.f[ME]); if (TOUCH) $('aim').classList.toggle('vao', state === 'play' && !inCut && sees(ray(), rival()));
     shield.frame(m, tone, men.map((M) => M.fig.root.position), freeze > 0 ? 0 : dt * pace, dt); fx.sync(inCut && m.phase === 'fight' ? { __proto__: m, phase: 'cut' } : m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut || canh.film ? cuts.lenses : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
   if (m?.big !== undefined && state !== 'menu') { U.uFeet.value[0].copy(men[ME].fig.root.position); U.uFeet.value[1].set(99, 0, 99); } // bóng của trùm và đồng đội vẽ riêng ở san-trum.js

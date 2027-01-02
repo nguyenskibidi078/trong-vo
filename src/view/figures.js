@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE, shared } from './glsl.js';
 import { HAT } from './light.js';
+import { VAI, khoacVai } from './vai.js';
 
 const KIND = { black: 0, gold: 1, red: 2, jade: 3, robe: 4, ink: 5, seal: 6, night: 7, dusk: 8, iron: 9, stone: 10, skin: 11, leaf: 12, plate: 13, scale: 14, cane: 15, lac: 16, frond: 17 };
 const V2 = (x, y) => new THREE.Vector2(x, y);
@@ -179,11 +180,11 @@ export function thuyTinh() {
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 } });
   const cloak = mesh(cg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW,vN;
+      uniform float uTime; varying vec2 vT; varying vec3 vW,vN; ${VAI}
       vec3 f(vec2 u){ float v=max(1.-u.y,0.), x=(u.x-.5); float wd=mix(.50,1.28,pow(v,.8)); float t=uTime;
-        float bil=uSpeed*.10+uLift*.12; float wav=(sin(v*7.-t*(3.4+uSpeed*.5)+x*3.)*.055+sin(v*13.-t*5.+x*9.)*.022)*v*(1.+uSpeed*.14);
+        float bil=uBay.x*.10+uBay.y*.12; float wav=(sin(v*7.-t*3.4-uGio*.5+x*3.)*.055+sin(v*13.-t*5.+x*9.)*.022)*v*(1.+uBay.x*.14);
         float fold=sin(x*21.+sin(v*3.+t)*.8)*.040*smoothstep(.05,.5,v);
-        return vec3(x*wd+uSway*v*v,-v*(1.42-uSpeed*.035-uLift*.35),-.10-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
+        return vai(v)+vec3(x*wd+uBay.z*v*v,-v*(1.42-uBay.x*.035-uBay.y*.35),-.10-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
       void main(){ vT=uv; vec3 p=f(uv),a=f(uv+vec2(.012,0.))-p,b=p-f(uv-vec2(0.,.012)); vN=normalize(mat3(modelMatrix)*cross(a,b)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: NOISE + /* glsl */`
       uniform float uTime,uDark,uInk; uniform vec3 uL; varying vec2 vT; varying vec3 vW,vN;
@@ -197,7 +198,7 @@ export function thuyTinh() {
         c+=vec3(1.05,.62,.2)*gold*.60+vec3(1.4,1.05,.6)*foam*.8+vec3(1.5,1.7,1.4)*sp;
         c=mix(c,vec3(1.1,.66,.22),smoothstep(.022,.008,min(min(vT.x,1.-vT.x),v*1.2)));
         c=mix(c*(1.-.3*uDark),vec3(.03),uInk); gl_FragColor=vec4(c,a*(.80+.2*fr)); }` }), torso, 0, 0.6, 0);
-  cloak.renderOrder = 3; cloak.frustumCulled = false;
+  cloak.renderOrder = 3; cloak.frustumCulled = false; khoacVai(cloak);
   return { ...J, drape: hipPlates(J, plates), cloakU, eyes, jade, grip: [-0.4, 0.62], name: 'thuy' }; // grip: đoạn cán tay trái nắm được, dương là về phía chuôi
 }
 
@@ -262,9 +263,9 @@ export function choangDem(torso, doi = (s) => s) {
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 } });
   const cloak = mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW;
+      uniform float uTime; varying vec2 vT; varying vec3 vW; ${VAI}
       void main(){ vT=uv; float v=1.-uv.y,x=uv.x-.5; float w=mix(.60,1.62,pow(v,.75));
-        vec3 p=vec3(x*w+uSway*v*v,-v*(1.52-uSpeed*.03-uLift*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uSpeed*.12)+(sin(v*6.-uTime*(2.4+uSpeed*.4)+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
+        vec3 p=vai(v)+vec3(x*w+uBay.z*v*v,-v*(1.52-uBay.x*.03-uBay.y*.4),-.15-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.20+uBay.x*.12)+(sin(v*6.-uTime*2.4-uGio*.4+x*4.)*.05+sin(x*15.+uTime)*.035)*v);
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: doi(NOISE + STARS + /* glsl */`
       uniform float uTime,uInk,uRach; varying vec2 vT; varying vec3 vW;
@@ -273,7 +274,7 @@ export function choangDem(torso, doi = (s) => s) {
         vec3 c=deep(vW)*1.25; vec2 q=vec2(x,(v-.36)*1.5); float r=length(q),a=atan(q.y,q.x);
         c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r); // nhật thực, tán lửa toả mười bốn tia
         c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e); gl_FragColor=vec4(mix(c,vec3(.03),uInk),1.); }`) }), torso, 0, 0.64, 0);
-  cloak.frustumCulled = false; return [cloak, cloakU];
+  cloak.frustumCulled = false; khoacVai(cloak); return [cloak, cloakU];
 }
 
 // Phần trời của Hố Đen: đầu là hố đen, vành tia sau gáy, vành thiên thạch quanh hông, áo choàng trời đêm
@@ -346,10 +347,10 @@ function fuse(J) {
 // Áo choàng. tone 0: vải son cháy sém, lửa liếm từ gấu lên; 1: vải xanh thêu núi chồng lên núi, nét vàng; 2: cả tấm là lửa
 export function cape(torso, y, top, low, len, tone) {
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 }, uGust: { value: new THREE.Vector2() }, uTone: { value: tone }, uW: { value: new THREE.Vector3(top, low, len) } });
-  mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
+  khoacVai(mesh(new THREE.PlaneGeometry(1, 1, 24, 30).translate(0, -0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; uniform vec2 uGust; uniform vec3 uW; varying vec2 vT; varying vec3 vW;
-      void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vec3(x*mix(uW.x,uW.y,pow(v,.8))+uSway*v*v,-v*(uW.z-uSpeed*.03-uLift*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uSpeed*.13)+(sin(v*6.-uTime*(2.6+uSpeed*.5)+x*4.)*.05+sin(x*17.+uTime)*.032)*v); p.x+=uGust.x*v*v*.95; p.z-=uGust.y*v*(.45+.35*sin(v*5.-uTime*19.+x*6.)); p.y+=uGust.y*v*v*.42; // thân vặn mạnh thì vải quất theo
+      uniform float uTime; uniform vec2 uGust; uniform vec3 uW; varying vec2 vT; varying vec3 vW; ${VAI}
+      void main(){ vT=uv; float v=max(1.-uv.y,0.),x=uv.x-.5; vec3 p=vai(v)+vec3(x*mix(uW.x,uW.y,pow(v,.8))+uBay.z*v*v,-v*(uW.z-uBay.x*.03-uBay.y*.4),-.14-(1.-pow(abs(x)*2.,2.))*.08-v*v*(.17+uBay.x*.13)+(sin(v*6.-uTime*2.6-uGio*.5+x*4.)*.05+sin(x*17.+uTime)*.032)*v); p.x+=uGust.x*v*v*.60; p.z-=uGust.y*v*(.45+.22*sin(v*5.-uTime*13.+x*6.)); p.y+=uGust.y*v*v*.42; // thân vặn mạnh thì vải quất theo
         vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader: NOISE + HAT + /* glsl */`
       uniform float uTime,uInk,uDark,uTone,uRach; uniform vec3 uL; varying vec2 vT; varying vec3 vW;
@@ -366,7 +367,7 @@ export function cape(torso, y, top, low, len, tone) {
         if(uTone>2.5){ vec2 q=vec2(x*5.,v*3.2); float n=fbm3(q+vec2(0.,uTime*.22)+1.3*vn(q*1.4-uTime*.15)),k=1.02-v*.78-pow(abs(x)*2.,3.)*.55+1.5*(n-.52); if(k<.20) discard; // tone 3: mây giông cuộn, rìa bạc, trong lòng thỉnh thoảng loé sét
           float hi=smoothstep(.40,.72,n)*(.4+.6*max(N.y*.5+.5,0.)); c=mix(vec3(.010,.014,.045),vec3(.13,.17,.32),hi)*(.45+.75*lit)+vec3(.42,.55,.95)*smoothstep(.34,.20,k)*.55; float bl=step(.86,h21(vec2(floor(uTime*7.),3.)))*smoothstep(.45,.1,length(vec2(x-.5*(h21(vec2(floor(uTime*7.),9.))-.5),v-.3-.4*h21(vec2(floor(uTime*7.),5.))))); c+=vec3(.55,.85,1.9)*bl*(.35+n); c+=hat(vW,vec3(.16,.20,.34)*(.4+n),.7,0.,N,V,.3); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); return; }
         if(uTone>1.5){ float n=fbm3(vec2(x*7.,v*3.6-uTime*4.2)),k=.92-v*.85-abs(x)*.9+1.9*(n-.5); if(k<.16) discard; gl_FragColor=vec4(mix(mix(vec3(.55,.03,.01),vec3(1.7,.34,.03),smoothstep(.18,.62,k)),vec3(2.3,.95,.14),smoothstep(.8,1.3,k))*(1.-uInk)+.02,1.); return; } // tone 2: không phải vải mà là lửa
-        c+=(uTone<.5?vec3(.7,.14,.05):vec3(.16,.30,.12))*fr*.6; c+=hat(vW,c*.8+.02,.7,0.,N,V,.3); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); }` }), torso, 0, y, 0).frustumCulled = false;
+        c+=(uTone<.5?vec3(.7,.14,.05):vec3(.16,.30,.12))*fr*.6; c+=hat(vW,c*.8+.02,.7,0.,N,V,.3); gl_FragColor=vec4(mix(c*(1.-.35*uDark),vec3(.03),uInk),1.); }` }), torso, 0, y, 0)).frustumCulled = false;
   return cloakU;
 }
 // Chóp đá ghép thành cụm: [x, z, bán kính, cao, ngả]

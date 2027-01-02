@@ -6,7 +6,7 @@ import { BOSS, marks, nearest, ringR, standing } from './sim/trum.js';
 const DT = 1 / TICK;
 // delay: số nhịp thấy chậm; read: số nhịp để biết đòn của chính mình đã trúng (đoán trước được nên nhanh hơn); miss: mét ngắm lệch; dodge: tỉ lệ chịu né; combo: số chiêu nối tiếp; think: nghỉ giữa hai chiêu; near: mét đứng xa thêm (âm là gần lại) trước từng đối thủ; slow: gặp đối thủ này thì nghỉ lâu gấp mấy lần.
 // guard: tỉ lệ chịu giơ lên đỡ đòn mà mình không né, sharp: trong số đó mấy phần canh perfect, slip: canh lệch chừng mấy nhịp
-// foil: Hồ Ly Tinh vừa trúng đòn thì mấy phần nhớ bấm F phản, wink: bấm sau lúc trúng chừng mấy nhịp (quãng được phép chỉ có nửa giây nên bấm chậm là lỡ)
+// foil: Hồ Ly Tinh vừa trúng đòn thì mấy phần nhớ bấm F phản, wink: bấm sau lúc trúng chừng mấy nhịp (quãng được phép chỉ có nửa giây, bấm chậm là hụt và mất nửa nộ như người chơi)
 // Mốc đo bằng người giả lập trong test/level.test.js: người mới thắng phần lớn trận ở Dễ, khoảng một nửa ở Vừa; người quen tay thắng khoảng 40% ở Khó.
 // Mục theo nhân vật ghi đè số chung, để tám đối thủ khó ngang nhau ở mọi mức (Họa Sư hồi chiêu lâu nên cần né khá hơn).
 export const LEVELS = {
@@ -116,7 +116,7 @@ export function createBot(level, seed) {
 
   // Điểm cho từng chiêu theo tình huống; cao nhất thì tung. rash: bot Dễ và Vừa thấy chậm, bấm F cả khi địch còn tỉnh; bot giỏi chờ địch choáng cho khỏi bị ngắt lúc gồng
   function options(me, d, st, foe, m, i) {
-    const rash = L.combo < 2, k = kitOf(me), up = (key) => (key === 'f' ? canUlt(me) : me.cd[key] <= 0), S = {};
+    const rash = L.combo < 2, k = kitOf(me), up = (key) => (key === 'f' ? canUlt(me) && !k.f.window : me.cd[key] <= 0), S = {};
     const mine = (kind, x, z, r) => m.zones.some((q) => q.by === i && q.kind === kind && Math.hypot(q.x - x, q.z - z) < r);
     if (d < (me.id === 'cao' ? 17 : me.id === 'ly' ? 3 : 3.7)) S.atk = me.id === 'cao' ? (st > 0.05 ? 1.7 : 1) : st > 0.05 ? 2.4 : 1.4;
     if (me.id === 'thuy') {
@@ -230,7 +230,7 @@ export function createBot(level, seed) {
     const rr = Math.hypot(me.x, me.z); if (rr > 24) { wx -= (me.x / rr) * (rr - 24) * 0.4; wz -= (me.z / rr) * (rr - 24) * 0.4; }
 
     const hurt = m.big !== undefined && m.f.find((f, j) => j < m.big && f.down && !f.left); if (hurt) { const x = hurt.x - me.x, z = hurt.z - me.z, q = Math.hypot(x, z) || 1; wx = q > 1.4 ? x / q : 0; wz = q > 1.4 ? z / q : 0; } // đồng đội ngã thì chạy lại cứu
-    if (me.veil && !veil) snare = rnd() < (L.foil ?? 0) ? Math.round((L.wink ?? 0) + rnd() * 10) : -1;
+    if (me.veil && !veil) snare = rnd() < (L.foil ?? 0) ? Math.round((L.wink ?? 0) + rnd() * 14) : -1;
     veil = me.veil; if (snare >= 0 && snare-- === 0 && canUlt(me)) input.f = !me.prev.f;
 
     if (rnd() < 0.006) input.jump = !me.prev.jump;

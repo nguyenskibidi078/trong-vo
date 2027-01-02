@@ -2,17 +2,17 @@
 import * as THREE from 'three';
 import { C, PI, S, STEAM, V, clamp, ease, rnd } from './chung.js';
 import { chi, duoi as duoiGoc, hon, lua as luaGoc, san as sanGoc, vuot } from './hon.js';
-import { KITS, TICK, canUlt } from '../sim/data.js';
+import { KITS, TICK } from '../sim/data.js';
 import { den, im, song, toi, van } from './luc.js';
 
-export function createSuong(P, T, X = {}) { // X: chỗ trang phục thay đồ vẽ (lua, duoi, san, art) và màu loé, màu sương
+export function createSuong(P, T, X = {}) { // X: chỗ trang phục thay đồ vẽ (lua, duoi, san, art), thay vết vuốt (rake) và màu loé, màu sương
   const art = { ...T.art(), ...X.art }, lua = X.lua ?? luaGoc, duoi = X.duoi ?? duoiGoc, san = X.san ?? sanGoc, { temp, set, emit, ring, KIND, raw } = T, { STAR, GUST } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu } = art, K = KITS.ly, HOT = X.nut ?? [0.25, 1.2, 1.2], hot = (foe) => (foe ? [2.3, 0.75, 1.3] : X.loe ?? [0.7, 1.9, 1.8]);
   const MIST = X.mist ?? V(0.66, 0.74, 0.80), LONG = V(0.92, 0.92, 0.96);
   const fog = (n, at, o = {}) => puff(n, STEAM, { at, tint: MIST, box: 0.4, speed: [0.3, 1.8], life: [0.6, 1.2], size: [0.6, 1.3], grow: 1.5, ...o }), spark = (n, at, o = {}) => { raw(n, STAR, { at, box: 0.2, speed: [0.5, 4], life: [0.25, 0.7], size: [0.05, 0.16], g: -1, ...o }); raw(n * 0.4, GUST, { at, box: 0.15, speed: [1, 5], life: [0.12, 0.3], g: 0, ...o, size: [0.3, 0.9] }); };
   // Đòn nhanh nên lực gọn: chớp lạnh ngắn, sân tối đi một thoáng, sóng ép nhỏ mà sắc
   const xet = (x, y, z, k, foe) => { den(x, 1.1 + y, z, 5 + 3 * k, hot(foe).map((c) => c * 0.34 * k), 0.24); song(x, 1 + y, z, 1.8 + 2 * k, 0.5 + 0.4 * k, 0.26); toi(0.16 + 0.14 * k, 0.32); if (y < 0.4) van(x, z, 5 + 4 * k, hot(foe).map((c) => c * 0.4), 0.6); };
   const wave = (x, z, r, foe, life = 0.5, delay = 0) => { const o = san(0, r, foe); o.position.set(x, 0.06, z); temp(o, life, (_, k) => { o.set('uQ', 0.05 + 0.95 * (1 - (1 - k) ** 2.2)); }, { delay }); };
-  const rake = (at, r, foe, a, life = 0.3, delay = 0) => { const o = vuot(r, foe, a); o.position.set(...at); temp(o, life, (_, k) => o.set('uQ', k), { delay }); };
+  const rake = X.rake ?? ((at, r, foe, a, life = 0.3, delay = 0) => { const o = vuot(r, foe, a); o.position.set(...at); temp(o, life, (_, k) => o.set('uQ', k), { delay }); });
   const gouge = (x, z, yaw, r, foe, life = 2.2) => { const o = san(3, r * (foe ? 1.1 : 1.45), foe); o.position.set(x, 0.052, z); o.rotation.y = yaw; temp(o, life, (_, k) => { o.set('uQ', k); o.set('uFade', 1 - ease((k - 0.6) / 0.4)); }); };
   const wisp = (at, v, r, foe, life = 0.7) => { const o = lua(r, foe); temp(o, life, (_, k) => { o.position.set(at[0] + v[0] * k * life, at[1] + v[1] * k * life, at[2] + v[2] * k * life); o.scale.setScalar(r * (1 - 0.6 * k)); o.set('uQ', k * k); }); };
   // Một đuôi quất: gốc bám theo người, quét từ góc a0 sang a1 trong mặt phẳng X Y
@@ -38,11 +38,11 @@ export function createSuong(P, T, X = {}) { // X: chỗ trang phục thay đồ 
         trail: () => { den(at.x, at.y, at.z, 6, hot(foe).map((c) => c * 0.22), 0.1); spark(1.4, [at.x, at.y, at.z], { v: [s.vx * -0.1, 0.4, s.vz * -0.1] }); if (n++ % 3 === 0) wisp([at.x, at.y - 0.1, at.z], [s.vx * 0.12, 0.7, s.vz * 0.12], 0.46, foe, 0.45); if (rnd() < 0.3) fog(0.6, [at.x, at.y - 0.3, at.z], { size: [0.3, 0.7], foe }); },
         bye: () => { fog(4, [at.x, at.y, at.z], { speed: [1, 3], foe }); spark(16, [at.x, at.y, at.z], { speed: [2, 6] }); temp(g, 0.25, (_, k) => { for (const q of [o, ...A]) { q.set('uQ', k); q.scale.multiplyScalar(1.03); } }); } }; },
   };
-  const veils = [null, null], dazed = [null, null]; // ba đốm lửa bay vòng trên đầu người đang bị mê
+  const dazed = [null, null]; // ba đốm lửa bay vòng trên đầu người đang bị mê
   return {
     zone, shot, models: { bach: ({ foe }) => fox(foe) }, fox, wave, rake, whip, wisp,
     warm: () => [lua(1, false), duoi(1, 0.2, false, 0, 1), san(0, 1, false), vuot(1, false), fox(false)],
-    frame(m, me, dt, busy) { m.f.forEach((f, i) => { const lit = !busy && f.id === 'ly' && canUlt(f), v = veils[i] ??= T.scene.add(san(1, 1.7, i !== me)).children.at(-1); v.visible = lit; if (lit) { const l = T.lag(); v.position.set(f.x - f.vx * l, 0.055, f.z - f.vz * l); v.set('uQ', f.veil / K.f.window); }
+    frame(m, me, dt, busy) { m.f.forEach((f, i) => {
       const on = !busy && f.hp > 0 && f.charm > 0; let D = dazed[i]; if (!on) { if (D) { T.free(D); dazed[i] = null; } return; } if (!D) { D = dazed[i] = new THREE.Group(); for (let k = 0; k < 3; k++) D.add(lua(0.3, i === me)); T.scene.add(D); } const t = performance.now() / 1000, l = T.lag(); D.children.forEach((o, k) => { const a = t * 3.4 + k * 2.094; o.position.set(f.x - f.vx * l + S(a) * 0.52, f.y + 2.12 + 0.1 * S(t * 5 + k), f.z - f.vz * l + C(a) * 0.52); }); if (dt > 0 && rnd() < 0.25) fog(0.6, [f.x, f.y + 0.4, f.z], { size: [0.4, 0.8], foe: i === me }); }); },
     wind({ f, a, key, foe, W, put, dt }) {
       if (key === 'lyx') { const o = W ?? put(lua(0.6, foe)), k = clamp(a.t / K.x.wind), y = f.yaw + PI; if (a.t > K.x.wind) { o.visible = false; return true; } o.position.set(f.x + S(y) * 0.55, f.y + 1.5, f.z + C(y) * 0.55); o.scale.setScalar(0.15 + 0.6 * k); if (dt > 0) emit(1, STAR, { at: [o.position.x, o.position.y, o.position.z], inward: 0.9, life: [0.12, 0.25], size: [0.05, 0.12] }); return true; }
@@ -56,6 +56,7 @@ export function createSuong(P, T, X = {}) { // X: chỗ trang phục thay đồ 
         if (e.key === 'v' && !big && !mid) { spark(7, at, { speed: [2, 7] }); puff(1.5, STEAM, { at, tint: LONG, box: 0.2, speed: [1, 3], life: [0.3, 0.6], size: [0.3, 0.7], grow: 1.2, foe }); loe(...at, 0.7, hot(foe), 0.09); return true; }
         xet(e.x, Math.max(0, e.y - 1), e.z, big ? 1.8 : mid ? 1 : 0.4, foe); rake(at, r * (foe ? 1 : 1.35), foe, a, big ? 0.46 : 0.34); if (e.back) { rake(at, r * 1.15, foe, a + 1.35, 0.34, 0.04); raw(20, STAR, { at, box: 0.15, v: [dx * 6, 2, dz * 6], speed: [2, 8], life: [0.3, 0.8], size: [0.07, 0.2], g: 6 }); loe(...at, r * 1.2, hot(foe), 0.18); }
         spark(big ? 24 : mid ? 14 : 7, at, { v: [dx * 5, 1.5, dz * 5], speed: [2, big ? 10 : 6], g: 5 }); loe(...at, r * 0.9, hot(foe), big ? 0.18 : 0.11); if (big) fog(4, at, { speed: [1, 4], foe }); if (e.capped) ring(e.x, e.z, 1.8); return true; }
+      if (e.t === 'hut') { const o = san(1, 2.1, foe); o.position.set(e.x, 0.055, e.z); temp(o, 0.5, (_, k) => { o.set('uQ', 1 - k); o.set('uFade', 1 - k * k); }); fog(7, [e.x, e.y + 0.9, e.z], { box: 0.5, speed: [1, 3], foe }); for (let i = 0; i < 5; i++) { const w = i * 1.257; wisp([e.x, e.y + 1, e.z], [S(w) * 2, 1.2, C(w) * 2], 0.35, foe, 0.5); } return true; } // phản hụt: vành chín đuôi sập lại, ảo ảnh tan
       if (e.t === 'dash') { fog(5, [e.x, e.y + 0.6, e.z], { box: 0.5, foe }); spark(8, [e.x, e.y + 0.9, e.z], { box: 0.4 }); return true; }
       if (e.t === 'gone' && e.kind === 'lure') return true;
       if (e.t === 'fire') {

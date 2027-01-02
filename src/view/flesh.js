@@ -50,8 +50,8 @@ export function rig(J, body, extra = body.extra) {
   const puff = new THREE.Vector3(), nil = new THREE.Vector3(), arms = ['hold', 'bam'].filter((n) => B[n]), hide = {}; let last = null, clk = 0; // hide: tên xương nào thì giấu mọi mảnh gắn vào đó
 
   // ----- Dây mềm: tóc, vạt áo, dải lụa -----
-  const chains = [], wm = new THREE.Matrix4(), wi = new THREE.Matrix4(), old = new THREE.Vector3(), now = new THREE.Vector3();
-  const chain = (parent, names, o) => { const pts = [...names.map((n) => R[n].a), R[names.at(-1)].b]; chains.push({ parent, names, pts, len: names.map((n, i) => pts[i].distanceTo(pts[i + 1])), x: names.map(() => new THREE.Vector3()), v: names.map(() => new THREE.Vector3()), ...o }); };
+  const chains = [], E0 = new THREE.Vector3(), v0 = new THREE.Vector3(), d0 = Q(), wm = new THREE.Matrix4(), wi = new THREE.Matrix4(), old = new THREE.Vector3(), now = new THREE.Vector3();
+  const chain = (parent, names, o) => { const pts = [...names.map((n) => R[n].a), R[names.at(-1)].b]; chains.push({ parent, names, pts, len: names.map((n, i) => pts[i].distanceTo(pts[i + 1])), x: names.map(() => new THREE.Vector3()), v: names.map(() => new THREE.Vector3()), d: names.map(() => new THREE.Vector3()), dv: names.map(() => new THREE.Vector3()), ...o }); };
   const has = (n) => R[n] && B[n];
   // Tướng mới tự khai dây mềm trong tệp; Thủy Tinh dùng bộ có sẵn
   if (body.chains) for (const { parent, names, ...o } of body.chains) chain(parent, names, o);
@@ -66,26 +66,32 @@ export function rig(J, body, extra = body.extra) {
   for (const c of chains) if (c.out) { const p = c.pts[0], q = c.pts.at(-1); c.dir = new THREE.Vector3(p.x + q.x, 0, p.z + q.z).normalize(); } // vạt quanh hông: đùi đẩy ra theo hướng này
   function soft(dt) {
     J.root.updateMatrix(); root.updateMatrix(); wm.copy(J.root.matrix).multiply(root.matrix); wi.copy(wm).invert(); now.setFromMatrixPosition(wm); const cut = !last || now.distanceTo(old) > 1.6, fall = cut ? 0 : (now.y - old.y) * 0.6; old.copy(now); const scale = J.root.scale.x || 1;
+    // Mỗi dây tính hai lần: sợi tự do (v0, d0) chỉ đuổi theo người, rồi mới tới chỗ thật sau khi đùi hay lưng đẩy (v, pd). Để cú đẩy lọt vào sợi tự do thì đốt dưới bị giật theo
     for (const c of chains) {
-      const up = B[c.parent]; let pd = up.d; v.copy(c.pts[0]).sub(R[c.parent].a).applyQuaternion(up.d).add(up.p);
+      const up = B[c.parent]; let pd = up.d; d0.copy(pd); v.copy(c.pts[0]).sub(R[c.parent].a).applyQuaternion(up.d).add(up.p); v0.copy(v);
       c.names.forEach((n, i) => {
-        const b = B[n]; b.p.copy(v); u.copy(c.pts[i + 1]).sub(c.pts[i]).normalize(); w.copy(u).applyQuaternion(pd); if (c.hang) { w.set(0, -1, 0).transformDirection(wi); } if (c.wag) { w.x += c.wag * Math.sin(clk * 1.9 + c.ph - i * 1.1); w.y += c.wag * 0.6 * Math.sin(clk * 1.3 + c.ph * 1.7 - i); w.normalize(); } // w: hướng nghỉ theo cha, hoặc buông thẳng xuống đất
-        F.copy(v).addScaledVector(w, c.len[i]).applyMatrix4(wm); const X = c.x[i], S = c.v[i]; // F: chỗ muốn tới, tính trong thế giới để người chạy thì tóc tụt lại
+        const b = B[n], L = c.len[i]; b.p.copy(v); u.copy(c.pts[i + 1]).sub(c.pts[i]).normalize(); w.copy(u).applyQuaternion(d0); if (c.hang) { w.set(0, -1, 0).transformDirection(wi); } if (c.wag) { w.x += c.wag * Math.sin(clk * 1.9 + c.ph - i * 1.1); w.y += c.wag * 0.6 * Math.sin(clk * 1.3 + c.ph * 1.7 - i); w.normalize(); } // w: hướng nghỉ theo cha, hoặc buông thẳng xuống đất
+        F.copy(v0).addScaledVector(w, L).applyMatrix4(wm); const X = c.x[i], S = c.v[i]; // F: chỗ muốn tới, tính trong thế giới để người chạy thì tóc tụt lại
         if (cut || dt <= 0) { if (cut) { X.copy(F); S.set(0, 0, 0); } } else { X.y += fall; const n2 = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n2; for (let k = 0; k < n2; k++) { S.addScaledVector(G.copy(F).sub(X), c.stiff[i] * h * 2.4); S.y -= c.grav * h; S.multiplyScalar(Math.exp(-c.drag * h * 1.8)); X.addScaledVector(S, h); } }
-        E.copy(X).applyMatrix4(wi).sub(v).normalize(); const lim = c.lim ?? (c.out ? 0.80 : 0.15), k = E.dot(w); if (k < lim) { E.addScaledVector(w, -k); if (E.lengthSq() < 1e-6) E.set(0, 0, -1); E.normalize().multiplyScalar(Math.sqrt(1 - lim * lim)).addScaledVector(w, lim); } E.multiplyScalar(c.len[i]).add(v); // rơi hay xoay gấp cũng không lật ngược
-        if (c.leg) legs(E, c.leg, 0.105 - 0.02 * i); if (c.out) { u2.copy(c.dir).applyQuaternion(B.hips.d); for (let k = 0; k < 4 && spread(v, E, u2, c.r ?? 0.115, c.w ?? 0); k++) E.sub(v).setLength(c.len[i]).add(v); } if (c.wall && i) { const back = c.wall; G.copy(E).sub(B.chest.p).applyQuaternion(q3.copy(B.chest.d).invert()); if (G.z > -back && G.y < 0.42) { G.z = -back; E.copy(G.applyQuaternion(B.chest.d)).add(B.chest.p); } } // tóc không xuyên lưng, vạt áo không xuyên chân
-        E.sub(v).normalize(); if (E.dot(w) < 0.05) E.addScaledVector(w, 0.6).normalize(); if (c.hang) { u.applyQuaternion(pd); arc(u, E, q1); } else arc(w, E, q1); b.d.copy(q1).multiply(pd); pd = b.d; v.addScaledVector(E, c.len[i]); X.lerp(G.copy(v).applyMatrix4(wm), 1); // giữ đúng độ dài
+        E0.copy(X).applyMatrix4(wi).sub(v0).normalize(); const lim = c.lim ?? (c.out ? 0.80 : 0.15), k = E0.dot(w); if (k < lim) { E0.addScaledVector(w, -k); if (E0.lengthSq() < 1e-6) E0.set(0, 0, -1); E0.normalize().multiplyScalar(Math.sqrt(1 - lim * lim)).addScaledVector(w, lim); } // rơi hay xoay gấp cũng không lật ngược
+        E.copy(E0).multiplyScalar(L).add(v); if (c.leg) legs(E, c.leg, 0.105 - 0.02 * i); if (c.out) { u2.copy(c.dir).applyQuaternion(B.hips.d); for (let k = 0; k < 4 && spread(v, E, u2, c.r ?? 0.115, c.w ?? 0); k++) E.sub(v).setLength(L).add(v); } if (c.wall && i) { const back = c.wall; G.copy(E).sub(B.chest.p).applyQuaternion(q3.copy(B.chest.d).invert()); if (G.z > -back && G.y < 0.42) { G.z = -back; E.copy(G.applyQuaternion(B.chest.d)).add(B.chest.p); } } // tóc không xuyên lưng, vạt áo không xuyên chân
+        if (c.leg || c.out || c.wall) day(c, i, L, cut, dt); E.sub(v).normalize(); if (c.hang || !c.wag) { u.applyQuaternion(pd); arc(u, E, q1); } else arc(w, E, q1); b.d.copy(q1).multiply(pd); pd = b.d; v.addScaledVector(E, L);
+        d0.premultiply(arc(w, E0, q1)); v0.addScaledVector(E0, L); X.copy(v0).applyMatrix4(wm); // giữ đúng độ dài
       });
     }
   }
+  // Đùi hất vạt áo, lưng chặn tóc: đẩy ra bằng lò xo gắt. Đẩy ngay trong một khung thì vạt nhảy cả gang tay, nhìn giật
+  function day(c, i, L, cut, dt) {
+    const D = c.d[i], S = c.dv[i]; F.copy(E0).multiplyScalar(L).add(v); E.sub(F); if (cut) { D.copy(E); S.set(0, 0, 0); } else if (dt > 0) { const n = Math.ceil(dt / 0.006), h = dt / n; for (let k = 0; k < n; k++) { S.addScaledVector(G.copy(E).sub(D), 1100 * h).multiplyScalar(Math.exp(-52 * h)); D.addScaledVector(S, h); } } E.copy(F).add(D);
+  }
   const seg = [['thighL', 'shinL'], ['shinL', 'footL'], ['thighR', 'shinR'], ['shinR', 'footR']];
-  function legs(p, side, r) { for (const [a, b] of seg) { const A = B[a].p, C = B[b].p, t = clamp(((p.x - A.x) * (C.x - A.x) + (p.y - A.y) * (C.y - A.y) + (p.z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = A.x + (C.x - A.x) * t, y = A.y + (C.y - A.y) * t, z = A.z + (C.z - A.z) * t, dx = p.x - x, dy = p.y - y, near = r * r * 1.6 - dx * dx - dy * dy * 0.5; if (near > 0) { const need = z + side * Math.sqrt(near); if (side > 0 ? p.z < need : p.z > need) p.z = need; } } }
+  function legs(p, side, r) { for (const [a, b] of seg) { const A = B[a].p, C = B[b].p, t = clamp(((p.x - A.x) * (C.x - A.x) + (p.y - A.y) * (C.y - A.y) + (p.z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = A.x + (C.x - A.x) * t, y = A.y + (C.y - A.y) * t, z = A.z + (C.z - A.z) * t, dx = p.x - x, dy = p.y - y, near = r * r * 1.6 - dx * dx - dy * dy * 0.5; if (near > 0) { const need = z + side * Math.sqrt(near); if (side > 0 ? p.z < need : p.z > need) p.z += (need - p.z) * ss(0, 0.8 * r * r, near); } } }
 
   const u2 = new THREE.Vector3(), NIB = [0.25, 0.5, 0.75, 1];
   // Vạt quanh hông: thử ba chỗ dọc theo vạt (gốc g, đuôi p), đùi hay gối chạm chỗ nào thì bật cả vạt ra theo hướng o. hw: nửa bề ngang vạt
   function spread(g, p, o, r, hw) {
     let push = 0; for (const f of NIB) { const X = g.x + (p.x - g.x) * f, Y = g.y + (p.y - g.y) * f, Z = g.z + (p.z - g.z) * f; for (const [a, b] of seg) {
-      const A = B[a].p, C = B[b].p, t = clamp(((X - A.x) * (C.x - A.x) + (Y - A.y) * (C.y - A.y) + (Z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = X - A.x - (C.x - A.x) * t, y = Y - A.y - (C.y - A.y) * t, z = Z - A.z - (C.z - A.z) * t, d = x * o.x + y * o.y + z * o.z, l = Math.max(0, Math.abs(x * o.z - z * o.x) - hw), rr = b[0] === 's' ? r * (0.45 + 0.55 * Math.min(1, t * 2)) : r, side = rr * rr - l * l - y * y * 0.6; if (side > 0) push = Math.max(push, (Math.sqrt(side) - d) / f); } }
+      const A = B[a].p, C = B[b].p, t = clamp(((X - A.x) * (C.x - A.x) + (Y - A.y) * (C.y - A.y) + (Z - A.z) * (C.z - A.z)) / (A.distanceToSquared(C) + 1e-6)), x = X - A.x - (C.x - A.x) * t, y = Y - A.y - (C.y - A.y) * t, z = Z - A.z - (C.z - A.z) * t, d = x * o.x + y * o.y + z * o.z, l = Math.max(0, Math.abs(x * o.z - z * o.x) - hw), rr = b[0] === 's' ? r * (0.45 + 0.55 * Math.min(1, t * 2)) : r, side = rr * rr - l * l - y * y * 0.6; if (side > 0) push = Math.max(push, ((Math.sqrt(side) - d) / f) * ss(0, 0.55 * rr * rr, side)); } }
     if (push < 0.002) return false; p.addScaledVector(o, Math.min(push, 0.5)); return true;
   }
 

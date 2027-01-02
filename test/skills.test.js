@@ -241,10 +241,14 @@ const struck = (n = 60, spec = {}, foe = 'thuy') => { const m = fight('ly', foe,
 test('Bầy Hồ Ly: vừa trúng đòn thì bấm F là lấy lại máu và vào phim, kể cả đang choáng; địch mất đúng dmg', () => {
   for (const wait of [0, F.window - 2]) { const m = struck(); assert.equal(lost(m, 0), 60); run(m, wait); assert.ok(m.f[0].stun > 0); const hp = m.f[1].hp, ev = run(m, 1, { f: true }); assert.equal(cuts(ev), 1, `chờ ${wait} nhịp`); assert.equal(m.f[0].hp, m.f[0].max); assert.equal(m.f[0].rage, 0); run(m, RULES.cut.ly + 1); assert.equal(m.phase, 'fight'); assert.equal(hp - m.f[1].hp, F.dmg); assert.equal(m.f[0].stun, 0); }
 });
-test('Bầy Hồ Ly: chưa trúng đòn, bấm muộn, hay chưa đầy nộ thì không ra và không mất nộ', () => {
-  const m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); assert.equal(canUlt(m.f[0]), false); assert.equal(cuts(run(m, 60, (t) => ({ f: t % 9 === 0 }))), 0); assert.equal(m.f[0].rage, 100);
-  const n = struck(); run(n, F.window + 1); assert.equal(canUlt(n.f[0]), false); assert.equal(cuts(run(n, 30, tap('f'))), 0); assert.equal(n.f[0].rage, 100); assert.equal(lost(n, 0), 60);
-  const o = struck(); o.f[0].rage = 60; assert.equal(cuts(run(o, 20, tap('f'))), 0);
+test('Bầy Hồ Ly: đủ nộ là nút sáng, không đợi trúng đòn; bấm lúc không có gì để phản thì hụt và mất nửa nộ', () => {
+  const hut = (ev) => ev.filter((e) => e.t === 'hut').length, half = RULES.rageMax * F.hut, m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); assert.ok(canUlt(m.f[0])); const ev = run(m, 60, (t) => ({ f: t % 9 === 0 })); assert.equal(cuts(ev), 0); assert.equal(hut(ev), 1); assert.equal(m.f[0].rage, half); assert.ok(!canUlt(m.f[0]));
+  const n = struck(); run(n, F.window + 1); const e2 = run(n, 30, tap('f')); assert.equal(cuts(e2), 0); assert.equal(n.f[0].rage, half); assert.equal(lost(n, 0), 60); // muộn một nhịp cũng là hụt
+  const o = struck(); o.f[0].rage = 60; const e3 = run(o, 20, tap('f')); assert.equal(cuts(e3) + hut(e3), 0); assert.equal(o.f[0].rage, 60); // chưa đủ nộ thì bấm không sao
+});
+test('Bầy Hồ Ly: bấm liên hồi không kéo dài được quãng bấm sớm, bấm vội phím khác cũng không rút lại được', () => {
+  const m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); run(m, RULES.buffer + 1, (t) => ({ f: t % 2 === 0 })); assert.equal(m.f[0].rage, RULES.rageMax * F.hut);
+  const n = fight('ly', 'thuy', [0, 0, 3]); full(n, 0); run(n, 1, { f: true }); run(n, 1, { z: true }); assert.equal(n.f[0].rage, RULES.rageMax * F.hut); assert.equal(n.f[0].act?.key, 'z');
 });
 test('Bầy Hồ Ly: bấm sớm một chút trước khi đòn tới vẫn được nhận', () => { const m = fight('ly', 'thuy', [0, 0, 3]); full(m, 0); run(m, 4, tap('f')); damage(m, 1, { dmg: 60, key: 'z' }); assert.equal(cuts(run(m, 2)), 1); });
 test('Bầy Hồ Ly: đòn nhiều nhát thì trả lại các nhát vừa trúng, có mức trần; đòn chết người, chiêu cuối, đòn đã đỡ và đòn trúng hồn thì không phản được', () => {
@@ -253,7 +257,7 @@ test('Bầy Hồ Ly: đòn nhiều nhát thì trả lại các nhát vừa trún
   assert.equal(struck(60, { key: 'f' }).f[0].veil, 0); assert.equal(struck(60, { only: true }).f[0].veil, 0); const b = fight('ly', 'thuy', [0, 0, 3]); full(b, 0); run(b, RULES.block.perfect + 3, { block: true }); damage(b, 1, { dmg: 60, key: 'z' }); assert.ok(lost(b, 0) > 0); assert.equal(b.f[0].veil, 0);
 });
 test('Bầy Hồ Ly: tướng nào đánh thật trúng cũng phản được, kể cả đang bị cuốn đi; địch lướt đúng nhịp ấy cũng không thoát', () => {
-  for (const foe of Object.keys(KITS)) for (const key of ['atk', 'z', 'x', 'c', 'v']) { const m = fight('ly', foe, [0, 0, 3.2]); full(m, 0); let cut = 0, hit = false; for (let t = 0; t < 240 && !cut; t++) { const ev = run(m, 1, { f: canUlt(m.f[0]) && m.f[0].veil < F.window - 12 }, { [key]: key === 'atk' || t === 0 || (key === 'z' && foe === 'cao') || (key === 'x' && ['ho', 'thuy'].includes(foe)) }); hit ||= ev.some((e) => e.t === 'hit' && e.by === 1); cut += cuts(ev); } if (hit) assert.equal(cut, 1, `${foe} ${key}: trúng mà không phản được`); if (cut) { assert.equal(m.f[0].force, null); run(m, RULES.cut.ly + 40); assert.equal(m.phase, 'fight', `${foe} ${key}`); } }
+  for (const foe of Object.keys(KITS)) for (const key of ['atk', 'z', 'x', 'c', 'v']) { const m = fight('ly', foe, [0, 0, 3.2]); full(m, 0); let cut = 0, hit = false; for (let t = 0; t < 240 && !cut; t++) { const ev = run(m, 1, { f: canUlt(m.f[0]) && m.f[0].veil > 0 && m.f[0].veil < F.window - 12 }, { [key]: key === 'atk' || t === 0 || (key === 'z' && foe === 'cao') || (key === 'x' && ['ho', 'thuy'].includes(foe)) }); hit ||= ev.some((e) => e.t === 'hit' && e.by === 1); cut += cuts(ev); } if (hit) assert.equal(cut, 1, `${foe} ${key}: trúng mà không phản được`); if (cut) { assert.equal(m.f[0].force, null); run(m, RULES.cut.ly + 40); assert.equal(m.phase, 'fight', `${foe} ${key}`); } }
   const m = struck(); assert.equal(cuts(run(m, 1, { f: true }, { dash: true, side: 1 })), 1);
 });
 test('Bầy Hồ Ly: hai máy online phím tới trễ, tua lại vẫn ra cùng máu và cùng vào phim', () => {

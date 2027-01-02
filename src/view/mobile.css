@@ -4,7 +4,7 @@ html.touch { --u: clamp(.74px, calc(100dvh / 390), 1.25px); overscroll-behavior:
 .touch canvas { height: 100dvh; }
 
 #pad { position: fixed; inset: 0; display: none; touch-action: none; } .touch.playing #pad { display: block; }
-.touch #aim { display: none; }
+.touch #aim { width: 8px; height: 8px; margin: -4px; } #aim.vao { background: var(--son); box-shadow: 0 0 0 2px #fff; } /* vao: địch đã nằm trong tâm */
 .touch .top { top: calc(var(--st) + 8 * var(--u)); width: min(calc(100vw - var(--sl) - var(--sr) - 176 * var(--u)), 860px); grid-template-columns: 1fr calc(66 * var(--u)) 1fr; gap: calc(4 * var(--u)); }
 .touch .who { column-gap: calc(4 * var(--u)); } .touch .who img { width: calc(40 * var(--u)); height: calc(45 * var(--u)); } .touch .hp { height: calc(17 * var(--u)); margin-top: calc(4 * var(--u)); } .touch .who h2 { font-size: calc(14.5 * var(--u)); } .touch .tag { gap: 8px; padding-block: 2px 4px; } .touch .wins u { width: 8px; height: 8px; } .touch #clock { font-size: calc(33 * var(--u)); line-height: calc(45 * var(--u)); }
 .touch .trum #clock { font-size: calc(23 * var(--u)); } .touch .tru { height: calc(7 * var(--u)); margin-block: 1px; } .touch .trum #combo { top: 46%; } .touch #doi { top: calc(100% + 3px); gap: 2px; } .touch #doi img { width: calc(22 * var(--u)); height: calc(25 * var(--u)); } .touch #doi b { font-size: calc(11.5 * var(--u)); } .touch #doi i { width: calc(66 * var(--u)); height: calc(5 * var(--u)); }

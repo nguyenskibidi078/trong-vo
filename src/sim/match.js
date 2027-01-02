@@ -79,12 +79,15 @@ export function damage(m, by, spec, to = foe(m, by)) {
   return true;
 }
 
-// Chiêu F của Hồ Ly Tinh: vừa trúng đòn thì bấm được, kể cả đang choáng hay đang bị cuốn đi. Đòn ấy hóa ra chỉ trúng ảo ảnh: trả lại máu rồi vào phim. Chưa trúng đòn thì bấm không mất gì
+// Chiêu F của Hồ Ly Tinh: vừa trúng đòn thì bấm được, kể cả đang choáng hay đang bị cuốn đi. Đòn ấy hóa ra chỉ trúng ảo ảnh: trả lại máu rồi vào phim
 function trick(m, i) {
-  const f = m.f[i], d = m.f[foe(m, i)], k = KITS[f.id].f; if (!canUlt(f) || !canHit(d)) return;
+  const f = m.f[i], d = m.f[foe(m, i)], k = KITS[f.id].f; if (!canUlt(f) || !f.veil || !canHit(d)) return;
   f.hp = Math.min(f.max, f.hp + f.owed); d.stats.dealt -= f.owed; f.combo = { n: 0, dmg: 0, free: 0 }; Object.assign(f, { veil: 0, owed: 0, want: null, act: null, force: null, stun: 0, charm: 0, vx: 0, vy: 0, vz: 0, invuln: k.safe }); f.stats.ults++; f.stats.casts.f++;
   m.events.push({ t: 'fire', by: i, key: 'f', x: f.x, y: f.y, z: f.z }); m.later.push(() => { d.iframes = d.invuln = 0; return { by: i, spec: { ult: true, key: 'f', dmg: k.dmg } }; }); // địch vừa kịp lướt đúng nhịp này thì vẫn dính, vì phản đã thành rồi
 }
+
+// Bấm F mà chẳng có đòn nào để phản: ảo ảnh tan, mất nộ như mọi chiêu cuối đánh trượt, nên bấm liên hồi cầu may thì lỗ
+function flop(m, i) { const f = m.f[i], k = KITS[f.id].f; if (!k.window || !canUlt(f) || f.veil) return; f.rage = RULES.rageMax * k.hut; m.events.push({ t: 'hut', by: i, x: f.x, y: f.y, z: f.z }); }
 
 // Giơ vũ khí lên đỡ. Bấm đúng lúc thì perfect nhịp đầu là perfect; giữ sẵn từ trước hoặc vừa buông đã bấm lại thì vào thẳng phần đỡ thường
 function brace(m, i, on) {
@@ -101,8 +104,9 @@ export function control(m, i, input) {
   const ax = f.aim.x - f.x, az = f.aim.z - f.z;
   if (f.stun <= 0) f.yaw = Math.hypot(ax, az) > 0.05 ? Math.atan2(-ax, -az) : input.yaw;
 
-  for (const k of [...KEYS, 'dash']) if (down(k)) { f.want = k; f.wantT = R.buffer; }
-  if (f.wantT > 0 && --f.wantT === 0) f.want = null;
+  const F = f.want === 'f' && KITS[f.id].f.window && canUlt(f); // đòn phản đã bấm thì chỉ chờ hết quãng bấm sớm: bấm thêm không kéo dài, bấm phím khác không rút lại được
+  for (const k of [...KEYS, 'dash']) if (down(k) && !(F && k === 'f')) { if (F && f.want === 'f') flop(m, i); f.want = k; f.wantT = R.buffer; }
+  if (f.wantT > 0 && --f.wantT === 0) { if (f.want === 'f') flop(m, i); f.want = null; }
 
   const tricky = f.want === 'f' && KITS[f.id].f.window; if (tricky) trick(m, i);
 

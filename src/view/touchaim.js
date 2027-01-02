@@ -43,9 +43,12 @@ export function point(q, f, e) {
   return { x, y: q.len && Math.hypot(x - e.x, z - e.z) > 1.2 ? f.y + 1.2 : e.y + 0.9, z };
 }
 
-// Chạm: ngắm vào thân địch, nhưng là chỗ họ đứng cách đây LATE nhịp, chậm như mắt và tay người ngắm chuột. Bám tức thời thì cùng tay nghề mà người chạm thắng người ngắm chuột gần chín trên mười trận (đo ở test/level.test.js)
-export const LATE = 18;
+// Chạm: bắn ra giữa màn hình, người chơi phải tự xoay cho tâm vào địch. Ngón tay không tinh bằng chuột nên tâm lệch chút ít vẫn tính là trúng, và khỏi lo cao thấp: HO là khoảng lệch ngang cho phép, mét, nới dần theo khoảng cách.
+// Đã vào tâm thì nhắm chỗ địch đứng cách đây LATE nhịp, chậm như mắt và tay người ngắm chuột, nên địch đang chạy vẫn phải đón đầu
+export const LATE = 18, HO = [0.8, 0.035];
 const body = (e) => ({ x: e.x, y: e.y + 0.9, z: e.z });
+// Tia giữa màn hình: gốc x z, hướng dx dz, far: chỗ tia chạm đất, to: địch to hơn người thì nới thêm chừng này
+export function sees(ray, q) { const ax = q.x - ray.x, az = q.z - ray.z, l = ax * ray.dx + az * ray.dz; return l > 0 && Math.abs(ax * ray.dz - az * ray.dx) < HO[0] + HO[1] * l + (ray.to ?? 0); }
 
 // Nhớ hướng đã kéo cho tới khi chiêu đó tung xong, vì chiêu nào cũng có vài nhịp lấy đà sau lúc bấm
 const WAIT = RULES.buffer + 4; // nhịp: quá chừng này mà chiêu chưa ra thì là bấm hụt
@@ -53,23 +56,21 @@ export function createAimer() {
   let lock = {}, last = null, wait = 0, was = null, past = [];
   return {
     reset() { lock = {}; last = was = null; wait = 0; past = []; },
-    // Chỗ sẽ nhắm nếu chạm chiêu này. Đánh thường và cú chém xuyên người thì bám ngay, vì đứng sát nhau mà lệch một nhịp là hụt vô lý. Cao Lỗ đánh thường là bắn tên từ xa nên vẫn chậm như chiêu
-    spot(f, e, key) { return past.length && (key ? SHAPES[tone(f)][key].kind !== 'hop' : f.id === 'cao') ? past[0] : body(e); },
+    // Chỗ sẽ nhắm nếu chạm chiêu này. Địch ngoài tâm thì cứ thẳng tâm mà ra. Đánh thường và cú chém xuyên người thì bám ngay, vì đứng sát nhau mà lệch một nhịp là hụt vô lý. Cao Lỗ đánh thường là bắn tên từ xa nên vẫn chậm như chiêu
+    spot(f, e, key, ray) {
+      const s = key && SHAPES[tone(f)][key]; if (sees(ray, e)) return past.length && (key ? s.kind !== 'hop' : f.id === 'cao') ? past[0] : body(e);
+      if (PLACED[s?.kind]) return ray.far; const l = Math.max(8, Math.hypot(e.x - f.x, e.z - f.z)) + (f.x - ray.x) * ray.dx + (f.z - ray.z) * ray.dz; return { x: ray.x + ray.dx * l, y: f.y + 1.2, z: ray.z + ray.dz * l };
+    },
     cast(key, q = null) { lock[key] = q; last = key; wait = WAIT; },
     // live: đang giữ nút mà chiêu đã bắt đầu (Vòi Bạch Tuộc, Miệng Vực, dẫn rồng), thì ngắm theo ngón tay ngay lúc này
-    at(f, e, live = null) {
+    at(f, e, ray, live = null) {
       past.push(body(e)); if (past.length > LATE + 1) past.shift();
       const now = f.act && f.act.key !== 'atk' ? f.act.key : null; if (was && was !== now) { delete lock[was]; if (last === was) wait = 0; } was = now;
       const key = now ?? (wait > 0 ? last : null); if (wait > 0 && --wait === 0 && last !== now) delete lock[last];
-      const q = (live?.key === key && live?.plan) || (key && lock[key]); return q ? point(q, f, e) : this.spot(f, e, key);
+      const q = (live?.key === key && live?.plan) || (key && lock[key]); return q ? point(q, f, e) : this.spot(f, e, key, ray);
     },
   };
 }
 
-// Máy quay bám địch: xoay dần cho địch vào giữa màn hình. Máy quay đứng lệch hẳn sang phải để người và vũ khí của mình không che địch, nên phải xoay bù chừng ấy
+// Máy quay đứng lệch hẳn sang phải để người và vũ khí của mình không che tâm ngắm
 export const SIDE = 1.25;
-export function track(yaw, p, e, dt) {
-  const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d < 0.3) return yaw;
-  const off = wrap(Math.atan2(-dx, -dz) + Math.min(0.4, Math.asin(Math.min(1, SIDE / d))) - yaw), top = dt * 5.5; // đứng sát nhau thì hướng tới địch đổi rất nhanh, nên xoay chậm lại
-  return yaw + clamp(off * (1 - Math.exp(-dt * 7 * clamp(d / 3, 0.3, 1))), -top, top);
-}

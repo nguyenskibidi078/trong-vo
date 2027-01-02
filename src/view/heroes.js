@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 import { LIT, lit, tint } from './light.js';
 import { rig } from './flesh.js';
+import { VAI, khoacVai } from './vai.js';
 import { STARS, cape, eclipse } from './figures.js';
 import { hoaDiemSon, nguyetMau, tranhDongHo, treNga, trongSam, ruaVang, bachHo } from './aobo.js';
 
@@ -82,11 +83,11 @@ function cloak(torso) {
   const cloakU = shared({ uSpeed: { value: 0 }, uLift: { value: 0 }, uSway: { value: 0 }, uRach: { value: 0 } });
   const m = new THREE.Mesh(cg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: cloakU,
     vertexShader: NOISE + /* glsl */`
-      uniform float uTime,uSpeed,uLift,uSway; varying vec2 vT; varying vec3 vW,vN;
+      uniform float uTime; varying vec2 vT; varying vec3 vW,vN; ${VAI}
       vec3 f(vec2 u){ float v=max(1.-u.y,0.), x=(u.x-.5); float wd=mix(.52,1.42,pow(v,.8)); float t=uTime;
-        float bil=uSpeed*.10+uLift*.12; float wav=(sin(v*7.-t*(3.4+uSpeed*.5)+x*3.)*.055+sin(v*13.-t*5.+x*9.)*.022)*v*(1.+uSpeed*.14);
+        float bil=uBay.x*.10+uBay.y*.12; float wav=(sin(v*7.-t*3.4-uGio*.5+x*3.)*.055+sin(v*13.-t*5.+x*9.)*.022)*v*(1.+uBay.x*.14);
         float fold=sin(x*21.+sin(v*3.+t)*.8)*.040*smoothstep(.05,.5,v);
-        return vec3(x*wd+uSway*v*v,-v*(1.40-uSpeed*.035-uLift*.35),-.168-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
+        return vai(v)+vec3(x*wd+uBay.z*v*v,-v*(1.40-uBay.x*.035-uBay.y*.35),-.168-(1.-pow(abs(x)*2.,2.))*.07-v*v*(.20+bil*1.1)-v*bil*.5+wav+fold); }
       void main(){ vT=uv; vec3 p=f(uv),a=f(uv+vec2(.012,0.))-p,b=p-f(uv-vec2(0.,.012)); vN=normalize(mat3(modelMatrix)*cross(a,b)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: NOISE + /* glsl */`
       uniform float uTime,uDark,uInk,uRach; uniform vec3 uL; varying vec2 vT; varying vec3 vW,vN;
@@ -100,7 +101,7 @@ function cloak(torso) {
         c+=vec3(1.05,.62,.2)*gold*.60+vec3(1.4,1.05,.6)*foam*.8+vec3(1.5,1.7,1.4)*sp;
         c=mix(c,vec3(1.1,.66,.22),smoothstep(.022,.008,min(min(vT.x,1.-vT.x),v*1.2)));
         c=mix(c*(1.-.3*uDark),vec3(.03),uInk); gl_FragColor=vec4(c,a*(.80+.2*fr)); }` }));
-  m.position.set(0, 0.585, 0); m.renderOrder = 3; m.frustumCulled = false; m.userData.noShade = true; torso.add(m); return cloakU;
+  m.position.set(0, 0.585, 0); m.renderOrder = 3; m.frustumCulled = false; m.userData.noShade = true; torso.add(khoacVai(m)); return cloakU;
 }
 
 // Áo choàng của Long Vương: vẫn dáng bay và dòng chảy của áo choàng nước cũ, nhưng nước tự sáng, gân vàng rực hơn và có một con rồng bơi lượn trong áo
@@ -119,7 +120,7 @@ function longCloak(torso, dai) {
 export function figure(size, body, map, defs, more) {
   const J = joints(size), mat = skinMat(map, defs, more), R = rig(J, body), mesh = new THREE.SkinnedMesh(body.geo, mat); mesh.frustumCulled = false; J.body.add(mesh); mesh.bind(R.skel, new THREE.Matrix4());
   mesh.onBeforeRender = () => tint(J.root.position.x, J.root.position.z); // mỗi người nhận ánh sáng của miền mình đang đứng
-  const T = shared().uTime; const F = { ...J, drape(P) { R.drive(P, T.value); const g = F.cloakU?.uGust?.value; if (g) { g.x += (-(P.gust ?? 0) - g.x) * 0.3; g.y += ((P.flare ?? 0) - g.y) * 0.3; } if (F.charged) mat.uniforms.uGlow.value += ((P.glow ?? 0) - mat.uniforms.uGlow.value) * 0.35; }, jade: mat, mesh, rig: R, live: true }; return F;
+  const T = shared().uTime; let luc = 0; const F = { ...J, drape(P) { const dt = Math.min(0.1, Math.max(0, T.value - luc)); luc = T.value; R.drive(P, luc); const g = F.cloakU?.uGust?.value, k = 1 - Math.exp(-dt * 15); if (g) { g.x += (-(P.gust ?? 0) - g.x) * k; g.y += ((P.flare ?? 0) - g.y) * k; } if (F.charged) mat.uniforms.uGlow.value += ((P.glow ?? 0) - mat.uniforms.uGlow.value) * (1 - Math.exp(-dt * 26)); }, jade: mat, mesh, rig: R, live: true }; return F;
 }
 export function thuyTinhMoi(body, map) {
   const F = figure({ hip: 1.0, neck: 0.63, shoulder: 0.235, shoulderY: 0.53, upper: 0.31, fore: 0.27, thigh: 0.47, shin: 0.46 }, body, map); return Object.assign(F, { cloakU: cloak(F.torso), grip: [-0.4, 0.62], name: 'thuy' });

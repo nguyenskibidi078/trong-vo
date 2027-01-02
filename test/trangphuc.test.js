@@ -28,7 +28,7 @@ test('mỗi bên mặc riêng, chưa có đồ thì dùng bản thường', () =
 });
 test('mã lạ từ máy bên kia hay từ bộ nhớ hỏng thì bỏ qua', () => {
   for (const k of [null, 7, {}, '', 'x', '__proto__', 'constructor', 'toString']) assert.equal(nhanMa(k, 'thuy'), ''); assert.equal(nhanMa('thuy-long', 'son'), ''); assert.equal(nhanMa('thuy-long', 'thuy'), 'thuy-long');
-  for (const x of [null, 3, 'a', { co: 5 }, { co: ['x', '__proto__'], on: { thuy: 'x' } }, { on: { thuy: 'thuy-long' } }]) assert.deepEqual(clean(x), { co: [], on: {}, cho: [0, 0, 0, 0, 0] }); assert.deepEqual(clean({ co: ['thuy-long', 'thuy-long'], on: { thuy: 'thuy-long', son: 'thuy-long' } }), { co: ['thuy-long'], on: { thuy: 'thuy-long' }, cho: [0, 0, 0, 0, 0] }); assert.deepEqual(clean({ cho: [9, 99, -4, 2.5, 'x'] }).cho, [0, 3, 0, 0, 0]);
+  for (const x of [null, 3, 'a', { co: 5 }, { co: ['x', '__proto__'], on: { thuy: 'x' } }, { on: { thuy: 'thuy-long' } }]) assert.deepEqual(clean(x), { co: [], on: {}, may: {}, cho: [0, 0, 0, 0, 0] }); assert.deepEqual(clean({ co: ['thuy-long', 'thuy-long'], on: { thuy: 'thuy-long', son: 'thuy-long' } }), { co: ['thuy-long'], on: { thuy: 'thuy-long' }, may: {}, cho: [0, 0, 0, 0, 0] }); assert.deepEqual(clean({ cho: [9, 99, -4, 2.5, 'x'] }).cho, [0, 3, 0, 0, 0]);
 });
 test('phải có đồ mới mặc được, nhận rồi thì mặc được ngay', () => {
   assert.equal(tu.mac('thuy', 'thuy-long'), false); assert.equal(tu.on('thuy'), ''); assert.equal(tu.nhan('không có'), false); assert.equal(tu.nhan('thuy-long'), true); assert.equal(tu.nhan('thuy-long'), false, 'rơi trùng');
@@ -46,4 +46,7 @@ test('đang tắt rơi đồ: tám bộ Hóa Thần ai cũng mặc được và 
   for (const k in BO) { const h = BO[k].cua, duoc = BO[k].cap === 4; assert.equal(tu.co(k), duoc, k); assert.equal(tu.mac(h, k), duoc, k); assert.equal(clean({ on: { [h]: k } }).on[h], duoc ? k : undefined, k); tu.mac(h, ''); }
   for (let i = 0; i < 80; i++) assert.equal(loot({ f: [{ id: 'son' }] }, 0), null); assert.equal(tu.cho(4), 0, 'đang tắt thì không đếm'); assert.equal(baoDo(null), '');
   ROI.mo = true; assert.equal(tu.co('thuy-long'), false, 'bật lại thì đồ phải rơi mới có'); ROI.mo = false;
+});
+test('chọn đồ cho bot: nhớ riêng với đồ của mình, bản lưu hỏng hay sai tướng thì bỏ qua', () => {
+  assert.deepEqual(clean({ may: { thuy: '', ly: 'ly-bach', son: 'ly-bach', hoa: 'x', loi: 3 } }).may, { thuy: '', ly: 'ly-bach' }); assert.equal(tu.may('ho'), undefined); const cu = tu.on('ho'); tu.macMay('ho', 'ho-nguyet'); assert.equal(tu.may('ho'), 'ho-nguyet'); assert.equal(tu.on('ho'), cu); tu.macMay('ho', ''); assert.equal(tu.may('ho'), ''); tu.macMay('ho'); assert.equal(tu.may('ho'), undefined);
 });

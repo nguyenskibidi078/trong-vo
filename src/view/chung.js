@@ -203,7 +203,7 @@ export function createChung(A, T) {
   const dai = (geo, id, foe, { fly = false, rep } = {}) => { const m = mesh(CUT_GEO[geo] ?? geo, DAI_V, DAI_F, PRE, { tV: { value: A.tex.dai }, uFly: { value: fly ? 1 : 0 }, uRep: { value: rep ?? REP[geo] ?? 1 }, uRow: { value: ROW[W.k?.dai ?? id] ?? 0 } }, 6); set(m, 'uFoe', foe ? 1 : 0); return m; };
   // Một nhát chém: một lưỡi chính, một lớp mỏng chạy sau. Cùng tham số với bản cũ
   const cut = (id, foe, p, yaw, { r = 3, tilt = 0, flip = 1, geo = 'arc', life = 0.44, sweep = 0.32, pitch = 0, y = 1.35, follow, delay = 0, grow = 0.12, echo = true } = {}) => {
-    const g = new THREE.Group(), L = []; for (let i = 0; i < (echo ? 2 : 1); i++) { const o = dai(geo, id, foe, { rep: REP[geo] * (i ? 1.35 : 1) }), q = r * (1 - i * 0.18); lay(o, yaw, tilt + i * 0.15 * flip, q, pitch); o.scale.set(flip * q, q, q); g.add(o); L.push(o); }
+    const g = new THREE.Group(), L = []; for (let i = 0; i < (echo ? 2 : 1); i++) { const o = W.k?.luoi?.(geo, foe) ?? dai(geo, id, foe, { rep: REP[geo] * (i ? 1.35 : 1) }), q = r * (1 - i * 0.18); lay(o, yaw, tilt + i * 0.15 * flip, q, pitch); o.scale.set(flip * q, q, q); g.add(o); L.push(o); }
     temp(g, life, (_, k) => { const f = follow?.() ?? p; g.position.set(f.x, (f.y ?? 0) + y, f.z); g.rotation.y = yaw; g.scale.setScalar(1 + grow * k); L.forEach((o, i) => { set(o, 'uQ', 1 - (1 - clamp((k - i * 0.05) / sweep)) ** 2.2); set(o, 'uFade', (1 - ease((k - sweep - 0.04) / (0.96 - sweep))) * (i ? 0.7 : 1)); }); }, { delay }); return g;
   };
   // Loé sáng: quầng mềm trước máy quay, thêm một quầng hắt xuống sân nếu sát đất
