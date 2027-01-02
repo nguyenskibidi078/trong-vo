@@ -7,6 +7,13 @@ import { PREFS, keyName, store } from './prefs.js';
 
 // heroes: tướng mới, mỗi người một câu, bản không có tướng mới thì bỏ. list: [tên, lời], lời là hàm thì được tính lúc mở bảng
 export const NEWS = [
+  { day: '3/1/2027', name: 'Lạc Long Quân',
+    heroes: { lac: 'Kiếm sắt nung, áp sát là mạnh' },
+    list: [
+      ['Hình xăm rồng', 'Chém trúng thì hình xăm sáng dần. Đầy thì rồng bò xuống kiếm: chém dài hơn, đau hơn trong sáu giây.'],
+      ['Trăm Nhát', () => `Giữ ${TOUCH ? 'nút chiêu' : `<kbd>${keyName(PREFS.keys.v)}</kbd>`} để vừa đi vừa chém, càng lâu càng nhanh. Thả ra thì trăm vết chém dồn thành con rồng chạy hết sân.`],
+      ['Khắc chế', 'Giữ khoảng cách thì hình xăm tắt dần. Đứng lệch sang bên là tránh được Hóa Rồng và Trăm Nhát.'],
+    ] },
   { day: '2/1/2027', name: 'Tự ngắm lấy, vào game nhanh hơn',
     list: [
       ['Ngắm', () => TOUCH ? 'Máy quay không còn tự khóa vào địch, chạm chiêu cũng không tự trúng. Vuốt nửa phải màn hình để xoay, đưa địch vào tâm rồi hãy chạm. Kéo từ nút chiêu để chọn hướng vẫn như cũ.' : 'Máy quay không còn tự khóa vào địch sau khi lướt. Bạn tự ngắm lấy.'],
