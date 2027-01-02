@@ -83,7 +83,7 @@ export const buildLake = (o) => reel({ ...o, len: LEN + TRE }, (C) => {
   C.cue(TRE + HIT, () => { const e = { x: C.E.x, y: 0, z: C.E.z }; if (!art) return; art.loe(e.x, 1.2, e.z, 1.1, [0.25, 0.8, 0.8], 0.07); art.scar('ly', e, 5.4, 4, { hot: [0.18, 1.0, 0.95] }); const xa = C.mine ? 1 : -1, sau = C.xyz(0, 2.7 * xa); for (const k of [1, -1]) art.rubble(C.mine ? 13 : 6, C.xyz(1.7 * k, 0.9 * xa), 1.7, { v: C.dir(5 * k, 4.5 * xa), out: [0, 2.2] }); art.rubble(12, e, 1, { size: [0.03, 0.09] }); art.slabs(sau, C.mine ? 3 : 2, { n: C.mine ? 13 : 6, life: 3 }); art.blast(e, 1.8, STEAM, { ringN: 0 }); kit?.wave(e.x, e.z, 9, false, 0.8); for (const i of NINE) { const w = i * PI / 4.5 + 0.2, d = { x: S(w), z: K(w) }; art.rip('ly', e, d.x, d.z, 6.5, 0.7, 2.4, 0.02 + i * 0.012, { foe: false, hot: [0.18, 1.0, 0.95] }); } }); // chín rãnh vuốt toé ra chín hướng; đá to văng sang hai bên và ra sau, phía máy quay chỉ có vụn nhỏ để không che mất cú bổ
 
   return {
-    props, tune: 'ly+',
+    props, tune: 'ly+', nho: 0.72, // nho: ống kính ở đây sát người, nên trùm vào vai thì thu bớt lại
     start() { gather(); }, end() { tails(C.hero, () => true); C.hero.root.scale.setScalar(1); },
     update(gio, cam, post) {
       const t = gio - TRE, hero = C.hero, foe = C.foe; W.uToc.value = W.uVa.value = 0; W.uSong.value.z = -1; for (const q of W.uSpot.value) q.set(0, 0, 0); for (const F of pack) F.root.visible = false; C.land(1, gio, 0.2); hero.root.visible = foe.root.visible = false; C.up = 500; tails(hero, () => true); C.at(H, 0, 0, 0); moon(1, -0.25, 0.34);

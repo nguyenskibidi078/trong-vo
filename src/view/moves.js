@@ -341,7 +341,7 @@ export function solve(F, P) {
   if (P.ok > 0) { const c = O.copy(S).sub(G).dot(Y), off = (B.upper + fore) * 0.985, h2 = off * off - O.addScaledVector(Y, -c).lengthSq(), w = Math.sqrt(Math.max(0, h2)), s = clamp(clamp(P.os, c - w, c + w), F.grip[0], F.grip[1]); L.lerp(O.copy(G).addScaledVector(Y, s), P.ok); }
   pole.set(0.75, -0.6, -0.3); limb(F.aL, F.eL, qt, S, L, B.upper, fore, -1, qa); F.drape?.(P);
 }
-export const pose = (F, p, t) => solve(F, compose(F, p, t));
+export const pose = (F, p, t) => (F.dang ? F.dang(p, t) : solve(F, compose(F, p, t))); // dang: con trăn không có tay chân, tự uốn lấy dáng
 
 // ---------- Nối dáng ----------
 // Đổi động tác đột ngột thì giữ phần lệch so với dáng cũ rồi cho tắt nhanh, nên tay chân không bao giờ nhảy cóc

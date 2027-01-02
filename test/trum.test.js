@@ -35,8 +35,15 @@ test('qua mỗi mốc máu trùm đổi giai đoạn, không nhảy cóc, cả �
   const m = open(['ho', 'hoa']), b = boss(m); m.f[0].hp = 100; maul(m, 0, { dmg: 1e6, key: 'z' }); assert.equal(b.hp, Math.ceil(b.max * BOSS.stages[0])); for (let t = 0; t < 400 && b.stage === 1; t++) step(m, all(m)); assert.equal(b.stage, 2); assert.ok(m.f[0].hp > 100);
   for (let t = 0; t < 400 && b.invuln > 0; t++) step(m, all(m)); b.invuln = 0; maul(m, 1, { dmg: 1e6, key: 'z' }); assert.equal(b.hp, Math.ceil(b.max * BOSS.stages[1])); for (let t = 0; t < 600 && !b.snake; t++) step(m, all(m)); assert.ok(b.snake); assert.equal(b.stage, 3);
 });
-test('chiêu cuối đánh thẳng vào trùm, không dừng trận để chiếu phim', () => {
-  for (const id of Object.keys(KITS).filter((k) => !['giong', 'ly'].includes(k))) { let hit = false; for (let s = 0; s < 4 && !hit; s++) { const m = open([id], 'de', s + 1), f = m.f[0], b = boss(m), B = createBot('cuc', s); f.max = f.hp = 1e5; for (let t = 0; t < 900 && !hit; t++) { if (!f.act) f.rage = RULES.rageMax; b.rest = 30; step(m, [B(m, 0)]); assert.notEqual(m.phase, 'cut'); hit = m.events.some((e) => e.t === 'ult'); } } assert.ok(hit, `${id} không tung trúng chiêu cuối`); }
+// Dùng bot để tung, vì mỗi tướng nhắm chiêu cuối một kiểu
+const ulti = (ids, id, seed) => { const m = open(ids, 'de', seed), B = ids.map((_, i) => createBot('cuc', seed + i)), f = m.f[0]; for (const q of m.f.slice(0, m.big)) q.max = q.hp = 1e5; for (let t = 0; t < 900; t++) { if (!f.act && !f.film) f.rage = RULES.rageMax; boss(m).rest = 30; step(m, B.map((b, i) => b(m, i))); if (m.events.some((e) => e.t === 'cut' && e.by === 0 && e.id === id)) return [m, B]; } return null; };
+const find = (ids, id) => { for (let s = 1; s < 7; s++) { const q = ulti(ids, id, s); if (q) return q; } assert.fail(`${id} không tung trúng chiêu cuối`); };
+const KEO = ['ly']; // Hồ Ly Tinh phải bị đánh trước mới phản được, bot không dựng lại dễ
+test('đánh một mình: chiêu cuối trúng thì cả trận dừng xem phim, hết phim trùm mới mất máu', () => {
+  for (const id of Object.keys(KITS).filter((k) => !KEO.includes(k)).concat('mount')) { const [m] = find([id === 'mount' ? 'giong' : id], id), b = boss(m), hp = b.hp, tick = m.clock; assert.equal(m.phase, 'cut'); JSON.parse(JSON.stringify(m)); let n = 0, ult = false; while (m.phase === 'cut') { assert.equal(b.hp, hp); step(m, all(m)); n++; ult ||= m.events.some((e) => e.t === 'ult'); } assert.equal(n, RULES.cut[id]); assert.equal(m.clock, tick); if (id !== 'mount') assert.ok(ult && b.hp < hp, id); }
+});
+test('đông người: trận không dừng, người đang xem phim không mất máu', () => {
+  const [m, B] = find(['son', 'loi', 'cao'], 'son'), f = m.f[0], b = boss(m); assert.equal(m.phase, 'fight'); assert.ok(f.film); const hp = f.hp, c = m.clock; let n = 0; while (f.film) { b.rest = 0; step(m, B.map((q, i) => q(m, i))); assert.equal(f.hp, hp); assert.ok(++n < 400); } assert.ok(m.clock > c + 200); assert.ok(f.invuln > 0);
 });
 test('đánh trúng nhiều thì trùm gục, lúc gục ăn đau hơn', () => {
   const m = open(['loi']), b = boss(m); let n = 0; while (!b.fall && n++ < 60) { b.hp = b.max; maul(m, 0, { dmg: 80, key: 'z' }); } assert.ok(b.fall > 0 && n > 8, `sau ${n} đòn`); const hp = b.hp; maul(m, 0, { dmg: 100, key: 'z' }); const down = hp - b.hp; b.fall = 0; const was = b.hp; maul(m, 0, { dmg: 100, key: 'z' }); assert.ok(down > (was - b.hp) * 1.3);

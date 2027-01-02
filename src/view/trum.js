@@ -57,7 +57,7 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
   }
   // Những thứ tuôn ra liên tục: nọc độc, bụi lúc húc, khí độc trên vũng
   function stream(m, f, dt) {
-    const A = f.act, G = art(); if (dt <= 0) return; drip += dt; const fx_ = -Math.sin(f.yaw), fz = -Math.cos(f.yaw);
+    const A = f.act, G = art(); if (dt <= 0) return; drip += dt; for (const q of m.f) if (q.film) fx.emit(3, K.GOLD, { at: [q.x, 0.3, q.z], box: 0.7, v: [0, 3.2, 0], speed: [0.2, 0.8], life: [0.5, 1], size: [0.05, 0.16], g: -2 }); // đồng đội đang xem phim chiêu cuối của họ: cột vàng bốc quanh người const fx_ = -Math.sin(f.yaw), fz = -Math.cos(f.yaw);
     if (A?.key === 'phun' && !f.fall) { const w = A.wind ?? 1e9, out = A.t > w && A.t < w + MOVES.phun.life; if (f.snake) a.copy(tran.mouth); else man.head.getWorldPosition(a).add(b3.set(fx_ * 0.9, -0.2, fz * 0.9)); const R = MOVES.phun.range; if (out) { b3.set(f.x + fx_ * R * 0.72, 0.5, f.z + fz * R * 0.72).sub(a).normalize(); const n = LITE ? 2 : 4; G?.puff(n, STEAM, { at: [a.x, a.y, a.z], box: 0.2, v: [b3.x * 17, b3.y * 17, b3.z * 17], speed: [0.5, 3.4], life: [0.45, 0.8], size: [0.6, 1.0], grow: 3.2, drag: 1.1, tint: DOC, hot: 0 }); fx.emit(7, K.MOSS, { at: [a.x, a.y, a.z], box: 0.15, v: [b3.x * 26, b3.y * 22, b3.z * 26], speed: [1, 5], life: [0.35, 0.6], size: [0.4, 1.1], g: 9 }); if (Math.random() < 0.2) den(a.x + b3.x * 4, 1.4, a.z + b3.z * 4, 8, DOCH.map((c) => c * 0.5), 0.2); } else if (A.t <= w) fx.emit(3, K.MOSS, { at: [a.x, a.y, a.z], inward: 2.4, life: [0.2, 0.4], size: [0.2, 0.6] }); }
     if (A?.key === 'huc' && A.t > (A.wind ?? 1e9) && !A.stop) { G?.puff(3, DUST, { at: [f.x - fx_ * 1.4, 0.5, f.z - fz * 1.4], box: 1, v: [-fx_ * 3, 1, -fz * 3], size: [1, 2], life: [0.5, 1] }); G?.rubble(2, { x: f.x, y: 0, z: f.z }, 1.1, { box: 1.3 }); M.jolt = Math.max(M.jolt ?? 0, 0.3); }
     if (A?.key === 'hoa' || (A?.key === 'lan' && !f.away) || (A?.key === 'siet' && A.t < 34)) { G?.rubble(2, { x: f.x, y: 0, z: f.z }, 1, { box: 1.8 }); if (Math.random() < 0.5) G?.puff(1, DUST, { at: [f.x, 0.4, f.z], box: 1.6, size: [1, 2] }); }
@@ -75,6 +75,7 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
     const f = boss(m), G = art(), mine = e.by === ME;
     if (e.t === 'hit' && e.to === m.big) { pain = Math.max(pain, e.dmg >= 90 ? 1 : e.dmg >= 25 ? 0.6 : 0.3); return false; }
     if (e.by !== m.big) { // chuyện của tướng
+      if (e.t === 'cut') return !mine && (sound('blaze', e.x ?? f.x, e.z ?? f.z, 0.5), true);
       if (e.t === 'ult') { const big = V(e.x, 0, e.z); burst(big, 4.4, { slabs: 14, big: 1.5 }); toi(0.5, 0.6); den(e.x, 3, e.z, 22, [3.4, 2.4, 1.2], 0.5); song(e.x, 2, e.z, 9, 1.2, 0.5); fx.ring(e.x, e.z, 1.6); sound('slam', e.x, e.z, 1); sound('ch_dau', e.x, e.z, 1); pain = 1.5; quake(1.3); hud.say(mine ? 'Trúng chiêu cuối!' : '', mine ? 0.9 : 0); return true; }
       if (e.t === 'down') { sound('down', e.x, e.z, 1); G?.puff(6, DUST, { at: [e.x, 0.4, e.z], size: [0.7, 1.4] }); hud.say(mine ? (m.big > 1 ? 'Bạn ngã rồi, chờ đồng đội cứu' : 'Bạn ngã rồi') : 'Đồng đội ngã, lại gần để cứu', 2); return true; }
       if (e.t === 'raise' || e.t === 'heal') { fx.emit(40, K.GOLD, { at: [e.x, (e.y ?? 0) + 0.6, e.z], box: 0.5, v: [0, 3, 0], speed: [0.5, 2.5], life: [0.5, 1.1], size: [0.05, 0.16], g: -2 }); den(e.x, 1.4, e.z, 7, [0.7, 2.2, 1.6], 0.5); if (e.t === 'raise') { sound('up', e.x, e.z, 1); if (mine) hud.say('Đứng dậy!', 1); } return true; }
@@ -107,8 +108,13 @@ export function createLair({ scene, fx, stage, shade, sound, cam, hud }) {
   const title = (on) => { const box = document.getElementById('ten'); if (!box) return; if (on) { box.style.setProperty('--c', 'var(--chan)'); box.children[0].textContent = BOSS.name; box.children[1].textContent = 'Mãng xà tu luyện nghìn năm'; box.className = 'dich'; } box.hidden = !on; };
   return {
     load, get ready() { return !!tran; }, reset, get M() { return M; }, get man() { return man; }, on, marks,
-    hide() { if (man) man.root.visible = tran.root.visible = false; trail?.hide(); marks.clear(); title(false); },
+    hide() { tran?.vai.xong(); if (man) man.root.visible = tran.root.visible = false; trail?.hide(); marks.clear(); title(false); },
     shadow: () => (tran.root.visible ? tran.root : man.root),
+    // Phim chiêu cuối: giao trùm ra đóng vai địch, hết phim thì trả lại khổ thật
+    vai(m) { const s = boss(m).snake; marks.clear(); trail?.hide(); man.root.visible = !s; tran.root.visible = s; pain = 0; return s ? tran.vai : man; },
+    hetPhim(m) { tran.vai.xong(); man.root.scale.setScalar(BIG); man.root.rotation.set(0, 0, 0); M.flow.reset(); M.clip = ''; M.face = null; M.run = 0; man.rig?.reset(); this.sink(m); },
+    // Đánh đông người: đòn đã giáng từ lúc phim bắt đầu, hết phim thì cho thấy trùm còn đang chấn động
+    am(m) { const f = boss(m); if (f.away || f.hp <= 0) return; burst({ x: f.x, y: 0, z: f.z }, 4.4, { slabs: 14, big: 1.5 }); den(f.x, 3, f.z, 22, [3.4, 2.4, 1.2], 0.5); pain = 1.5; quake(1); sound('slam', f.x, f.z, 1); },
     // Rung sân do trùm gây ra, main.js cộng vào độ rung của máy quay
     jolt() { const k = M?.jolt ?? 0; if (M) M.jolt = 0; return k; },
     frame(m, back, dt, now, freeze, ME) { const f = boss(m); animate(f, back, freeze ? 0 : dt, now, freeze); marks.draw(m, back, dt, ME, stage.plain); stream(m, f, freeze ? 0 : dt); },

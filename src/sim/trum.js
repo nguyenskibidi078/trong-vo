@@ -30,6 +30,7 @@ export const MOVES = {
 export const BOSS = {
   name: 'Chằn Tinh', r: 1.7, tall: 5.4, hp: 6000, more: 1.2, party: 4, show: s(4.2), // more: mỗi người thêm thì máu trùm dài thêm chừng này phần
   run: [4.4, 5.6], turn: [2.4, 3], stages: [0.66, 0.33], heal: 0.25, // stages: máu còn chừng này thì sang giai đoạn sau. heal: qua giai đoạn mỗi người được hồi
+  calm: s(0.8), // hết phim chiêu cuối thì còn miễn đòn chừng này, kẻo đòn đang dở của trùm giáng ngay vào mặt
   lock: s(0.24), rest: [s(0.75), s(0.45), s(0.55)],
   poise: { hit: 0.055, perfect: 13, ult: 30, charm: 14, ease: 2.5, calm: s(3), fall: s(4), more: 1.5, harder: 1.18 }, // thế trụ: đầy 100 thì trùm gục fall nhịp, ăn đòn nhân more. harder: lần sau khó gục hơn
   save: { near: 2.6, time: s(2.6), slow: 0.5, hp: 0.4 }, // đứng cạnh đồng đội ngã đủ lâu thì đồng đội dậy. slow: ngã lần sau thì cứu lâu hơn
@@ -43,7 +44,7 @@ export const BOSS = {
 export function createRaid(ids, level = 'vua', seed = 1, show = 0) {
   const L = BOSS.levels[level], n = ids.length, big = n;
   const men = ids.map((id, i) => spawn(id, [Math.sin((i - (n - 1) / 2) * 0.32) * 1.15, Math.cos((i - (n - 1) / 2) * 0.32) * 1.15])), hp = Math.round(BOSS.hp * L.hp * (1 + BOSS.more * (n - 1)));
-  men.forEach((f) => { f.down = f.save = f.left = f.falls = 0; });
+  men.forEach((f) => { f.down = f.save = f.left = f.falls = 0; f.film = null; }); // film: đang xem phim chiêu cuối của chính mình
   const b = { ...spawn('thuy', [0, -0.9]), id: 'chan', hp, max: hp, cd: {}, stage: 1, snake: false, away: false, poise: 0, calm: 0, sill: Math.round(100 * (1 + BOSS.crowd.poise * (n - 1))), fall: 0, rest: s(1), on: 0, last: '', since: 0, hooks: [] };
   return { tick: 0, big, level, seed: seed >>> 0 || 1, show, skip: ids.map(() => 0), phase: 'ready', phaseT: RULES.ready, clock: 0, round: 1, played: 0, winner: -1, roundWin: -1, f: [...men, b], haz: [], shots: [], zones: [], nextId: 1, cut: null, events: [], later: [], ults: [] };
 }
@@ -140,7 +141,7 @@ function choose(m) {
   if (W[b.last]) W[b.last] *= 0.2; let n = roll(m) * Object.values(W).reduce((p, v) => p + v, 0); for (const k in W) if ((n -= W[k]) <= 0 && W[k]) return k; return b.snake ? 'lan' : 'giam';
 }
 // Chọn người để đánh: hay nhắm người gần, thỉnh thoảng đổi, không đánh người đã ngã
-function pick(m, far) { const b = boss(m); let best = b.on, v = -1e9; for (let i = 0; i < m.big; i++) { const f = m.f[i]; if (!standing(f)) continue; const l = Math.hypot(f.x - b.x, f.z - b.z), w = (far ? l : -l) + roll(m) * 7 - (!far && i === b.on ? 3 : 0); if (w > v) { v = w; best = i; } } return best; }
+function pick(m, far) { const b = boss(m); let best = b.on, v = -1e9; for (let i = 0; i < m.big; i++) { const f = m.f[i]; if (!standing(f)) continue; const l = Math.hypot(f.x - b.x, f.z - b.z), w = (far ? l : -l) + roll(m) * 7 - (!far && i === b.on ? 3 : 0) - (f.film ? 99 : 0); if (w > v) { v = w; best = i; } } return best; }
 const face = (b, x, z, top) => { const w = Math.atan2(-(x - b.x), -(z - b.z)), d = Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)); b.yaw += Math.max(-top * DT, Math.min(top * DT, d)); return Math.abs(d); };
 
 // Các vệt báo đang hiện trên sân. u: 0 tới 1 là lúc giáng, left: còn mấy nhịp
@@ -250,6 +251,14 @@ function collide(m, f) {
 }
 function finish(m, win) { m.phase = 'over'; m.phaseT = win ? s(5.2) : s(3); m.won = win; m.winner = m.roundWin = win ? 0 : m.big; m.played = 1; m.haz = []; m.shots = []; boss(m).act = null; boss(m).fall = 0; for (const f of m.f) { f.act = null; f.hide = f.guard = f.lag = 0; } m.events.push({ t: 'round', win: m.winner }); if (win) say(m, 'slain'); }
 
+// Chiêu cuối trúng trùm
+function blow(m, by, s) { const a = m.f[by]; if (!maul(m, by, s)) return; a.rage = 0; a.stats.ultHits++; m.events.push({ t: 'ult', by, x: s.at.x, y: s.at.y, z: s.at.z }); }
+// Chiếu phim. Một mình thì dừng cả trận. Đông người thì chỉ người tung chiêu đứng xem, không ai đánh được họ, còn đồng đội đánh tiếp
+function film(m, by, id, spec = null) {
+  const a = m.f[by]; a.invuln = Math.max(a.invuln, 1); if (crew(m) > 1) { a.act = a.force = null; a.guard = 0; a.film = { id, t: 0 }; }
+  else { m.f.forEach((f) => { f.lag = f.hide = f.blind = f.guard = 0; }); m.phase = 'cut'; m.cut = { by, id, t: 0, spec }; } m.events.push({ t: 'cut', by, id });
+}
+
 export function stepRaid(m, inputs) {
   m.events = []; m.tick++; const b = boss(m), men = m.f.slice(0, m.big), IN = men.map((f, i) => inputs[i] ?? idle()), keep = () => men.forEach((f, i) => { for (const k of HELD) f.prev[k] = !!IN[i][k]; });
   men.forEach((f, i) => { if (!IN[i].left || f.left) return; const n = men.filter((o) => !o.left).length, k = (1 + BOSS.more * (n - 2)) / (1 + BOSS.more * (n - 1)); f.left = 1; f.act = f.force = null; if (n > 1) { b.hp = Math.ceil(b.hp * k); b.max = Math.ceil(b.max * k); } m.events.push({ t: 'left', by: i, x: f.x, y: f.y, z: f.z }); }); // có người bỏ trận thì máu trùm bớt đi cho vừa số người còn lại
@@ -257,17 +266,20 @@ export function stepRaid(m, inputs) {
   if (m.phase === 'ready') { keep(); if (--m.phaseT <= 0) { m.phase = 'fight'; m.events.push({ t: 'fight' }); } return; }
   if (m.phase === 'over') { m.zones = m.zones.filter((q) => ++q.t < q.life); men.forEach((f) => { if (f.stun > 0) f.stun--; f.vx *= 0.9; f.vz *= 0.9; move(f); }); keep(); if (--m.phaseT <= 0) { m.phase = 'done'; m.events.push({ t: 'done', win: m.winner }); } return; }
   if (m.phase === 'done') return;
+  if (m.phase === 'cut') { // đánh một mình: cả trận dừng lại xem phim, hết phim đòn mới giáng
+    keep(); const c = m.cut; if (++c.t < RULES.cut[c.id]) return; m.phase = 'fight'; m.cut = null; const a = m.f[c.by]; a.invuln = Math.max(a.invuln, BOSS.calm); if (c.spec) blow(m, c.by, c.spec); if (b.hp <= 0) finish(m, true); return;
+  }
   m.clock++; b.lag = lagged(m, m.big, b.x, b.z) ? (b.lag % 3) + 1 : 0; // trong Nhật Thực trùm cứ ba nhịp thì đứng một nhịp
-  men.forEach((f, i) => { if (standing(f)) control(m, i, IN[i]); else { f.vx *= 0.8; f.vz *= 0.8; } }); keep();
+  men.forEach((f, i) => { if (standing(f) && !f.film) control(m, i, IN[i]); else { f.vx *= 0.8; f.vz *= 0.8; } }); keep();
   if (b.lag !== 3) prowl(m, b); clampArena(b);
   men.forEach((f) => { if (!f.left) move(f); }); bump(m); men.forEach((f) => { if (standing(f)) collide(m, f); }); m.f.forEach((f) => { f.slow = 1; });
   runShots(m); runZones(m); hazards(m);
   const hits = m.later.map((fn) => fn()).filter(Boolean); m.later = [];
   for (const h of hits) {
-    const a = m.f[h.by]; if (h.spec.mount) { mountUp(a); m.shots = m.shots.filter((q) => q.kind !== 'steed' || q.by !== h.by); m.events.push({ t: 'mount', by: h.by, x: a.x, y: a.y, z: a.z }); }
-    else if (h.spec.ult) { if (maul(m, h.by, { ...h.spec, dmg: h.spec.dmg ?? RULES.ult.dmg, key: 'f' })) { a.rage = 0; a.stats.ultHits++; const p = h.spec.at ?? b; m.events.push({ t: 'ult', by: h.by, x: p.x, y: p.y, z: p.z }); } } // nhiều người cùng chơi nên không dừng trận chiếu phim, đòn giáng ngay trên sân
+    const a = m.f[h.by]; if (h.spec.mount) { mountUp(a); m.shots = m.shots.filter((q) => q.kind !== 'steed' || q.by !== h.by); m.events.push({ t: 'mount', by: h.by, x: a.x, y: a.y, z: a.z }); film(m, h.by, 'mount'); }
+    else if (h.spec.ult) { const p = h.spec.at ?? b, s = { key: 'f', dmg: h.spec.dmg ?? RULES.ult.dmg, at: { x: p.x, y: p.y, z: p.z, soft: !!p.soft } }; if (b.hp <= 0 || b.away || b.invuln > 0 || m.phase === 'cut') continue; if (crew(m) > 1) blow(m, h.by, s); if (b.hp > 0) film(m, h.by, a.id, s); }
     else damage(m, h.by, h.spec, h.to);
   }
-  men.forEach((f) => { if (standing(f)) timers(f); }); if (b.invuln > 0) b.invuln--; if (b.markT > 0 && --b.markT === 0) b.mark = 0; if (++b.combo.free > 60) { b.combo.n = 0; b.combo.dmg = 0; } if (b.calm > 0) b.calm--; else if (!b.fall) b.poise = Math.max(0, b.poise - BOSS.poise.ease * DT);
+  men.forEach((f) => { if (f.film) { if (++f.film.t >= RULES.cut[f.film.id]) { f.film = null; f.invuln = Math.max(f.invuln, BOSS.calm); } } else if (standing(f)) timers(f); }); if (b.invuln > 0) b.invuln--; if (b.markT > 0 && --b.markT === 0) b.mark = 0; if (++b.combo.free > 60) { b.combo.n = 0; b.combo.dmg = 0; } if (b.calm > 0) b.calm--; else if (!b.fall) b.poise = Math.max(0, b.poise - BOSS.poise.ease * DT);
   if (b.hp <= 0) return finish(m, true); rescue(m); if (!men.some(standing)) finish(m, false);
 }

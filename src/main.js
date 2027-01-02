@@ -342,7 +342,7 @@ function handle(e) {
   else if (e.t === 'tip') { sfx('tip'); shake = Math.max(shake, 0.5 * vol); if (e.by === ME) jolt(-3); }
   else if (e.t === 'block') { sfx('block'); shake = Math.max(shake, 0.2 * vol); }
   else if (['dash', 'jump', 'dodge', 'fight', 'clash'].includes(e.t)) { if (e.t === 'dash') lunge(M, m.f[e.by]); if (e.t === 'jump') { M.flow.cut(16); if (m.f[e.by].jumps === 2) M.flip = 1e-3; } sfx(e.t === 'dash' ? 'dash_' + id : e.t === 'jump' && m.f[e.by].jumps === 2 ? 'flip' : e.t); if (e.t === 'fight') hud.say('Đánh!', 0.7); if (e.t === 'clash') hud.say('Triệt tiêu', 1); }
-  else if (e.t === 'cut') { inCut = true; pad?.drop(); fx.clear(); shield.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, men[1 - e.by].fig, e.id, e.by === ME); sound.cut(tune, e.id); }
+  else if (e.t === 'cut') { const raid = m.big !== undefined; inCut = true; pad?.drop(); fx.clear(); shield.clear(); men.forEach((M) => { M.gulp = 0; M.fig.root.scale.setScalar(1); M.fig.root.visible = true; M.fig.ghost?.(0); if (M.twin) M.twin.fig.root.visible = false; }); if (raid) men.forEach((M, i) => { M.fig.root.visible = i === e.by; }); post.uBlot.value = post.uHit.value.z = post.uHit.value.w = hit.blur = hit.pop = 0; hud.show(false); const tune = cuts.start(men[e.by].fig, raid ? lair.vai(m) : men[1 - e.by].fig, e.id, e.by === ME); sound.cut(tune, e.id); }
   else if (e.t === 'round' && m.big !== undefined) { champ = e.win === m.big ? m.big : ME; sound.play('round'); keys.clear(); mouse = false; pad?.drop(); freeze = stop = stopIn = 0; if (champ === ME) { ended = true; slow = 0; hud.show(false); lair.slain(m); } else { slow = 1; sound.play('down', 1, 0, 1, 0.7); hud.say(m.big > 1 ? 'Cả đội gục ngã' : 'Bạn gục ngã', 3); } }
   else if (e.t === 'round' && e.win >= 0 && m.f[e.win].wins >= RULES.wins && CANH[m.f[e.win].id]) { ended = true; champ = e.win; freeze = stop = stopIn = slow = 0; keys.clear(); mouse = false; pad?.drop(); hud.show(false); sound.play('round'); canh.ha(m, men, ME, e.win, m.f[1 - e.win].hp <= 0, cam); }
   else if (e.t === 'round') { slow = 1; sound.play('round'); if (e.win >= 0) sound.play(e.win === ME ? 'up' : 'down', 1, 0, 1, 0.7); hud.show(true); hud.say(e.win < 0 ? 'Hòa, đánh lại' : e.win === ME ? 'Bạn thắng hiệp' : 'Bạn thua hiệp', 2); }
@@ -360,15 +360,17 @@ function tick() {
   } else { const q = readInput(); step(m, m.big === undefined ? [q, m.show > 0 ? q : bot(m, 1 - ME)] : m.f.map((_, i) => (i === ME ? q : mates[i]?.(m, i)))); E = m.events; } // màn ra sân: đánh với máy thì mình bấm là máy cũng bấm
   if (show && m.show <= 0) endShow();
   m.f.forEach((f, i) => { if (f.lag !== 2) [men[i].px, men[i].py, men[i].pz] = from[i]; }); // nhịp đứng yên của Nhật Thực thì vẫn trượt nốt đoạn của nhịp trước
-  for (const e of E) handle(e);
+  if (m.big !== undefined && inCut && !film()) leaveCut(); for (const e of E) if (!inCut || m.big === undefined || XEM.has(e.t)) handle(e);
   const s = m.big === undefined ? Math.ceil(m.clock / TICK) : 0, r = canUlt(m.f[ME]); if (s !== sec) { sec = s; if (s > 0 && s <= 10 && m.phase === 'fight') sound.play('tick', 1, 0, s <= 3 ? 1.26 : 1); } if (r && !full) sound.play('full'); full = r;
-  if (inCut && m.phase !== 'cut') leaveCut();
+  if (inCut && !film()) leaveCut();
   if (was === 'over' && m.phase === 'ready') { fx.clear(); shield.clear(); aimAtFoe(); hud.say(`Hiệp ${m.round}`, 1.2); }
 }
+// Phim chiêu cuối đang chiếu: [tên, nhịp thứ mấy]. Đấu trùm đông người thì trận vẫn chạy, chỉ máy của người tung chiêu chiếu phim
+const film = () => { const q = m.phase === 'cut' ? m.cut : m.big !== undefined && m.phase === 'fight' && m.f[ME].film; return q ? [q.id, q.t] : null; }, XEM = new Set(['left', 'round', 'done', 'slain']); // XEM: đang xem phim thì chỉ nghe những chuyện này của trận
 // Hết màn ra sân, hoặc cả hai cùng bấm bỏ qua: máy quay trượt về sau lưng mình
 function endShow() { show = 0; if (m.big !== undefined) lair.endShow(); camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); canh.end(); stage.clearPost(); sound.still(); men.forEach((M) => { M.fig.root.visible = true; Object.assign(M, { face: null }); M.life?.reset(); }); blend = 0; tapped.clear(); if (state === 'play') { hud.show(true); hud.say(OPEN(), 1.2); if (m.big !== undefined) { const q = m; setTimeout(() => { if (m === q && state === 'play') hud.say('Vệt vàng thì Block, vệt đỏ thì né', 2.6); }, 1500); } } }
 const skipAll = () => { if (state !== 'play' || aside) return; if (show) tapped.add('mouse'); else if (ended) { canh.skip(); sound.still(); } }; // bấm phím nào hay chạm chỗ nào cũng là bỏ qua
-function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (state === 'play') hud.show(true); tapped.clear(); }
+function leaveCut() { camFrom.copy(cam.position); cam.getWorldDirection(lookFrom).multiplyScalar(8).add(cam.position); cuts.end(); stage.clearPost(); inCut = false; cutAge = 0; blend = 0; if (m.big !== undefined) { lair.hetPhim(m); if (m.phase === 'fight') { aimAtFoe(); if (m.big > 1) lair.am(m); } } if (state === 'play') hud.show(true); tapped.clear(); }
 
 // ---------- Máy quay ----------
 const look = new THREE.Vector3(), want = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), chase = createChase(); let blend = 1, eyeY = 0, lift = 0, high = 0, cutAge = 9; const EYE = TOUCH ? { side: SIDE, pitch: 0.23 } : { side: 0.75, pitch: 0.16 };
@@ -438,7 +440,7 @@ function frame(ms) {
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
   if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room ? room.drop() : stopMatch('Mất kết nối với chủ phòng.', ['Về màn chính', quitRoom]); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
   if (m) { const t = [fps.text, net && `Trễ mạng ${Math.round((room ?? hoi).ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
-  const now = (U.uTime.value += dt * pace); if (state === 'menu' || (!inCut && (m?.phase === 'ready' || m?.phase === 'over'))) store.settle();
+  const now = (U.uTime.value += dt * pace); if (state === 'menu' || (!inCut && (m?.phase === 'ready' || m?.phase === 'over' || (m?.big !== undefined && m.f[m.big].invuln > 0 && !m.shots.length && !m.zones.length)))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
   if (m && state !== 'menu') {
     acc = Math.min(acc + dt * pace, 0.12); while (acc >= DT && state === 'play') { acc -= DT; tick(); if (freeze <= 0) cam.updateMatrixWorld(); }
     if (state !== 'play') acc = 0; const back = freeze > 0 ? 0 : 1 - acc / DT;
@@ -448,10 +450,10 @@ function frame(ms) {
       else { lair.frame(m, back, dt * pace, now, freeze > 0, ME); shake = Math.max(shake, lair.jolt()); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
     } else if (show) canh.vao(m, men, ME, (show - m.show + (state === 'play' ? acc / DT : 0)) * DT, cam, post);
     else if (ended) { if (canh.chay(m, men, dt, cam, post) === 'song') men.forEach((M, i) => { animate(M, m.f[i], back, dt * pace, now); puppet(M, i, back, dt * pace, now); }); if (canh.xong && state === 'play') result(); if (canh.on === 'cho') follow(dt, now); }
-    else if (inCut) stage.main.scene = cuts.update(Math.min(RULES.cut[m.cut.id], m.cut.t + acc / DT) * DT, cam, post);
+    else if (inCut) { const q = film(); if (q) stage.main.scene = cuts.update(Math.min(RULES.cut[q[0]], q[1] + acc / DT) * DT, cam, post); }
     else { men.forEach((M, i) => { const d = freeze > 0 ? 0 : dt * pace; animate(M, m.f[i], back, d, now); puppet(M, i, back, d, now); }); post.uBlot.value = m.f[ME].blind; territory(dt * pace); follow(dt, now); if ((cutAge += dt) < 4) cuts.after(cutAge + CUT.end - CUT.out); hud.frame(m, dt); if (state === 'play') hud.awareness(m, cam); }
     guide?.show(state === 'play' && !inCut && !(m.big !== undefined && (show || ended || m.f[ME].down)) ? pad.guide(m.f[ME], rival(), yaw) : null, m.f[ME]);
-    shield.frame(m, tone, men.map((M) => M.fig.root.position), freeze > 0 ? 0 : dt * pace, dt); fx.sync(m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut || canh.film ? cuts.lenses : fx.lenses);
+    shield.frame(m, tone, men.map((M) => M.fig.root.position), freeze > 0 ? 0 : dt * pace, dt); fx.sync(inCut && m.phase === 'fight' ? { __proto__: m, phase: 'cut' } : m, ME, back * DT, freeze > 0 ? 0 : dt * pace, dt); stage.lens(inCut || canh.film ? cuts.lenses : fx.lenses);
   } else if (men[0]) backdrop(now, dt);
   if (m?.big !== undefined && state !== 'menu') { U.uFeet.value[0].copy(men[ME].fig.root.position); U.uFeet.value[1].set(99, 0, 99); } // bóng của trùm và đồng đội vẽ riêng ở san-trum.js
   else men.forEach((M, i) => { if (M && M.fig.root.parent === scene) U.uFeet.value[i].copy(M.hush && M.twin ? M.twin.fig.root.position : M.fig.root.position); }); // bóng chân của người đang tàng hình cũng không được lộ
