@@ -15,6 +15,8 @@ function joints(S) {
   const [aL, eL] = arm(1), [aR, eR] = arm(-1), [lL, kL, fL] = leg(1), [lR, kR, fR] = leg(-1), hold = joint(eR, 0, -S.fore - 0.06, 0); return { root, body, hips, torso, head, aL, eL, aR, eR, lL, kL, fL, lR, kR, fR, hold, hipY: S.hip, size: S };
 }
 
+// Màu sắt nung theo độ nóng k: đen, đỏ sẫm, đỏ cam, vàng, trắng
+export const NONG = '\nuniform float uNhiet,uXam; vec3 nong(float k){ k=max(k,0.); return vec3(2.9,0.,0.)*smoothstep(.02,.55,k)+vec3(0.,1.55,0.)*smoothstep(.30,1.02,k)+vec3(0.,0.,1.15)*smoothstep(.72,1.35,k)+vec3(.05,.02,0.)*smoothstep(.02,.3,k); }\n';
 // defs: HEAT giáp nung đỏ theo uGlow, NIGHT mảnh nào nhám bằng 0 thì nhìn xuyên ra trời sao, GHOST tan lấm tấm, INK tô kiểu nét mực
 export function skinMat(map, defs = {}, more = {}) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: defs, uniforms: lit({ tC: { value: map.color }, tN: { value: map.bump }, tM: { value: map.stuff }, uGlow: { value: 0 }, ...more }),
@@ -24,7 +26,7 @@ export function skinMat(map, defs = {}, more = {}) {
 #include <begin_vertex>
 #include <skinning_vertex>
 vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal+vec3(0.,1e-5,0.)); gl_Position=projectionMatrix*viewMatrix*w; }`.replace('vT=uv; #include', 'vT=uv;\n#include'),
-    fragmentShader: `uniform sampler2D tC,tN,tM; uniform float uGlow,uTime; varying vec3 vW,vN; varying vec2 vT;\n${LIT}\n${NOISE}\n${defs.NIGHT ? STARS : ''}${defs.GHOST ? '\nuniform float uGhost;' : ''}` + /* glsl */`
+    fragmentShader: `uniform sampler2D tC,tN,tM; uniform float uGlow,uTime; varying vec3 vW,vN; varying vec2 vT;\n${LIT}\n${NOISE}\n${defs.NIGHT ? STARS : ''}${defs.GHOST ? '\nuniform float uGhost;' : ''}${defs.NUNG ? NONG : ''}` + /* glsl */`
       void main(){
         #ifdef GHOST
         if(uGhost>0.&&h21(floor(gl_FragCoord.xy*.5))+.35*fbm3(vW.xy*3.+uTime)<uGhost) discard;
@@ -61,6 +63,11 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         #endif
         #ifdef QUY
         { float w=vn(vec2(vW.x*3.+vW.z*3.,vW.y*3.))*2.,di=pow(.5+.5*sin(vW.y*4.2+w-uTime*2.4),5.),fr=pow(1.-max(dot(N,V),0.),2.4),ng=smoothstep(.0,.12,base.g-base.r); c+=base*n3.z*(-.15+2.1*di); c+=vec3(.06,1.0,.66)*n3.z*ng*(.10+.60*di); c+=mix(vec3(1.1,.72,.20),vec3(.25,1.,.75),di)*fr*m.x*.20; } // ngọc trong khe mai sáng lan dần như hơi thở
+        #endif
+        #ifdef NUNG
+        { float mo=smoothstep(.06,.09,m.z)*smoothstep(.14,.11,m.z),sat=smoothstep(.31,.34,m.z)*smoothstep(.42,.39,m.z),e=n3.z; c-=base*e*(1.7+2.6*uGlow+.25*sin(uTime*2.2+vW.y*5.))*max(mo,sat); // hình xăm và lưỡi sắt: nguội thì tối, nóng tới đâu sáng tới đó
+          float w=fbm3(vec2(vW.x*6.+vW.z*5.,vW.y*5.-uTime*1.7)),di=pow(.5+.5*sin(vW.y*7.+vW.x*4.-uTime*7.),3.),net=smoothstep(.42,.80,e); c+=(mix(vec3(1.25,.10,.012),vec3(2.3,.66,.09),clamp(di+.5*(w-.5),0.,1.))*net+vec3(.20,.014,.002)*(1.-net)*smoothstep(.05,.2,e))*uXam*mo; c+=vec3(.9,.13,.02)*uXam*mo*.35*pow(1.-max(dot(N,V),0.),2.); // chỉ nét vẽ sáng, lòng vảy giữ tối để còn đọc ra con rồng
+          float k=uNhiet*1.45-(1.-e)*1.05+.16*(w-.5)*step(.01,uNhiet); c+=nong(k)*sat*(1.+.25*uNhiet); c=mix(c,nong(max(k,uNhiet*.85)),sat*smoothstep(.85,1.25,uNhiet)*.6); }
         #endif
         #ifdef SAM
         { float di=pow(.5+.5*sin(vW.y*5.4-uTime*6.2),7.),no=step(.80,h21(vec2(floor(uTime*16.),floor(vW.y*3.)))),fr=pow(1.-max(dot(N,V),0.),2.4); c+=base*n3.z*(-.25+1.9*di+1.1*no+1.5*uGlow); c+=vec3(.50,.20,1.5)*fr*m.x*(.16+.45*di+.4*uGlow); } // nhịp trống dồn từ dưới lên, thỉnh thoảng lóe như chớp
@@ -168,8 +175,10 @@ export function thienLoiMoi(body, map) {
 export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0.67, shoulder: 0.27, shoulderY: 0.53, upper: 0.305, fore: 0.275, thigh: 0.465, shin: 0.455 }, body, map), { grip: [-0.56, 0.18], name: 'cao' });
 // Hồ Ly Tinh: hai vuốt gắn cứng trên cẳng tay nên hướng vũ khí luôn đi theo cẳng tay
 export const hoLyMoi = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map), { grip: [-0.05, 0.05], claw: true, name: 'ly', double: () => hoLyMoi(body, map) }); // double: bầy phân thân trong phim
+// Lạc Long Quân: nửa người giáp vảy đồng, nửa người xăm rồng. nhiet: độ nóng của lưỡi kiếm, xam: hình xăm sáng tới đâu
+export const lacLongQuanMoi = (body, map) => { const F = figure({ hip: 0.98, neck: 0.66, shoulder: 0.30, shoulderY: 0.54, upper: 0.31, fore: 0.28, thigh: 0.46, shin: 0.45 }, body, map, { NUNG: 1 }, { uNhiet: { value: 0.35 }, uXam: { value: 0 } }), u = F.jade.uniforms; return Object.assign(F, { grip: [-0.1, 0.16], nhiet: (v) => { u.uNhiet.value = v; }, xam: (v) => { u.uXam.value = v; }, name: 'lac' }); };
 // Chằn Tinh: trùm, nặn theo khổ người rồi phóng to. Khớp và dáng dùng chung với tướng nên phim chiêu cuối cũng đánh nó được
 export const BIG = 3.1;
 export const chanTinh = (body, map) => Object.assign(figure({ hip: 0.86, neck: 0.64, shoulder: 0.4, shoulderY: 0.5, upper: 0.4, fore: 0.37, thigh: 0.37, shin: 0.37 }, body, map), { grip: [-0.2, 0.2], name: 'chan', vai: 1.75 }); // vai: đóng phim chiêu cuối thì to gấp mấy người. Phim quay cho địch cỡ người, to hơn nữa là tràn khung
 export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau, 'hoa-diep': tranhDongHo, 'loi-trong': trongSam, 'cao-quy': ruaVang, 'ly-bach': bachHo };
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, lac: lacLongQuanMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau, 'hoa-diep': tranhDongHo, 'loi-trong': trongSam, 'cao-quy': ruaVang, 'ly-bach': bachHo };

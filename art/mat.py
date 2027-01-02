@@ -6,7 +6,7 @@ from luoi import doc, ghi, manh
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 # khe: chỗ hai môi chạm nhau so với gốc xương đầu; ham: những mảnh râu, nanh đi theo hàm dưới nằm thấp hơn mức này; day: dây râu gắn vào hàm
-FACE = dict(loi=dict(khe=-.0376, ham=-.020), thuy=dict(khe=-.0397, ham=-.03), son=dict(khe=-.0390, ham=-.02, day='brd'), giong=dict(khe=-.0379, ham=-.03), hoa=dict(khe=-.0355, ham=-.03), cao=dict(khe=-.0376, ham=-.02, day='brd'), ly=dict(khe=-.0368, ham=-.03))
+FACE = dict(loi=dict(khe=-.0376, ham=-.020), thuy=dict(khe=-.0397, ham=-.03), son=dict(khe=-.0390, ham=-.02, day='brd'), giong=dict(khe=-.0379, ham=-.03), hoa=dict(khe=-.0355, ham=-.03), cao=dict(khe=-.0376, ham=-.02, day='brd'), ly=dict(khe=-.0368, ham=-.03), lac=dict(khe=-.0376, ham=-.02))
 XUONG = ['jaw', 'browL', 'browR', 'lidL', 'lidR']
 
 def mau_gan(D, id, want, dark=False):  # một điểm trên tấm ảnh có màu gần với màu cần, không tự sáng
