@@ -18,6 +18,7 @@ const SO = {
   loi: [3.1, 5.3, 'Búa rơi, trời quang'],
   cao: [3.2, 5.2, 'Không trật mũi nào'],
   ly: [3.2, 5.4, 'Ngủ ngon nhé'],
+  lac: [3.2, 5.4, 'Con Rồng cháu Tiên, nhớ lấy'],
   'thuy-long': [3.1, 5, 'Bốn biển quy hàng'],
   'son-lua': [3.1, 5.2, 'Núi đã thức giấc'],
   'giong-nga': [3.2, 5.2, 'Tre già, măng mọc'],

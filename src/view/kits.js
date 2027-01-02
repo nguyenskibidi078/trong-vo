@@ -23,6 +23,7 @@ export const KITS = {
   loi: { bin: ['set'], tex: two('set'), make: (G, M) => { const P = set = pack('set')(G); return { loi: (T) => M.createSet(P, T) }; } },
   cao: { bin: ['no'], tex: two('no'), make: (G, M) => { const P = no = pack('no')(G); return { cao: (T) => M.createNo(P, T) }; } },
   ly: { bin: ['suong'], tex: two('suong'), make: (G, M) => { const P = suong = pack('suong')(G); return { ly: (T) => M.createSuong(P, T) }; } },
+  lac: { bin: ['lac-rong', 'yeu-ngu', 'yeu-ho', 'yeu-moc'], tex: [['lac-duong', false]], make: ({ bin, tex }, M) => { const R = M.moYeu(bin('lac-rong')).geo, k = (n) => M.moYeu(bin(`yeu-${n}`)); Object.assign(M.DO, { kho: { ngu: k('ngu'), ho: k('ho'), moc: k('moc') }, rong: tex('lac-duong') }); return { lac: (T) => M.createNung(R, T) }; } },
   son: { bin: ['dat'], tex: two('dat'), make: (G, M) => { const P = dat = pack('dat')(G); return { son: (T) => M.createDat(P, T) }; } },
   'son-lua': { bin: [], tex: [['nham-tron', true]], make: (_, M) => ({ 'son-lua': (T) => M.createNham(dat, T) }) },
   'ho-nguyet': { bin: [], tex: [['nguyet-tron', true], ['nguyet-mat', false, true]], make: ({ tex }, M) => { const A = { tron: tex('nguyet-tron'), mat: tex('nguyet-mat') }; return { 'ho-nguyet': (T) => M.createNguyet(khong, A, T) }; } },

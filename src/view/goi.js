@@ -10,6 +10,7 @@ const GOI = {
   loi: () => import('../goi/loi.js'),
   cao: () => import('../goi/cao.js'),
   ly: () => import('../goi/ly.js'),
+  lac: () => import('../goi/lac.js'),
   'thuy-long': () => import('../goi/thuy-long.js'),
   'son-lua': () => import('../goi/son-lua.js'),
   'ho-nguyet': () => import('../goi/ho-nguyet.js'),
