@@ -1,9 +1,9 @@
-"""Đường kiếm của Trảm Tam Yêu nhìn từ trên xuống: một con rồng thời Lý luồn qua ba yêu quái rồi qua kẻ địch, đầu rồng ở chỗ người đánh dừng lại.
+"""Đường kiếm của Trảm Tam Yêu nhìn từ trên xuống: một con rồng thời Lý luồn qua ba yêu quái rồi qua kẻ địch, há miệng đớp viên ngọc là chỗ kẻ địch đứng.
 Kênh đỏ là nét, xanh lá là mảng thân, xanh dương là quãng đường từ đuôi (0) tới đầu (1). Chạy: python fx/duong.py <thư mục ra>"""
 import sys, os, numpy as np; sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import rongly; from PIL import Image
 # (sang phải, ra xa), mét, tính từ chân kẻ địch. Trùng với MOC trong src/view/phim-lac.js
-MOC = [(0, -10.5), (-8, -6), (-15.5, 3.5), (-17, 12), (-10.5, 23), (0, 27), (10.5, 23), (17, 12), (14, 4), (6, 1), (0, 0), (-1.2, -3.6), (0, -7.6)]
+MOC = [(0, -10.5), (-8, -6), (-15.5, 3.5), (-17, 12), (-10.5, 23), (0, 27), (10.5, 23), (17, 13), (13.8, 5.2), (6.9, 2.8)]   # dừng trước chân địch: viên ngọc rồng ngậm chính là chỗ địch đứng
 R = 30.; Y0 = 9.   # tấm vuông cạnh 2R, tâm lệch ra xa Y0
 def duong(n=900):
     P = np.array(MOC, float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []
