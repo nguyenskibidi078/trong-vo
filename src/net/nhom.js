@@ -1,7 +1,7 @@
 // Phòng đấu trùm: một chủ phòng nối với tối đa ba khách. Cùng cách giữ đường dây như room.js, chỉ khác là chủ phòng có nhiều dây.
 import { ICE } from './relay.js';
 import { decode, encode } from './band.js';
-import { load } from './room.js';
+import { doiMang, load } from './room.js';
 
 const NAME = 'trong-vo-trum-', LOST = 3, GIVE = 15; // im lặng mấy giây thì coi là rớt mạng, và thì coi là đi hẳn
 // Mã bảy số, dài hơn mã phòng đấu hai người một số, nên gõ vào cùng một ô mà không lẫn
@@ -15,9 +15,11 @@ export function openParty(code, host, most, on) {
   const token = newCode() + newCode(), mates = new Map(); let peer = null, dead = false, opened = false, timer = 0, redo = 0, tries = 0; const born = performance.now();
   const R = {
     host, code, ping: (k) => mates.get(k)?.ping ?? 80, send(k, p) { const c = mates.get(k)?.conn; if (c?.open) c.send(p); },
-    fast(k, p) { const M = mates.get(k); if (M?.fast?.readyState !== 'open') R.send(k, p); else if (M.fast.bufferedAmount < 1600) M.fast.send(encode(p)); },
-    close() { dead = true; clearTimeout(timer); clearTimeout(redo); clearInterval(beat); peer?.destroy(); },
+    fast(k, p) { const M = mates.get(k); if (M?.fast?.readyState !== 'open') R.send(k, p); else if (M.fast.bufferedAmount < 1600) M.fast.send(encode(p)); else return false; },
+    get mat() { return [...mates.values()].some((M) => M.quiet >= 2); },
+    close() { dead = true; clearTimeout(timer); clearTimeout(redo); clearInterval(beat); thoi(); peer?.destroy(); },
   };
+  const thoi = doiMang(() => { if (dead || !peer) return; gap = true; if (peer.open) peer.disconnect(); }); let gap = false; // đổi mạng hay có sóng lại thì nối lại ngay, như room.js
   const fail = (t) => { if (!dead) { R.close(); on.fail(t); } }, gone = (k, lost) => { const M = mates.get(k); if (!M) return; mates.delete(k); M.conn?.close(); on.gone(k, lost); };
   const dial = () => {
     clearTimeout(redo); if (dead || !peer.open) return; const old = mates.has('chu'); if (!old && ++tries > 12) return fail(WHY['peer-unavailable']);
@@ -45,8 +47,8 @@ export function openParty(code, host, most, on) {
   function start() {
     load().then(() => {
       if (dead) return; const o = { config: { iceServers: ICE } }, p = (peer = host ? new Peer(NAME + code, o) : new Peer(undefined, o));
-      p.on('open', () => { if (dead) return; if (host) { if (!mates.size) on.open(); } else if (!mates.get('chu')?.conn?.open) dial(); opened = true; }); if (host) p.on('connection', take);
-      p.on('disconnected', () => { setTimeout(() => { if (!dead && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
+      p.on('open', () => { if (dead) return; if (host) { if (!mates.size) on.open(); } else if (gap || !mates.get('chu')?.conn?.open) dial(); opened = true; gap = false; }); if (host) p.on('connection', take);
+      p.on('disconnected', () => { setTimeout(() => { if (!dead && !p.destroyed && p.disconnected) p.reconnect(); }, gap ? 300 : 2000); });
       p.on('error', (e) => {
         if (dead || mates.size) return; if (e.type === 'unavailable-id') { R.close(); return on.taken(); } if (e.type === 'peer-unavailable') return on.wait();
         if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) again(); else if (!['disconnected', 'webrtc'].includes(e.type)) fail(why(e));
