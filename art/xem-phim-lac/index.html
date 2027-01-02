@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trảm Tam Yêu</title>
+<meta name="claude:search" content="Bản dựng thử phim chiêu cuối Trảm Tam Yêu của Lạc Long Quân trong game Đông Sơn Đại Chiến: đoạn phim 3D bảy giây có tiếng, xem lại, xem chậm, dừng hình, và xoay ngắm nhân vật cùng thanh kiếm sắt nung. Nền sơn mài đen, đỏ, vàng.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0403">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Phudu:wght@700&family=Sofia+Sans+Semi+Condensed:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0403;--ink:#f6e6cc;--soft:#c8ab8a;--fire:#f2621f;--gold:#e9a83c;--glass:rgba(20,7,4,.82);--line:rgba(233,168,60,.34)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Sofia Sans Semi Condensed','Roboto Condensed',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+canvas{position:fixed;inset:0;width:100%!important;height:100%!important;touch-action:none;opacity:0}
+.ready canvas{opacity:1}.ngam canvas{cursor:grab}
+#top{position:fixed;inset:0 0 auto;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 26px max(18px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(rgba(11,4,3,.8),rgba(11,4,3,0));transition:opacity .3s}
+h1{margin:0;font:700 30px/1.05 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
+#top p{margin:4px 0 0;max-width:44ch;color:var(--soft);text-shadow:0 1px 3px #000}
+.chieu #top{opacity:0}
+#panel{position:fixed;inset:auto 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));transition:opacity .3s}
+.chieu #panel{opacity:.55}.chieu #panel:is(:hover,:focus-within){opacity:1}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:5px;background:var(--glass);color:var(--ink);font:inherit;font-weight:700;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1c0a04}
+:is(button,input):focus-visible{outline:3px solid #fff;outline-offset:2px}
+#to{position:fixed;left:50%;top:50%;translate:-50% -50%;min-height:64px;padding:12px 34px;background:var(--fire);border-color:#ffb35c;color:#190602;font:700 26px/1 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
+#ngamthem{display:none;width:100%;justify-content:center;align-items:center;gap:12px}.ngam:not(.cho) #ngamthem{display:flex}
+label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:5px;background:var(--glass)}input[type=range]{width:min(190px,34vw);accent-color:var(--fire)}
+body:not(.cho,.het) #to,.cho #panel,[hidden],body:not(.ready) :is(#top,#panel,#to),.ready #load{display:none!important}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 120%,#5a1607,var(--bg) 62%)}
+#load p{margin:0;max-width:34ch}#loi{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+#load strong{font:700 40px/1 Phudu,'Sofia Sans Semi Condensed',system-ui,sans-serif}
+progress{width:min(280px,70vw);height:8px;margin:auto;accent-color:var(--fire)}
+#ngang{display:none}@media (orientation:portrait) and (max-width:600px){#ngang{display:inline}}
+@media (max-width:600px){button{padding:6px 12px}#to{padding:12px 30px}}
+@media (prefers-reduced-motion:reduce){#top,#panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="load"><strong>Trảm Tam Yêu</strong><p id="wait" role="status">Đang tải trang</p><progress id="bar" max="1" value="0" aria-label="Tiến độ tải"></progress><p id="loi" hidden></p></div>
+<header id="top"><h1>Trảm Tam Yêu</h1><p>Chiêu cuối của Lạc Long Quân, bản dựng thử. Nhớ bật tiếng. <span id="ngang">Xoay ngang điện thoại thì cảnh to hơn.</span></p></header>
+<button type="button" id="to">Xem phim</button>
+<main id="panel">
+<div id="ngamthem"><label>Độ nóng của kiếm <input type="range" id="nong" min="0" max="1" step="0.01" value="0.6"></label><button type="button" id="gan" aria-pressed="false">Lại gần</button></div>
+<button type="button" id="play">Xem lại</button>
+<button type="button" id="cham" aria-pressed="false">Chậm</button>
+<button type="button" id="dung" aria-pressed="false">Dừng hình</button>
+<button type="button" id="ngam" aria-pressed="false">Ngắm tướng</button>
+<button type="button" id="tieng" aria-pressed="false">Tắt tiếng</button>
+</main>
+<script type="module" src="xem.js" onerror="wait.textContent='Chưa tải được trang. Bạn mở lại khi mạng khỏe hơn nhé.'"></script>
+</body>
+</html>

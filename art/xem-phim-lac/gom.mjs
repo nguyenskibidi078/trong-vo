@@ -1,0 +1,8 @@
+// Gói trang xem phim Trảm Tam Yêu: node art/xem-phim-lac/gom.mjs <thư mục ra>. Chỉ mang theo Lạc Long Quân, một đối thủ, ba yêu quái và khói lửa chung
+import { build } from 'esbuild'; import { createHash } from 'node:crypto'; import { copyFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+const to = process.argv[2], LIST = {}, NEED = { fx: /^(chung|yeu-|lac-duong)/, tuong: /^(lac|son)([.]|-(mau|noi|chat)[.])/ }; let all = 0;
+for (const d in NEED) { mkdirSync(`${to}/${d}`, { recursive: true }); for (const f of readdirSync(`assets/${d}`)) { if (!NEED[d].test(f)) continue; const g = `${d}/${f.replace('.bin', '.json')}`; if (f.endsWith('.bin')) writeFileSync(`${to}/${g}`, JSON.stringify(readFileSync(`assets/${d}/${f}`).toString('base64'))); else copyFileSync(`assets/${d}/${f}`, `${to}/${g}`); LIST[`${d}/${f}`] = g; all += statSync(`${to}/${g}`).size; } }
+const o = { bundle: true, minify: true, format: 'esm', target: 'es2022', charset: 'utf8' };
+await build({ ...o, entryPoints: ['src/view/synth.js'], outfile: `${to}/src/view/synth.js` }); await build({ ...o, entryPoints: ['art/xem-phim-lac/trang.js'], outfile: `${to}/xem.js`, define: { __ASSETS__: JSON.stringify(LIST) } });
+const js = `xem-${createHash('sha256').update(readFileSync(`${to}/xem.js`)).digest('hex').slice(0, 8)}.js`; for (const f of readdirSync(to)) if (/^xem-.*[.]js$/.test(f)) rmSync(`${to}/${f}`); renameSync(`${to}/xem.js`, `${to}/${js}`); // tên có mã băm: máy không dùng lại bản cũ đã nhớ
+writeFileSync(`${to}/index.html`, readFileSync('art/xem-phim-lac/index.html', 'utf8').replace('src="xem.js"', `src="${js}"`)); console.log(Object.keys(LIST).length, 'tệp', all, js, statSync(`${to}/${js}`).size);
