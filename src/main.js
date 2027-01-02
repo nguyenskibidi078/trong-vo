@@ -36,6 +36,7 @@ import * as news from './view/news.js';
 import { createBar, sheet } from './view/luyen.js';
 import { NEED, quest, share } from './view/quest.js';
 import { createKip } from './view/kip.js';
+import { cho as catGame, nhanh, thrifty, tien, yen } from './view/assets.js';
 import { BO, CAP, ROI, boCua, goc, mac, nhanMa, sap, tu } from './view/trangphuc.js';
 import { baoHa, thoiBao } from './view/quyen.js';
 import { CANH, createCanh, showOf } from './view/canh.js';
@@ -188,8 +189,8 @@ function begin() {
   else if (hoi.on) { net = crew.band; ME = crew.me; m = net.m; crew = null; }
   else if (luyen) { net = null; m = arena(...ids); bot = luyen.dich; tapBar.begin(luyen); }
   else if (trum) { net = null; m = createRaid(ids, pick.level, newSeed(), BOSS.show); }
-  else { net = null; m = createMatch(...ids, showOf(...ids)); bot = createBot(pick.level, newSeed()); }
-  const dang = ids.map((id, i) => mac(i, id)); store.want(...dang); store.settle(); sound.need(...dang, ...(trum ? ['chan'] : [])); dress(...ids); if (trum) men.push(lair.reset()); fx.clear(); shield.clear(); stage.clearPost(); hud.begin(m, ME, FACE); owed = acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = ended = false; blend = 1; aimAtFoe();
+  else { net = null; m = createMatch(...ids, ids.every((id, i) => closet.has(mac(i, id)) && store.co(mac(i, id))) ? showOf(...ids) : 0); bot = createBot(pick.level, newSeed()); }
+  yen(!!net); const dang = ids.map((id, i) => mac(i, id)); store.want(...dang); store.settle(); sound.need(...dang, ...(trum ? ['chan'] : [])); dress(...ids); if (trum) men.push(lair.reset()); fx.clear(); shield.clear(); stage.clearPost(); hud.begin(m, ME, FACE); owed = acc = freeze = stop = stopIn = slow = shake = adv = heat = kick = roll = charge = pull = hit.blur = hit.pop = 0; inCut = ended = false; blend = 1; aimAtFoe();
   setup.close(); arrange?.stop(); $('menu').hidden = $('panel').hidden = true; cam.clearViewOffset(); U.uL.value.copy(SUN); state = 'play'; show = m.show; hud.show(!show); if (!show && !luyen) hud.say(OPEN(), 1.2); grab(); if (!TOUCH) setTimeout(() => { if (state === 'play' && document.pointerLockElement !== cv) hud.say('Bấm chuột để ngắm', 2.5); }, 1500);
 }
 const OPEN = () => (m.big === undefined ? 'Hiệp 1' : 'Hạ Chằn Tinh!'), rival = () => (m.big === undefined ? prey(m, 1 - ME) : lair.target(m, m.f[ME])); // rival: chỗ máy quay bám và máy tự ngắm
@@ -198,11 +199,11 @@ const kip = createKip(), muc = () => state === 'menu' && !slot && $('panel').hid
 // Kéo đồ, dựng phim và dựng tiếng cho người sắp đánh, chờ đủ cả. Tiếng chậm quá thì thôi không chờ riêng nó
 function kipDo(opt) {
   const ids = [mac(0, pick.me), ...(pick.trum && !opt.tap ? [] : [mac(1, pick.foe)])], ao = ids.flatMap((id) => (goc(id) === 'hoa' ? ['hoa', id] : [id])); closet.want(...ao); store.want(...ids); sound.need(...ids); // hình nhân của Họa Sư mặc đồ thường
-  return kip.cho((ms) => { if (state !== 'menu') store.settle(); return ao.every((id) => closet.has(id) && (state !== 'menu' || !fit.has(id))) && !changing && store.ready && (ms > 5000 || sound.du(...ids)); }, { doi: lobby, ...opt });
+  return kip.cho((ms) => { if (state !== 'menu') store.settle(); return ao.every((id) => closet.has(id) && (state !== 'menu' || !fit.has(id))) && !changing && store.ready && (ms > 5000 || sound.du(...ids)); }, { doi: lobby, cot: () => sound.du(...ids), gan: () => { const q = tien(); return !q || q.con < 10; }, ...opt });
 }
 async function vao() { if (kip.dang) return kip.luon(); wide(); if (await kipDo({ con: () => muc() && !room && !hoi.on })) begin(); } // bấm lần nữa là không chờ nữa
-function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? '' : thu || tu.on(a), pick.ao); closet.want(mac(0, a)); store.want(mac(0, a), mac(1, pick.foe)); sound.need(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
-function toMenu() { kip.thoi(); luyen = null; tapBar.end(); nhan.dong(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); }
+function showcase() { const a = slot ? cur : pick.me; sap(slot === 'foe' ? '' : thu || tu.on(a), pick.ao); closet.want(mac(0, a), ...(slot ? [] : [mac(1, pick.foe)])); store.want(mac(0, a), mac(1, pick.foe)); sound.need(mac(0, a), mac(1, pick.foe)); dress(slot ? cur : pick.me, pick.foe); men.forEach((M) => Object.assign(M, fresh())); fx.clear(); shield.clear(); }
+function toMenu() { kip.thoi(); yen(false); luyen = null; tapBar.end(); nhan.dong(); canh.end(); sound.still(); state = 'menu'; m = net = null; aside = false; if (inCut) { cuts.end(); inCut = false; } stage.clearPost(); hud.show(false); $('panel').hidden = true; $('menu').hidden = false; shell.draw(); showcase(); document.exitPointerLock?.(); $('go').focus(); change(); doiBan(); }
 
 // ---------- Phòng huấn luyện ----------
 const TAP = newTap(), tapBar = createBar(), newSeed = () => (seed = (Date.now() ^ (seed * 7919)) | 0), tapKey = () => [pick.me, pick.foe, TAP.bai].join(); let luyen = null; // luyen: bài đang tập, null là đang đấu thật
@@ -257,12 +258,12 @@ async function raidMode(on) {
   if (pick.trum === on) return; pick.trum = on; document.querySelector(`[name=mode][value=${on ? 'trum' : 'dau'}]`).checked = true; names(); lobby(); showcase(); if (!on || lair.ready) return;
   try { await lair.load(); portraits('chan'); } catch { if (pick.trum) { raidMode(false); $('room').hidden = false; $('share').hidden = true; note('Chưa tải được Chằn Tinh, kiểm tra mạng rồi chọn lại.'); } return; } names(); lobby();
 }
-const VAOLUON = 'Đang tải… Vào luôn';
+const VAOLUON = () => { const q = tien(); return q ? `Đang tải ${Math.floor(q.k * 100)}%, vào luôn` : 'Đang dựng, vào luôn'; }; // bấm lần nữa là vào ngay với những gì đã có
 function lobby() {
   $('go').classList.toggle('cho', kip.dang);
   const inn = hoi.on, wait = pick.trum && !lair.ready; for (const q of document.querySelectorAll('[name=mode]')) q.disabled = !!room || inn;
-  if (inn) { $('level').hidden = !hoi.host; $('online').hidden = $('tap').hidden = true; $('cfoe').disabled = true; $('room').hidden = $('leave').hidden = false; $('share').hidden = !hoi.host; $('cme').disabled = hoi.ok; names(); document.querySelector(`[name=level][value=${pick.level}]`).checked = true; $('go').textContent = wait ? 'Đang tải…' : kip.dang ? VAOLUON : hoi.ok ? 'Chờ đồng đội…' : 'Sẵn sàng'; $('go').disabled = wait || hoi.ok || !hoi.linked; return; }
-  const on = !!room; for (const id of ['level', 'online', 'tap']) $(id).hidden = on; $('cfoe').disabled = on || pick.trum; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = wait ? 'Đang tải…' : kip.dang ? VAOLUON : !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = wait || (on && (!room.linked || $('cme').disabled)); }
+  if (inn) { $('level').hidden = !hoi.host; $('online').hidden = $('tap').hidden = true; $('cfoe').disabled = true; $('room').hidden = $('leave').hidden = false; $('share').hidden = !hoi.host; $('cme').disabled = hoi.ok; names(); document.querySelector(`[name=level][value=${pick.level}]`).checked = true; $('go').textContent = wait ? 'Đang tải…' : kip.dang ? VAOLUON() : hoi.ok ? 'Chờ đồng đội…' : 'Sẵn sàng'; $('go').disabled = wait || hoi.ok || !hoi.linked; return; }
+  const on = !!room; for (const id of ['level', 'online', 'tap']) $(id).hidden = on; $('cfoe').disabled = on || pick.trum; names(); $('room').hidden = $('leave').hidden = !on; $('share').hidden = !room?.host; $('cme').disabled = on && room.go > room.game; $('go').textContent = wait ? 'Đang tải…' : kip.dang ? VAOLUON() : !on ? 'Đấu' : $('cme').disabled ? 'Đang chờ bạn của bạn…' : 'Sẵn sàng'; $('go').disabled = wait || (on && (!room.linked || $('cme').disabled)); }
 function enter(code, host) {
   room?.close(); $('code').value = ''; room = Object.assign(openRoom(code, host, {
     open() { note('Gửi link hoặc đọc mã này, rồi giữ game mở để chờ bạn của bạn:'); },
@@ -477,6 +478,10 @@ function portraits(only) {
   U.uL.value.copy(SUN); stage.size(); names();
 }
 
+// Trang này gọi tới tệp không còn trên mạng, tức là game vừa lên bản mới: mở lại trang để lấy bản mới, nhưng đợi người chơi về màn chính, và mười phút chỉ một lần
+let banMoi = false; function doiBan() { if (!banMoi || state !== 'menu' || room || hoi.on) return; const t = +store0('trong-vo-lai') || 0; if (Date.now() - t > 600000 && store0('trong-vo-lai', Date.now())) location.reload(); }
+const store0 = (k, v) => { try { return v ? (sessionStorage.setItem(k, v), true) : sessionStorage.getItem(k); } catch { return null; } };
+addEventListener('ban-moi', () => { banMoi = true; doiBan(); });
 let last = performance.now(), dangDoc = false; // dangDoc: đang đứng chờ xoay ngang
 function frame(ms) {
   if (ms - last < gap) return;
@@ -517,13 +522,13 @@ const mang = [pick.me, tu.on(pick.me), pick.foe].filter(Boolean); closet.want(..
 if (findCode(location.hash) || nhom.findCode(location.hash)) load().catch(() => {}); // mở bằng link mời thì kéo sẵn phần ghép phòng trong lúc dựng sân
 setTimeout(async () => {
   // Hai tướng đứng ở màn chính thì chờ một chút cho kịp mặc đồ mới, còn lại về sau cũng được
-  const dressed = closet.wait(mang, 6000).then(() => closet.wait(Object.keys(FIGURES), 1000));
+  const dressed = closet.wait(mang, nhanh() && nhanh() < 3000 ? 1500 : 6000).then(() => thrifty() || closet.wait(Object.keys(FIGURES), 1000)); // mạng chậm thì cho vào màn chính trước, đồ mới về sau
   vet.net(0, 0, 0, 1, 1, 0); vet.ghi(); vet.xoa(); vet.ghi(); const cool = fx.warm(); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0); const P = stage.renderer.info.programs; let baked = 0;
   const watch = setInterval(() => bar(0.75 * (0.8 * P.filter((p) => p.isReady()).length / (P.length || 1) + 0.2 * baked)), 80);
   await Promise.all([...[scene, ...cuts.scenes].map(stage.compile), stage.compilePost(), stage.bake((k) => { baked = k; })]); clearInterval(watch);
   bar(0.72); await dressed; const C = cast[0]; for (const id in FIGURES) { C[id] = closet.make(id); C[id].root.visible = false; scene.add(C[id].root); if (closet.has(id)) fit.delete(id); } await stage.compile(scene); // ai chưa về kịp thì mặc tạm đồ cũ
   shade.draw([]); stage.render(); cool(); let n = 0; C.thuy.root.position.set(0, 0, 9); for (const [a, b, ts, id] of [['thuy', 'hoa', [0.5, 1.2, 1.6, 2.2, 2.9, 3.6, 4, 4.4]], ['hoa', 'ho', [0.3, 0.9, 1.15, 1.4, 1.6, 2.2, 2.55, 2.8]], ['ho', 'hoa', [0.4, 1.5, 1.9, 2.8]], ['giong', 'son', [0.4, 1.4, 2.3, 3, 3.7]], ['son', 'giong', [0.6, 1.8, 2.5, 3.7]], ['giong', 'son', [0.3, 0.9, 1.4, 1.9], 'mount'], ['loi', 'son', [0.3, 1, 1.7, 2.1, 2.6, 3.1, 3.8]]]) { cuts.start(C[a], C[b], id); for (const t of ts) { stage.main.scene = cuts.update(t, cam, post); stage.render(); bar(0.75 + 0.25 * ++n / 40); await breath(); } cuts.end(); cuts.after(9); stage.clearPost(); }
-  booted(); for (const id in C) C[id].root.visible = false; portraits(); state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); greet(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame); change();
+  booted(); for (const id in C) C[id].root.visible = false; portraits(); state = 'menu'; showcase(); shell.open(); $('go').disabled = $('invite').disabled = $('join').disabled = false; $('go').textContent = 'Đấu'; invited(); greet(); window.__game.loadMs = Math.round(performance.now()); last = performance.now(); stage.renderer.setAnimationLoop(frame); change(); setTimeout(catGame, 3000); doiBan();
 }, 60);
 
 // Móc để kiểm tra khi khung trình duyệt bị che: chạy s giây với nhịp đều, đo tốc độ vẽ

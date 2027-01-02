@@ -5,6 +5,7 @@ import { createBot } from '../src/bot.js';
 import { RULES, TICK } from '../src/sim/data.js';
 import { createRoll } from '../src/net/roll.js';
 import { CANH, showOf } from '../src/view/canh.js';
+import { MA, goi } from '../src/view/goi.js';
 import { skinMat } from '../src/view/heroes.js';
 import { vaDuoc } from '../src/view/vet.js';
 
@@ -24,7 +25,8 @@ test('online: hai máy bỏ qua ở hai lúc khác nhau vẫn vào hiệp cùng 
   for (let t = 0; t < 400; t++) S.forEach((R, me) => { for (const q of box[me].splice(0)) if (q[1]-- > 0) box[me].push(q); else R.recv(q[0]); R.settle(); if (R.ready) R.advance(t === (me ? 90 : 30) ? press : idle()); if (!R.m.show && !start[me]) start[me] = R.m.tick; });
   assert.ok(start[0] > 80 && start[0] < 130, String(start)); assert.ok(Math.abs(start[0] - start[1]) <= 24); const [a, b] = S.map((R) => R.m); assert.equal(a.phase, 'fight'); assert.equal(a.phase, b.phase); assert.ok(Math.abs(a.clock + a.tick - b.clock - b.tick) < 2);
 });
-test('mỗi tướng có màn đều đủ ba phần, có tiếng, và màn ra sân ngắn', () => {
+test('mỗi tướng có màn đều đủ ba phần, có tiếng, và màn ra sân ngắn', async () => {
+  for (const [id, c] of Object.entries(CANH)) { await goi(id); const g = MA[id].canh; assert.deepEqual([c.vao, c.mung, c.cau], [g.vao, g.mung, g.cau], `${id}: bảng SO trong canh.js phải khớp với tệp của tướng, lệch thì hai máy online lệch nhịp`); }
   for (const [id, c] of Object.entries(CANH)) { assert.ok(c.vao <= 3.4 && c.mung <= 5.5, id); assert.equal(typeof c.ha, 'function'); assert.ok(c.cau); for (const k of ['vao', 'mung']) { assert.ok(c.phim[`${id}:${k}`]); assert.ok(CUTS[`${id}:${k}`].cues.length > 2); } }
   assert.equal(showOf('thuy', 'thuy'), 2 * Math.round(CANH.thuy.vao * TICK));
 });

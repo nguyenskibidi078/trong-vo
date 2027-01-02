@@ -1,12 +1,4 @@
-import { REELS as CANH } from './canh.js';
-import { buildLong } from './phim-long.js';
-import { buildNguyet } from './phim-nguyet.js';
-import { buildDiep } from './phim-diep.js';
-import { buildSam } from './phim-sam.js';
-import { buildQuy } from './phim-quy.js';
-import { buildBach } from './phim-bach.js';
-import { buildNham } from './phim-nham.js';
-import { buildNga, buildGoiNgua } from './phim-nga.js';
+import { MA } from './goi.js';
 import { goc } from './trangphuc.js';
 import * as THREE from 'three';
 import { NOISE, OPT, U, shared } from './glsl.js';
@@ -19,14 +11,9 @@ import { buildHorizon } from './cut-horizon.js';
 import { buildSoar } from './cut-sky.js';
 import { buildRide } from './cut-ride.js';
 import { buildRise } from './cut-mount.js';
-import { buildInk } from './phim-hoa.js';
-import { buildVoid } from './phim-ho.js';
-import { buildKindle, buildSun } from './phim-giong.js';
-import { buildGiant } from './phim-son.js';
 import { buildSky9 } from './phim-loi.js';
 import { buildSpiral } from './phim-cao.js';
 import { buildLake } from './phim-ly.js';
-import { buildTide } from './phim-thuy.js';
 
 // ---------- Bức tường nước ----------
 function buildWave() {
@@ -304,11 +291,11 @@ function buildFlood(scene) {
 }
 
 // Phim bản mới dựng khi bộ hiệu ứng của tướng ấy đã tải xong; chưa xong thì chiếu bản cũ ở trên
-const REELS = { thuy: { thuy: buildTide }, hoa: { hoa: buildInk }, ho: { ho: buildVoid }, giong: { giong: buildSun, mount: buildKindle }, son: { son: buildGiant }, loi: { loi: buildSky9 }, cao: { cao: buildSpiral }, ly: { ly: buildLake }, 'thuy-long': { 'thuy-long': buildLong }, 'son-lua': { 'son-lua': buildNham }, 'ho-nguyet': { 'ho-nguyet': buildNguyet }, 'hoa-diep': { 'hoa-diep': buildDiep }, 'loi-trong': { 'loi-trong': buildSam }, 'cao-quy': { 'cao-quy': buildQuy }, 'ly-bach': { 'ly-bach': buildBach }, 'giong-nga': { 'giong-nga': buildNga, 'giong-nga:mount': buildGoiNgua } }, NONE = [];
+const NONE = [];
 export function buildCutscenes({ scene, snap }) {
   const base = scene.children.filter((o) => o.isMesh && o.visible), all = { thuy: buildFlood(scene), hoa: buildBrush(scene, snap), ho: buildHorizon(scene), giong: buildSoar(scene), son: buildRise(scene), mount: buildRide(scene), loi: buildSky9({ scene, base, fx: { art: () => null } }), cao: buildSpiral({ scene, base, fx: { art: () => null } }), ly: buildLake({ scene, base, fx: { art: () => null } }) }, scenes = [all.thuy.deep], fresh = {}; let now = all.thuy;
   return {
-    dress(fx, id) { const list = { ...REELS[id], ...CANH[id] }; for (const k in list) { fresh[k] ??= list[k]({ scene, base, fx, buildWave }); if (fresh[k].deep && !scenes.includes(fresh[k].deep)) scenes.push(fresh[k].deep); } },
+    dress(fx, id) { const list = { ...MA[id]?.phim, ...MA[id]?.canh?.phim }; for (const k in list) { fresh[k] ??= list[k]({ scene, base, fx, buildWave }); if (fresh[k].deep && !scenes.includes(fresh[k].deep)) scenes.push(fresh[k].deep); } },
     scenes, get lenses() { return now.lenses ?? NONE; }, has: (id) => !!fresh[id], setPx: (px) => { for (const q of [all, fresh]) for (const k in q) q[k].setPx(px); },
     // Trả về tên bản nhạc của đoạn phim. mine: người đánh là người đang cầm máy này
     start(hero, enemy, id = hero.name, mine = true, old = false) { now = (!old && (fresh[`${hero.bo}:${id}`] ?? fresh[id] ?? fresh[goc(id)])) || all[goc(id)]; now.start(hero, enemy, mine); return now.tune ?? id; },

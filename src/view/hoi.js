@@ -13,7 +13,7 @@ export function createHoi({ pick, color, face, want, note, begin, stop, change, 
   const box = document.createElement('ul'); box.id = 'doi0'; document.getElementById('rstat').after(box); box.hidden = true;
   const esc = (id) => (Object.hasOwn(KITS, id) ? id : 'thuy'), mine = () => team[me];
   function draw() {
-    const ao = team.map((q) => q.ao).filter(Boolean); if (ao.length) want(ao); // kéo sẵn trang phục của đồng đội về
+    if (team.length) want?.(team.map((q) => q.ao || q.id)); // kéo sẵn hình của cả đội về
     box.hidden = !R || !team.length; box.innerHTML = Array.from({ length: BOSS.party }, (_, i) => { const q = team[i]; return q ? `<li class="${q.ok ? 'ok' : ''}" style="--c:${color[q.id]}"><img alt="" src="${face[q.ao] ?? face[q.id] ?? ''}"><b>${i === me ? 'Bạn' : KITS[q.id].name}</b><small>${q.ok ? 'Sẵn sàng' : i === 0 ? 'Chủ phòng' : 'Đang chọn'}</small></li>` : '<li class="trong"><b>Chỗ trống</b></li>'; }).join(''); change();
   }
   const cast = () => { for (const q of team.slice(1)) R.send(q.k, { v: VER, team: team.map(({ id, ok, ao }) => [id, +ok, ao ?? '']), you: team.indexOf(q), level: pick.level, game }); draw(); };

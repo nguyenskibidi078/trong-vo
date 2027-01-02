@@ -4,27 +4,30 @@ import { KITS, TICK } from '../sim/data.js';
 import { OPT, U } from './glsl.js';
 import { LORE } from './lore.js';
 import { pose } from './moves.js';
-import cao from './canh-cao.js';
-import giong from './canh-giong.js';
-import ho from './canh-ho.js';
-import hoa from './canh-hoa.js';
-import loi from './canh-loi.js';
-import ly from './canh-ly.js';
-import son from './canh-son.js';
-import thuy from './canh-thuy.js';
-import thuyLong from './canh-long.js';
-import sonLua from './canh-nham.js';
-import giongNga from './canh-nga.js';
-import hoNguyet from './canh-nguyet.js';
-import hoaDiep from './canh-diep.js';
-import loiTrong from './canh-sam.js';
-import caoQuy from './canh-quy.js';
-import lyBach from './canh-bach.js';
+import { MA } from './goi.js';
 import { khoac } from './quyen.js';
 import { BO, CAP, mac } from './trangphuc.js';
 
-export const CANH = { thuy, hoa, ho, giong, son, loi, cao, ly, 'thuy-long': thuyLong, 'son-lua': sonLua, 'giong-nga': giongNga, 'ho-nguyet': hoNguyet, 'hoa-diep': hoaDiep, 'loi-trong': loiTrong, 'cao-quy': caoQuy, 'ly-bach': lyBach };
-export const REELS = Object.fromEntries(Object.entries(CANH).map(([id, c]) => [id, c.phim]));
+// [giây ra sân, giây ăn mừng, câu lúc thắng]. Ba số này phải biết ngay từ đầu (online hai máy cùng tính độ dài màn ra sân), phim và cú hạ gục thì theo mã của tướng về sau. test/canh.test.js canh cho khớp với từng tệp canh-*.js
+const SO = {
+  thuy: [3.1, 5, 'Nước lại dâng'],
+  hoa: [3, 5, 'Tranh vẽ xong rồi'],
+  ho: [3.1, 5.4, 'Thêm một ngôi sao tắt'],
+  giong: [3.2, 5.2, 'Giặc tan, ta về trời'],
+  son: [3.1, 5.2, 'Nước dâng tới đâu, núi cao tới đó'],
+  loi: [3.1, 5.3, 'Búa rơi, trời quang'],
+  cao: [3.2, 5.2, 'Không trật mũi nào'],
+  ly: [3.2, 5.4, 'Ngủ ngon nhé'],
+  'thuy-long': [3.1, 5, 'Bốn biển quy hàng'],
+  'son-lua': [3.1, 5.2, 'Núi đã thức giấc'],
+  'giong-nga': [3.2, 5.2, 'Tre già, măng mọc'],
+  'ho-nguyet': [3.1, 5.2, 'Trăng đã đỏ, đêm nay không ai về'],
+  'hoa-diep': [3, 5.2, 'Gà đã gáy, tranh in xong rồi'],
+  'loi-trong': [3.1, 5.3, 'Ba hồi trống đã điểm'],
+  'cao-quy': [3.2, 5.2, 'Đội mai cho nhớ'],
+  'ly-bach': [3.2, 5.3, 'Lạnh quá phải không'],
+};
+export const CANH = Object.fromEntries(Object.entries(SO).map(([id, [vao, mung, cau]]) => [id, { vao, mung, cau, get phim() { return MA[id]?.canh?.phim; }, get ha() { return MA[id]?.canh?.ha; } }]));
 // Số nhịp dành cho màn ra sân của hai tướng. Hai máy cùng tính ra một số nên online vẫn khớp
 export const showOf = (...ids) => ids.reduce((n, id) => n + Math.round((CANH[id]?.vao ?? 0) * TICK), 0);
 
