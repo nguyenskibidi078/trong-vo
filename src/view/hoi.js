@@ -47,7 +47,7 @@ export function createHoi({ pick, color, face, want, note, begin, stop, change, 
   function shut() { R?.close(); R = null; net = null; team = []; seats = []; early = []; box.hidden = true; }
   return {
     get on() { return !!R; }, get host() { return !!R?.host; }, get code() { return R?.code; }, get linked() { return linked && team.length > 1; }, get ok() { return !!mine()?.ok; }, get ping() { return R ? Math.max(0, ...(R.host ? seats.slice(1).map((k) => R.ping(k)) : [R.ping('chu')])) : 0; },
-    open, leave() { linked = false; shut(); change(); }, drop() { net = null; },
+    get mat() { return !!R?.mat; }, open, leave() { linked = false; shut(); change(); }, drop() { net = null; },
     // Đổi tướng thì cả phòng thấy ngay
     hero() { if (!R || !mine()) return; mine().id = pick.me; mine().ao = tu.on(pick.me); R.host ? cast() : (tell(), draw()); }, level() { if (R?.host) cast(); },
     ready() { const q = mine(); if (!q) return; q.ok = true; q.id = pick.me; q.ao = tu.on(pick.me); document.title = 'Đông Sơn Đại Chiến'; if (R.host) { cast(); go(); } else { tell(); draw(); } },

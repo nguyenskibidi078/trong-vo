@@ -3,25 +3,24 @@
 import { KITS, RULES } from '../sim/data.js';
 import { BOSS, MOVES, createRaid } from '../sim/trum.js';
 import { step } from '../sim/match.js';
-import { NONE, clean, get, num, pack, put, read, trim } from './roll.js';
+import { NONE, clean, dongGoi, moGoi, num, pack, read, sum, trim } from './roll.js';
 
-export const VER = [...JSON.stringify([1, RULES, KITS, BOSS, MOVES])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+export const VER = [...JSON.stringify([2, RULES, KITS, BOSS, MOVES])].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const AHEAD = 30, GRACE = 24, KEEP = 240, SYNC = 60, NEAR = 20, LEFT = 512, PART = 12000; // AHEAD: khách được đoán trước chừng này nhịp, GRACE: chủ phòng chờ phím của một người chừng này nhịp rồi ghi thay, PART: trạng thái dài quá thì cắt khúc mà gửi
 const SURE = new Set(['down', 'raise', 'left', 'topple', 'slain', 'round', 'done']);
-const sum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h; };
 const list = (q) => [(Number(q?.[0]) | 0) & 1023, ...clean([0, ...(Array.isArray(q) ? q.slice(1) : [])]).slice(1)]; // như clean nhưng giữ thêm bit bỏ trận
 const input = (q) => ({ ...read(q), left: !!(q[0] & LEFT) });
 const calm = (q) => [0, q[1], q[2], q[3], q[4], q[5], q[6]]; // ghi thay: vẫn đi hướng cũ nhưng buông hết nút
 
 // Gói phím: đầu gói 17 byte, 4 byte cho mỗi người (đã có phím của họ tới đâu), rồi từng đoạn phím
 export function encode({ g, w, n, d, x, a, r }) {
-  const v = new DataView(new ArrayBuffer(17 + a.length * 4 + r.reduce((k, [, , q]) => k + 6 + q.length * 10, 0))); v.setUint8(0, 84); v.setUint16(1, g); v.setUint8(3, w); v.setUint32(4, n); v.setFloat32(8, d); v.setUint16(12, x); v.setUint8(14, a.length); v.setUint8(15, r.length); let o = 17;
-  for (const k of a) { v.setUint32(o, k); o += 4; } for (const [p, k, q] of r) { v.setUint8(o, p); v.setUint32(o + 1, k); v.setUint8(o + 5, q.length); o += 6; for (const c of q) { put(v, o, c); o += 10; } } return v.buffer;
+  const D = r.map(([, , q]) => dongGoi(q)), v = new DataView(new ArrayBuffer(17 + a.length * 4 + D.reduce((k, d) => k + 6 + d.length, 0))); v.setUint8(0, 84); v.setUint16(1, g); v.setUint8(3, w); v.setUint32(4, n); v.setFloat32(8, d); v.setUint16(12, x); v.setUint8(14, a.length); v.setUint8(15, r.length); let o = 17;
+  for (const k of a) { v.setUint32(o, k); o += 4; } r.forEach(([p, k, q], i) => { v.setUint8(o, p); v.setUint32(o + 1, k); v.setUint8(o + 5, q.length); o += 6; new Uint8Array(v.buffer).set(D[i], o); o += D[i].length; }); return v.buffer;
 }
 export function decode(b) {
   try {
     const v = new DataView(b); if (v.getUint8(0) !== 84) return null; const a = [], r = []; let o = 17; for (let i = 0; i < v.getUint8(14); i++, o += 4) a.push(v.getUint32(o));
-    for (let i = 0; i < v.getUint8(15); i++) { const p = v.getUint8(o), k = v.getUint32(o + 1), c = v.getUint8(o + 5), q = []; o += 6; for (let j = 0; j < c; j++, o += 10) q.push(get(v, o)); r.push([p, k, q]); }
+    for (let i = 0; i < v.getUint8(15); i++) { const p = v.getUint8(o), k = v.getUint32(o + 1), c = v.getUint8(o + 5), [q, sau] = moGoi(v, o + 6, c); o = sau; r.push([p, k, q]); }
     return { g: v.getUint16(1), w: v.getUint8(3), n: v.getUint32(4), d: v.getFloat32(8), x: v.getUint16(12), a, r };
   } catch { return null; }
 }

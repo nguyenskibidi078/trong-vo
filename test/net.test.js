@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBot } from '../src/bot.js';
 import { createMatch } from '../src/sim/match.js';
-import { MAX, createRoll, decode, encode, holdFor } from '../src/net/roll.js';
+import { MAX, createRoll, decode, dongGoi, encode, holdFor, moGoi, pack } from '../src/net/roll.js';
 import { ICE } from '../src/net/relay.js';
 import { findCode, linkTo, newCode, openRoom } from '../src/net/room.js';
 import { EventEmitter } from 'node:events';
@@ -70,7 +70,7 @@ function fakeNet(t) {
   class Conn extends EventEmitter { open = false; peerConnection = { createDataChannel: () => ({ readyState: 'connecting' }) }; send(d) { if (wire.up && !this.dead) setTimeout(() => this.other.emit('data', structuredClone(d)), 20); } close(quiet) { if (!this.open) return; this.open = false; this.emit('close'); if (wire.up && !quiet) setTimeout(() => this.other.close(true), 20); } }
   class Peer extends EventEmitter { constructor(name = `khach${++id}`) { super(); this.id = name; this.all = []; setTimeout(() => { names.set(name, this); this.open = true; this.emit('open'); }, 10); }
     connect(to, o) { const a = new Conn(), b = new Conn(); a.other = b; b.other = a; a.peer = to; b.peer = this.id; b.metadata = o.metadata; const host = names.get(to); this.all.push(a); if (!host) setTimeout(() => this.emit('error', { type: 'peer-unavailable' }), 5000); else if (wire.nat) a.peerConnection.remoteDescription = {}; else if (wire.up) setTimeout(() => { host.all.push(b); host.emit('connection', b); a.open = b.open = true; b.emit('open'); a.emit('open'); }, 50); return a; }
-    disconnect() {} cut() { for (const c of this.all) if (c.open) c.dead = true; } destroy() { this.destroyed = true; names.delete(this.id); this.all.forEach((c) => c.close()); } }
+    disconnect() { if (!wire.thuc) return; this.open = false; this.disconnected = true; this.emit('disconnected'); } reconnect() { setTimeout(() => { if (!wire.up) return; this.open = true; this.disconnected = false; this.emit('open'); }, 50); } cut() { for (const c of this.all) if (c.open) c.dead = true; } destroy() { this.destroyed = true; names.delete(this.id); this.all.forEach((c) => c.close()); } }
   globalThis.Peer = Peer; globalThis.document = { createElement: () => ({}), head: { append: (s) => s.onload() } }; t.after(() => { delete globalThis.Peer; delete globalThis.document; });
   const run = async (ms) => { for (let i = 0; i < ms; i += 10) { t.mock.timers.tick(10); await null; } }, side = (code, host) => { const log = [], on = Object.fromEntries(['open', 'taken', 'link', 'back', 'msg', 'gone', 'slow', 'wait', 'fail'].map((k) => [k, (v) => log.push(k === 'msg' ? v : k === 'gone' && v ? 'gone vì mất mạng' : k)])); return { log, room: openRoom(code, host, on) }; }, cut = () => { wire.up = false; names.forEach((p) => p.cut()); };
   return { wire, run, side, cut };
@@ -98,4 +98,25 @@ test('link mời chép từ máy đang làm game vẫn trỏ về bản công kh
 test('mất mạng quá 20 giây thì thôi chờ, phòng của chủ vẫn mở', async (t) => {
   const { wire, run, side } = fakeNet(t), H = side('654321', true); await run(100); const G = side('654321', false); await run(300); wire.up = false; await run(24000); assert.deepEqual([H.log.at(-1), G.log.at(-1)], ['gone vì mất mạng', 'gone vì mất mạng']); G.room.close();
   wire.up = true; const G2 = side('654321', false); await run(300); assert.deepEqual([G2.log, H.log.at(-1)], [['link'], 'link']); H.room.close(); G2.room.close();
+});
+
+test('đoạn phím nén lại mở ra y nguyên, và nhỏ hẳn đi', () => {
+  const R = rng(5); let tho = 0, nen = 0; for (let k = 0; k < 200; k++) {
+    let yaw = R() * 6 - 3, x = R() * 20 - 10, z = R() * 20 - 10, b = 0; const L = Array.from({ length: 1 + Math.floor(R() * 60) }, () => { const nhay = R() < 0.03; if (R() < 0.1) b = Math.floor(R() * 512); if (R() < 0.6) { yaw += nhay ? R() * 6 - 3 : (R() - 0.5) * 0.02; x += nhay ? R() * 60 - 30 : (R() - 0.5) * 0.3; z += (R() - 0.5) * 0.3; } return pack({ jump: b & 1, dash: b & 2, atk: b & 4, z: b & 8, x: b & 16, c: b & 32, v: b & 64, f: b & 128, block: b & 256, fwd: (b % 3) - 1, side: ((b >> 2) % 3) - 1, yaw, aim: { x, y: 1, z } }); });
+    const B = dongGoi(L), [q, o] = moGoi(new DataView(Uint8Array.from(B).buffer), 0, L.length); assert.deepEqual(q, L); assert.equal(o, B.length); tho += L.length * 10; nen += B.length;
+  } assert.ok(nen < tho * 0.65, `${nen}/${tho}`);
+  assert.deepEqual(moGoi(new DataView(new ArrayBuffer(0)), 0, 0), [[], 0]); const day = new Uint8Array(encode(1, { n: 1, k: 0, a: 0, d: 0, i: [[0, 0, 0, 0, 0, 1, 0], [1, 0, 0, 0, 0, 1, 0]] })); assert.equal(decode(day.slice(0, -1).buffer), null, 'gói cụt thì bỏ');
+});
+// Đường 64 kbps mỗi chiều: trước đây gói phím tự làm nghẽn đường, trận đứng hơn 80% thời gian
+test('đường truyền hẹp 64 kbps: tự gửi thưa lại, trận vẫn chạy và hai máy vẫn khớp', () => {
+  const R = rng(9), wire = [[], []], free = [0, 0], S = [0, 1].map((me) => ({ me, bot: createBot('kho', 50 + me), dung: 0 })); let now = 0;
+  S.forEach((s) => { const to = 1 - s.me; s.roll = createRoll('ly', 'loi', s.me, (p) => { const b = p.i ? encode(1, p) : null, size = (b?.byteLength ?? JSON.stringify(p).length) + 90; if (b && free[to] - now > 20) return false; free[to] = Math.max(free[to], now) + (size * 8) / (64000 / 60); const at = free[to] + 9 + R() * 5; if (!b || R() > 0.03) wire[to].push({ at, b, p: b ? 0 : JSON.stringify(p) }); }, 5); });
+  for (; now < 2400; now++) for (const s of S) { wire[s.me] = wire[s.me].filter((w) => { if (w.at > now) return true; s.roll.recv(w.b ? decode(w.b) : JSON.parse(w.p)); return false; }); s.roll.settle(); if (s.roll.ready) s.roll.advance(s.bot(s.roll.m, s.me)); else { s.dung++; s.roll.nudge(); } s.roll.take(); }
+  for (const s of S) { assert.ok(s.dung < 2400 * 0.06, `đứng ${s.dung} trong 2400 nhịp`); assert.equal(s.roll.fixes, 0); }
+});
+test('đổi wifi sang 4G giữa trận: có mạng lại là nối ngay, không đợi', async (t) => {
+  const nghe = new Set(), cu = [globalThis.addEventListener, globalThis.removeEventListener]; globalThis.addEventListener = (k, f) => { if (k === 'online') nghe.add(f); }; globalThis.removeEventListener = (k, f) => nghe.delete(f);
+  const { wire, run, side, cut } = fakeNet(t); wire.thuc = true; const H = side('123456', true); await run(100); const G = side('123456', false); await run(300); assert.deepEqual([H.log, G.log], [['open', 'link'], ['link']]);
+  cut(); await run(600); wire.up = true; for (const f of [...nghe]) f(); await run(1200); assert.deepEqual([H.log, G.log], [['open', 'link', 'back'], ['link', 'back']]); H.room.send({ x: 1 }); G.room.send({ x: 2 }); await run(100); assert.deepEqual([H.log.at(-1), G.log.at(-1)], [{ x: 2 }, { x: 1 }]);
+  H.room.close(); G.room.close(); await run(100); assert.equal(nghe.size, 0, 'rời phòng thì thôi nghe'); [globalThis.addEventListener, globalThis.removeEventListener] = cu;
 });

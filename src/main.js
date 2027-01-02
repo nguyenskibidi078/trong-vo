@@ -185,7 +185,7 @@ const impact = (x, y, z, blur, pop) => { if (OPT.calm) return; hit.at.set(x, y, 
 function begin() {
   nhan.dong(); qua = duoc = null; canh.end(); stage.clearPost(); sound.still(); sound.play($('menu').hidden ? 'trong' : 'open'); sec = 0; full = false;
   ME = room && !room.host ? 1 : 0; const trum = pick.trum && !luyen, ids = trum ? team ?? [pick.me] : ME ? [pick.foe, pick.me] : [pick.me, pick.foe], ao = trum ? (team && aos) || [tu.on(pick.me)] : ME ? [pick.ao, tu.on(pick.me)] : [tu.on(pick.me), pick.ao]; sap(...ao); wait = 0; aside = false; $('net').textContent = '';
-  if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping), showOf(...ids)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
+  if (room) { const g = room.game; net = createRoll(...ids, ME, (p) => (p.i ? room?.fast(g, p) : room?.send({ g, ...p })), holdFor(room.ping, room.rung), showOf(...ids)); m = net.m; room.early.splice(0).forEach((p) => { if (p.g === g) net.recv(p); }); }
   else if (hoi.on) { net = crew.band; ME = crew.me; m = net.m; crew = null; }
   else if (luyen) { net = null; m = arena(...ids); bot = luyen.dich; tapBar.begin(luyen); }
   else if (trum) { net = null; m = createRaid(ids, pick.level, newSeed(), BOSS.show); }
@@ -404,7 +404,7 @@ function tick() {
   if (net) {
     const P = from; net.settle(); // tua lại xong mà chỗ đứng đổi thì giữ phần lệch cho hình trượt về từ từ
     m.f.forEach((f, i) => { const M = men[i], dx = P[i][0] - f.x, dy = P[i][1] - f.y, dz = P[i][2] - f.z; if (Math.hypot(dx, dy, dz) < 3) { M.ox += dx; M.oy += dy; M.oz += dz; if (f.lag) { M.px -= dx; M.py -= dy; M.pz -= dz; } } }); from = m.f.map((f) => [f.x, f.y, f.z]);
-    if (was === 'over' && room) net.delay = holdFor(room.ping); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
+    if (was === 'over' && room) net.delay = holdFor(room.ping, room.rung); if (net.ready) net.advance(readInput()); else net.nudge(); E = net.take();
   } else { const q = readInput(); step(m, m.big === undefined ? [q, m.show > 0 ? q : bot(m, 1 - ME)] : m.f.map((_, i) => (i === ME ? q : mates[i]?.(m, i)))); E = m.events; if (luyen) { luyen.sau(m, q); for (const o of luyen.lay()) { tapBar.on(o, luyen, m.f[1 - ME].id); if (o.t === 'go') sound.play('tick', 0.9, 0, o.n > 1 ? 0.8 : 1); } } } // màn ra sân: đánh với máy thì mình bấm là máy cũng bấm
   if (show && m.show <= 0) endShow();
   m.f.forEach((f, i) => { if (f.lag !== 2) [men[i].px, men[i].py, men[i].pz] = from[i]; }); // nhịp đứng yên của Nhật Thực thì vẫn trượt nốt đoạn của nhịp trước
@@ -490,8 +490,8 @@ function frame(ms) {
   if (!inCut && state !== 'result') adapt?.(raw);
   let pace = (net?.pace ?? 1) * canh.pace * lair.pace; if (slow > 0) { slow -= dt; pace *= 0.35; if (net?.band) owed += dt * TICK * 0.65; } else if (owed > 0 && freeze <= 0) { owed -= dt * TICK * 0.3; pace *= 1.3; }
   if (net && state === 'result') net.nudge(); // xong trước thì vẫn gửi nốt phím, để máy kia cũng tính được tới hết trận
-  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room ? room.drop() : stopMatch('Mất kết nối với chủ phòng.', ['Về màn chính', quitRoom]); if (wait > 0.6) hud.say(`Đang chờ mạng… ${Math.ceil(20 - wait)}`, 0.3); }
-  if (m) { const t = [fps.text, net && `Trễ mạng ${Math.round((room ?? hoi).ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
+  if (net && state === 'play') { wait = net.ready ? 0 : wait + dt; if (wait > 20) return room ? room.drop() : stopMatch('Mất kết nối với chủ phòng.', ['Về màn chính', quitRoom]); if (wait > 0.6) hud.say(`${(room ?? hoi).mat ? 'Mất sóng, đang nối lại' : 'Đang chờ mạng'}… ${Math.ceil(20 - wait)}`, 0.3); }
+  if (m) { const t = [fps.text, net && `${(room ?? hoi).ping > 220 || net.yeu || (room ?? hoi).mat ? 'Mạng yếu, trễ' : 'Trễ mạng'} ${Math.round((room ?? hoi).ping)} ms`].filter(Boolean).join(' · '); if ($('net').textContent !== t) $('net').textContent = t; }
   const now = (U.uTime.value += dt * pace); if (state === 'menu' || nhan.on || (!inCut && (m?.phase === 'ready' || m?.phase === 'over' || (m?.big !== undefined && m.f[m.big].invuln > 0 && !m.shots.length && !m.zones.length)))) store.settle(); // đấu trùm chỉ có một hiệp dài, nên bộ hiệu ứng về muộn thì thay lúc trùm đổi giai đoạn
   if (nhan.on) return nhan.chay(dt, now);
   if (m && state !== 'menu') {
