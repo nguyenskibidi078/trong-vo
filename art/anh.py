@@ -158,6 +158,28 @@ def tron_loi_trong(f):
     for k in range(14): a = k * 2 * np.pi / 14 + .2; l = 250 if k % 2 else 226; o = .07; set_(T, [(256 + 180 * np.cos(a), 256 + 180 * np.sin(a)), (256 + (l - 30) * np.cos(a + o), 256 + (l - 30) * np.sin(a + o)), (256 + (l - 24) * np.cos(a - o), 256 + (l - 24) * np.sin(a - o)), (256 + l * np.cos(a + .03), 256 + l * np.sin(a + .03))], 13)
     mat_trong(T, 256, 256, 178); T.xuat(f, quang=np.array([.55, .22, 1.]))
 
+# ---------- Rùa Vàng ----------
+def vangq(k): k = np.clip(k, 0, 1); return mix(mix(rgb('#4a2406') + 0 * k[..., None], rgb('#c98a22') + 0 * k[..., None], ss(0, .5, k)), rgb('#ffe79a') + 0 * k[..., None], ss(.5, 1, k))
+NGQ = np.array([.06, .95, .62])
+def luc(x, y, s): # lục giác cạnh s: khoảng tới mép, số ngẫu nhiên
+    u, v = x / s, y / s; a = ((u + .8660254) % 1.7320508 - .8660254, (v + 1.5) % 3 - 1.5); b = (u % 1.7320508 - .8660254, v % 3 - 1.5); g = a[0] ** 2 + a[1] ** 2 < b[0] ** 2 + b[1] ** 2; q = (np.where(g, a[0], b[0]), np.where(g, a[1], b[1])); i, j = np.round(u - q[0], 1), np.round(v - q[1], 1); h = np.sin(i * 12.9898 + j * 78.233) * 43758.5453; return .8660254 - np.maximum(np.abs(q[0]), np.abs(q[0]) * .5 + np.abs(q[1]) * .8660254), h - np.floor(h)
+def phien_(T, cx, cy, a, w, l, e=.55): # phiến mai lục giác dài, vòng lớn lồng nhau, mép ngọc
+    X, Y = (T.x - cx) * np.cos(a) + (T.y - cy) * np.sin(a), -(T.x - cx) * np.sin(a) + (T.y - cy) * np.cos(a); u, v = np.abs(X) / l, np.abs(Y) / w; d = np.maximum(v - 1, (u - 1) + .5 * v) ; r = np.clip(-d, 0, 1); vg = np.abs((r * 5) % 1 - .5) * 2; me = ss(.20, .06, r); D = np.maximum((v - 1) * w, (u + .5 * v - 1) * l * .8); T.dap(D, mix(mix(vangq(.45 + .5 * r), vangq(.2 + 0 * r), ss(.35, .05, vg) * .6), NGQ + 0 * r[..., None], me * .8), r=w * .7, e=NGQ * (me * e)[..., None], bong=.7, kim=.8 * (1 - 0), ne=.7)
+def dai_cao_quy(f):
+    T = To(1024, 256); x, y = T.x, T.y; than = lambda X: 6 + 33 * ss(20, 420, X)
+    for k in range(25): # hai hàng phiến mép xếp gối, bước 35
+        X = 74 + 35 * k
+        if X > 830: break
+        q = float(ss(40, 440, np.array(float(X))))
+        for e in (-1, 1): phien_(T, X, 128 + e * (float(than(np.array(float(X)))) + 11 * q), e * (1.57 - .35 * e * e) * 1., 8 * q + 3, 27 * q + 5, .5)
+    d = np.maximum(np.abs(y - 128) - than(x), np.maximum(16 - x, x - 880)); dm, i = luc(x + 4, y - 128, 35 / 1.7320508); r = np.clip(dm / .866, 0, 1); vg = np.abs((r * 4.5) % 1 - .5) * 2; kh = ss(.14, .05, dm); c = mix(mix(vangq(.36 + .5 * r + .2 * (i - .5)), vangq(.2 + 0 * r), ss(.35, .05, vg) * .5), NGQ + 0 * r[..., None], kh * .85); T.dap(d, c, r=30, do=5 * r, e=NGQ * (kh * .8)[..., None], bong=.7, kim=.75)
+    for a in np.linspace(-2.45, 2.45, 13): phien_(T, 896 + 86 * np.cos(a), 128 + 86 * np.sin(a), a, 15, 34, .6)
+    X, Y = x - 896, y - 128; R = np.hypot(X, Y); dm, i = luc(X, Y, 27); r = np.clip(dm / .866, 0, 1); vg = np.abs((r * 5) % 1 - .5) * 2; kh = ss(.12, .04, dm); T.dap(R - 80, vangq(.7 + 0 * R), r=10, bong=.85, kim=.9); T.dap(R - 72, mix(mix(vangq(.4 + .5 * r), vangq(.18 + 0 * r), ss(.35, .05, vg) * .55), NGQ + 0 * r[..., None], kh * .85), r=72, do=6 * r, e=NGQ * (kh * .85)[..., None], bong=.7, kim=.75); T.xuat(f, quang=np.array([.10, 1., .70]))
+def tron_cao_quy(f):
+    T = To(512, 512); x, y = T.x, T.y; X, Y = x - 256, y - 256; R = np.hypot(X, Y)
+    for k in range(16): a = (k + .5) * 2 * np.pi / 16; phien_(T, 256 + 196 * np.cos(a), 256 + 196 * np.sin(a), a, 31, 54, .6)
+    T.dap(R - 178, vangq(.72 + 0 * R), r=16, bong=.85, kim=.9); dm, i = luc(X, Y, 50); r = np.clip(dm / .866, 0, 1); vg = np.abs((r * 7) % 1 - .5) * 2; kh = ss(.10, .035, dm); c = mix(mix(vangq(.40 + .48 * r + .25 * (i - .5)), vangq(.18 + 0 * r), ss(.35, .05, vg) * .55), NGQ + 0 * r[..., None], kh * .85); T.dap(R - 162, c, r=150, do=12 * r + 2 * vg, e=NGQ * (kh * .9)[..., None], bong=.7, kim=.75); T.xuat(f, quang=np.array([.10, 1., .70]))
+
 if __name__ == '__main__':
     k, ra = sys.argv[1].replace('-', '_'), sys.argv[2]; globals()['dai_' + k](f'{ra}/{sys.argv[1]}-dai.webp'); globals()['tron_' + k](f'{ra}/{sys.argv[1]}-tron.webp')
     if 'them_' + k in globals(): globals()['them_' + k](f'{ra}/{sys.argv[1]}-them.webp')

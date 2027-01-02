@@ -8,6 +8,7 @@ const N = 40, SUB = 6, LAST = 0.15; // số lát, số lát chen giữa hai khun
 // k: chất của vệt. 0 sét, 1 bụi đá, 2 nước, 3 lửa, 4 mực khô, 5 khoảng không, 6 vuốt
 const STYLE = {
   loi: { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [0.42, 1.0, 2.9], body: [0.05, 0.11, 0.34] },
+  'cao-quy': { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [0.9, 1.9, 1.2], body: [0.04, 0.32, 0.24] },
   'loi-trong': { in: -0.55, out: -1.56, upto: 0.42, k: 0, hot: [1.9, 0.9, 1.6], body: [0.16, 0.05, 0.36] },
   son: { in: -0.62, out: -1.52, upto: 0.56, k: 1, hot: [1.7, 1.3, 0.42], body: [0.30, 0.25, 0.16] },
   thuy: { in: -0.45, out: -1.66, upto: 0.5, k: 2, hot: [0.55, 1.7, 1.9], body: [0.03, 0.26, 0.34] },

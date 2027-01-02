@@ -1,13 +1,13 @@
 // Cao Lỗ: nỏ thần. Vệt tên, vòng ốc và đàn tên vẽ trong ten.js; mũi tên đồng, tháp nỏ và thành Cổ Loa nặn trong Blender (art/fx/no.py)
 import * as THREE from 'three';
 import { C, DUST, PI, S, V, clamp, ease, rnd } from './chung.js';
-import { dan_ten, oc, vet } from './ten.js';
+import { dan_ten, oc as ocGoc, vet } from './ten.js';
 import { den, im, song, toi, van } from './luc.js';
 import { KITS, RULES, TICK } from '../sim/data.js';
 
-export function createNo(P, T) {
-  const art = T.art(), { temp, set, emit, ring, KIND, raw } = T, { STAR, GUST, GOLD, SPARK } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu } = art, K = KITS.cao, HOT = [1.9, 0.62, 0.10], hot = (foe) => (foe ? [2.3, 0.75, 1.3] : [2.9, 1.55, 0.45]);
-  const EGG = V(0.86, 0.78, 0.60), LAC = V(0.42, 0.035, 0.015), up = V(0, 1, 0), at3 = V();
+export function createNo(P, T, X = {}) { // X: chỗ trang phục thay đồ vẽ (oc, art) và màu loé, màu vụn
+  const art = { ...T.art(), ...X.art }, oc = X.oc ?? ocGoc, { temp, set, emit, ring, KIND, raw } = T, { STAR, GUST, GOLD, SPARK } = KIND, { puff, blast, rubble, slabs, scar, rip, loe, thu } = art, K = KITS.cao, HOT = X.nut ?? [1.9, 0.62, 0.10], hot = (foe) => (foe ? [2.3, 0.75, 1.3] : X.loe ?? [2.9, 1.55, 0.45]);
+  const EGG = V(0.86, 0.78, 0.60), LAC = X.lac ?? V(0.42, 0.035, 0.015), up = V(0, 1, 0), at3 = V();
   const DONG = V(1.0, 0.62, 0.24); // vụn đồng
   const steam = (n, at, o = {}) => puff(n, DUST, { at, box: 0.3, speed: [0.4, 2], life: [0.4, 0.9], size: [0.45, 1], grow: 1.5, ...o }), chip = (n, p, pow, v = [0, 0, 0]) => { rubble(n * 0.6, p, pow, { v, size: [0.05, 0.15], tint: LAC, box: 0.2, up: [1, 5], out: [0.5, 5] }); rubble(n * 0.4, p, pow, { v, size: [0.03, 0.09], tint: EGG, box: 0.2, up: [1, 5], out: [0.5, 5] }); }; // mảnh sơn son và vụn vỏ trứng
   // Con dấu xoáy ốc nở ra ở một điểm, mặt quay theo hướng bắn
@@ -46,7 +46,7 @@ export function createNo(P, T) {
   };
   const shot = { dart: (s, foe) => bay(s, foe, s.n === 3 ? 0.9 : 0.62, s.n === 3 ? 3.4 : 2.2, s.n === 3 ? 0.5 : 0), arrow: (s, foe) => bay(s, foe, s.key === 'z' ? (foe ? 0.9 : 1.25) + 0.9 * s.u : 0.8 + 0.6 * s.u, s.key === 'z' ? (foe ? 4.6 : 7) + 4 * s.u : 2.6 + 4 * s.u, s.key === 'z' ? Math.max(0.35, s.u) : s.u) };
   return {
-    zone, shot, models: { thanh: ({ foe }) => thu(P, 'thanh', { foe }), thap: ({ foe }) => thu(P, 'thap', { foe }), gian: ({ foe }) => thu(P, 'gian', { foe }), ten: ({ foe }) => thu(P, 'ten', { foe }), quy: ({ foe }) => thu(P, 'quy', { foe }) }, seal, shock, line,
+    zone, shot, cur, muzzle, models: { thanh: ({ foe }) => thu(P, 'thanh', { foe }), thap: ({ foe }) => thu(P, 'thap', { foe }), gian: ({ foe }) => thu(P, 'gian', { foe }), ten: ({ foe }) => thu(P, 'ten', { foe }), quy: ({ foe }) => thu(P, 'quy', { foe }) }, seal, shock, line,
     warm: () => [vet(false), oc(0, 1, false), oc(1, 1, false), dan_ten(0, 1, false), thu(P, 'ten'), thu(P, 'thap'), thu(P, 'gian')],
     wind({ f, a, key, foe, W, put, dt }) {
       if (key === 'caoz') {
