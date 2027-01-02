@@ -147,5 +147,7 @@ export const OPT = { calm: false, sparks: 1 }; // sparks: phần số hạt đư
 export const shared = (extra = {}) => ({ ...U, ...extra });
 
 // Sắc riêng của trang phục cho những thứ gộp chung một bể (hạt, cụm khói lửa, đá văng): số sắc đi kèm từng hạt, 0 là màu gốc. 1 ngọc vàng, 2 máu, 3 băng, 4 vàng kim, 5 sét tím, 6 son điều
-export const SAC = `vec3 sac(vec3 c,float h){ if(h<.5) return c; vec3 a=h<1.5?vec3(.16,1.0,.14):h<2.5?vec3(1.45,.035,.07):h<3.5?vec3(.13,.72,1.35):h<4.5?vec3(1.35,.66,.07):h<5.5?vec3(.62,.26,1.7):vec3(1.5,.13,.06),b=h<1.5?vec3(2.9,2.6,.75):h<2.5?vec3(3.1,1.0,.72):h<3.5?vec3(2.1,2.8,3.1):h<4.5?vec3(3.2,2.5,1.1):h<5.5?vec3(2.5,2.1,3.4):vec3(3.0,1.9,.7); float L=max(c.r,max(c.g,c.b)); return mix(a*min(L,1.6),b*min(L/3.,1.1),smoothstep(.5,2.3,L)); }
+// 7: ba màu in của Tranh Đông Hồ, mỗi hạt một màu; chỗ nào dùng thì tự chọn bằng inMau
+export const INMAU = 'vec3 inMau(float q){ return q<.40?vec3(.80,.045,.020):q<.72?vec3(1.05,.50,.050):vec3(.030,.27,.125); }';
+export const SAC = `vec3 sac(vec3 c,float h){ if(h<.5||h>6.5) return c; vec3 a=h<1.5?vec3(.16,1.0,.14):h<2.5?vec3(1.45,.035,.07):h<3.5?vec3(.13,.72,1.35):h<4.5?vec3(1.35,.66,.07):h<5.5?vec3(.62,.26,1.7):vec3(1.5,.13,.06),b=h<1.5?vec3(2.9,2.6,.75):h<2.5?vec3(3.1,1.0,.72):h<3.5?vec3(2.1,2.8,3.1):h<4.5?vec3(3.2,2.5,1.1):h<5.5?vec3(2.5,2.1,3.4):vec3(3.0,1.9,.7); float L=max(c.r,max(c.g,c.b)); return mix(a*min(L,1.6),b*min(L/3.,1.1),smoothstep(.5,2.3,L)); }
 `;

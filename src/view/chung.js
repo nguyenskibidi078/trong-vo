@@ -1,6 +1,6 @@
 // Vật liệu dùng chung cho hiệu ứng dựng sẵn của bốn tướng: khói lửa theo tờ khung hình, đá văng khối thật, mặt sân nứt, dải chém, đá và thú đã nặn trong Blender (art/fx)
 import * as THREE from 'three';
-import { NOISE, OPT, U, SAC } from './glsl.js';
+import { NOISE, OPT, U, SAC, INMAU } from './glsl.js';
 import { LIT, lit } from './light.js';
 import { CUT_GEO } from './slash.js';
 import { den } from './luc.js';
@@ -44,7 +44,7 @@ void main(){ float t=uTime-aP.w,l=t/aV.w; if(t<0.||l>=1.){ gl_Position=vec4(2.,2
   float c=cos(an),n=sin(an); o=vec2(c*o.x-n*o.y,n*o.x+c*o.y); vec4 m=viewMatrix*vec4(p,1.); vec3 up=vec3(viewMatrix[1][0],viewMatrix[1][1],viewMatrix[1][2]); if(k>0){ vec3 u=normalize(mix(vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),vec3(viewMatrix[1][0],viewMatrix[1][1],viewMatrix[1][2])*0.+vec3(0.,1.,0.),.35)); m.xyz+=vec3(1.,0.,0.)*o.x+u*o.y; } else m.xy+=o;
   vY=(p+vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*o.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*o.y).y; vNear=smoothstep(.9,3.4,-m.z); vT=vec2(q.x*flip,q.y)*.5+.5; vL=l; vS=vec4(float(k),st,aK.z,k==2?fract(t/sz.z+aK.z)*uCell[2].w:min(l*.97+.015,.985)*uCell[k].w); vC=aC; vHeat=aG.w<0.?0.:1.; vHat=vec3(0.); for(int i=0;i<4;i++){ if(uLit[i].w<=0.) break; vec3 d=uLit[i].xyz-p; float r=uLit[i].w*uLit[i].w,z=dot(d,d); if(z<r) vHat+=uLitC[i]*(1.-z/r)*(1.-z/r)/(1.+z*.25); } vHat/=1.+1.4*max(vHat.r,max(vHat.g,vHat.b)); // đèn chớp rọi vào khói, tính một lần cho mỗi cụm; nén lại để khói còn thấy khối chứ không cháy trắng
   vec3 Lv=(viewMatrix*vec4(uL,0.)).xyz; vLt=vec3((Lv.x*c+Lv.y*n)*flip,-Lv.x*n+Lv.y*c,Lv.z); gl_Position=projectionMatrix*m; float z=m.z+s*(k==1?.34:.16); vec4 e=projectionMatrix*vec4(m.xy,min(z,-.15),1.); gl_Position.z=e.z/e.w*gl_Position.w; }`;
-const MAY_F = `precision highp float; uniform float uTime; ${NOISE}${LIT}${SAC} uniform sampler2D tM; uniform vec4 uCell[3]; uniform float uCols[3]; varying vec2 vT; varying vec4 vS,vC; varying vec3 vLt,vHat; varying float vY,vNear,vL,vHeat;
+const MAY_F = `precision highp float; uniform float uTime; ${NOISE}${LIT}${SAC}${INMAU} uniform sampler2D tM; uniform vec4 uCell[3]; uniform float uCols[3]; varying vec2 vT; varying vec4 vS,vC; varying vec3 vLt,vHat; varying float vY,vNear,vL,vHeat;
 const vec3 PINK=${PINK};
 vec3 fire(float h){ return mix(mix(vec3(.10,.012,.004),vec3(1.7,.20,.018),smoothstep(.0,.42,h)),mix(vec3(3.1,1.05,.14),vec3(3.5,2.6,1.2),smoothstep(.72,1.05,h)),smoothstep(.36,.78,h)); }
 vec4 cell(int k,float i){ vec4 q=uCell[k]; float n=uCols[k]; vec2 g=vec2(mod(i,n),floor(i/n)); vec2 p=clamp(vec2(vT.x,1.-vT.y),.006,.994); return textureGrad(tM,vec2((g.x+p.x)*q.x,q.z+(g.y+p.y)*q.y),dFdx(vT)*q.x,dFdy(vT)*q.y); }
@@ -54,7 +54,7 @@ void main(){ int k=int(vS.x+.5),st=int(vS.y+.5); float N=uCell[k].w,f=min(vS.w,N
   if(st==0){ c=vC.rgb*(amb*(.55+.6*li)+key*li*li*1.35); a*=.80; }
   else if(st==1){ c=vec3(.050,.045,.046)*(amb*1.1+key*li*2.2)+vec3(.010); float g=smoothstep(.05,.75,h*(1.25-vL)); c=mix(c,sac(fire(h*1.15)*.85,hu),g*.9*step(.5,vC.r)); a*=.93; }
   else if(st==2){ float q=h*(k==2?1.25:1.35-.85*vL)+.10*(1.-thin); vec3 e=sac(fire(q),hu)*(foe?vec3(1.,.55,.95):vec3(1.)); float sm=smoothstep(.34,.10,q); c=mix(e*.80,vec3(.045,.036,.034)*(amb+key*li*1.6),sm); a*=mix(k==2?.42:.62,k==2?.18:.80,sm); c*=a>.0?1.:0.; if(k==2){ c=e*(.55+.5*d.r); a*=smoothstep(.02,.3,vT.y+.10)*1.25; } }
-  else if(st==3){ float g=vn(vT*9.+vS.z*31.); a=smoothstep(.10,.62,a+.20*(g-.5)); c=vec3(.010,.011,.016)+vec3(.12,.125,.15)*pow(li,4.)*.55; c=mix(c,vec3(.86,.80,.70)*(.55+.45*li),smoothstep(.55,.95,thin)*.35*step(.5,vC.r)); a*=.94; }
+  else if(st==3){ float g=vn(vT*9.+vS.z*31.); a=smoothstep(.10,.62,a+.20*(g-.5)); c=vec3(.010,.011,.016)+vec3(.12,.125,.15)*pow(li,4.)*.55; c=mix(c,vec3(.86,.80,.70)*(.55+.45*li),smoothstep(.55,.95,thin)*.35*step(.5,vC.r)); if(hu>6.5) c=inMau(fract(vS.z*5.3))*(.42+.80*li)+vec3(.05); a*=.94; }
   else if(st==4){ vec3 v=mix(vec3(.012,.005,.040),vec3(.16,.045,.34),li*li),w=mix(vec3(.75,.14,.42),vec3(1.9,.70,.18),smoothstep(.35,.85,h)); c=v*(.45+.75*li)+w*smoothstep(.25,.85,h*(1.2-.9*vL))*.62; vec2 q=vT*26.+vS.z*50.,j=floor(q); c+=vec3(1.5,1.4,1.9)*step(.93,h21(j))*smoothstep(.22,.0,length(fract(q)-.5))*(.4+.6*thin); if(hu>.5){ float L=dot(c,vec3(.35,.4,.25)); c=mix(sac(fire(.12+L*1.3),hu)*(.30+.9*L),vec3(L*1.3),smoothstep(.5,1.4,L)*.6); } if(foe) c=mix(c,c.brg*vec3(1.3,.6,.9),.35); a*=.80; }
   else { c=vC.rgb*(amb*1.3+key*li*1.7); a*=.60; }
   if(foe&&st!=2) c+=PINK*smoothstep(.25,.95,thin)*.40;
@@ -82,13 +82,14 @@ void main(){ if(length(vW.xz)>30.2) discard; vec2 q=uK==0?vec2(vP.x*.5+.5,vP.y*.
 
 // ---------- Dải chém ----------
 // Hàng trong tấm: mực, đất đá, gió thép, lửa, vực thẳm. v từ đuôi (0) tới mép lưỡi (.9)
-export const ROW = { hoa: 0, son: 1, giong: 2, 'giong+': 3, ho: 4 };
+export const ROW = { hoa: 0, son: 1, giong: 2, 'giong+': 3, ho: 4, diep: 5 }; // diep: nét bút khô của Họa Sư nhưng in ba màu
 const DAI_V = /* glsl */`varying vec2 vT; varying vec3 vW; varying float vF; void main(){ vT=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vF=smoothstep(1.6,4.8,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const DAI_F = HEAD + /* glsl */`uniform sampler2D tV; uniform float uFly,uRep; uniform int uRow; varying vec2 vT; varying vec3 vW; varying float vF;
 void main(){ float u=vT.x,v=vT.y,head=mix(uQ*1.15,2.,uFly),age=head-u; if(age<0.) discard; float flow=mix(uQ*(uRow==3?.55:.25),uTime*1.2,uFly); float w=mix(pow(smoothstep(0.,uRow==0?.10:.32,age),.7),1.,uFly)*pow(smoothstep(0.,.26,u),.8)*pow(smoothstep(1.,.74,u),.8); v=.90+(v-.90)/max(w,.02); if(v<.01||v>.992) discard;
-  vec2 q=vec2(u*uRep-flow+uSeed,(float(uRow)+clamp(1.-(1.-v),.012,.988))/5.); vec2 dx=dFdx(vec2(u*uRep,v/5.)),dy=dFdy(vec2(u*uRep,v/5.)); vec4 d=textureGrad(tV,q,dx,dy); float eat=(1.-uFade),n=vn(vec2(u*uRep*30.+uSeed*9.,v*7.)); float a=d.a*smoothstep(eat*1.25-.22,eat*1.25+.10,.20+.72*v+.4*(n-.5)); if(a<.015) discard;
+  vec2 q=vec2(u*uRep-flow+uSeed,((uRow==5?0.:float(uRow))+clamp(1.-(1.-v),.012,.988))/5.); vec2 dx=dFdx(vec2(u*uRep,v/5.)),dy=dFdy(vec2(u*uRep,v/5.)); vec4 d=textureGrad(tV,q,dx,dy); float eat=(1.-uFade),n=vn(vec2(u*uRep*30.+uSeed*9.,v*7.)); float a=d.a*smoothstep(eat*1.25-.22,eat*1.25+.10,.20+.72*v+.4*(n-.5)); if(a<.015) discard;
   vec3 V=normalize(cameraPosition-vW),g=normalize(cross(dFdx(vW),dFdy(vW))); if(dot(g,V)<0.) g=-g; vec2 b=d.xy*2.-1.; vec3 N=normalize(g+normalize(cross(g,vec3(.2,1.,.1)))*b.x*1.2+vec3(0.,1.,0.)*b.y*.8); vec3 key=uKeyC*.30,amb=(uSkyC+uMidC*.6)*.42,c; float edge=exp(-abs(v-.905)*26.),al=a;
   if(uRow==0){ float wet=smoothstep(.45,.95,d.b); c=vec3(.009,.010,.015)+vec3(.13,.13,.15)*pow(max(dot(N,normalize(uL+V)),0.),14.)*1.6; float rim=smoothstep(.965,.985,v+.03*(n-.5)); c=mix(c,vec3(.90,.85,.74),rim*.9); c+=(uFoe>.5?PINK:vec3(1.5,.10,.035))*edge*.42*smoothstep(.35,.75,n); al=a*mix(.80,.97,wet); } // mực: chỗ ướt bóng, chỗ khô lộ thớ, mép viền giấy
+  else if(uRow==5){ float w=v+.035*(vn(vec2(u*uRep*7.+uSeed,3.))-.5),li=.62+.5*max(dot(N,uL),0.); c=w>.955?vec3(.90,.83,.68):w>.70?vec3(.80,.045,.020):w>.44?vec3(1.02,.52,.055):vec3(.030,.27,.125); float k=min(min(abs(w-.955),abs(w-.70)),abs(w-.44)); c=mix(c*li,vec3(.014,.012,.015),smoothstep(.026,.014,k)+smoothstep(.055,.03,w)); if(uFoe>.5) c+=PINK*edge*.5; al=smoothstep(.10,.40,a)*.97; } // ba dải màu in, nét than ngăn giữa
   else if(uRow==1){ float st=step(.5,d.b); vec3 rock=mix(vec3(.20,.17,.13),vec3(.52,.47,.38),clamp(d.b*1.6-.8,0.,1.)); vec3 r=shine(rock,.8,0.,.9,N,V,1.,.3),s=vec3(.62,.52,.38)*(amb+key*(.4+.6*d.b)); c=mix(s,r,st); al=a*mix(.62,.98,st); c+=(uFoe>.5?PINK:vec3(.75,.95,.22))*edge*.34; } // đất đá
   else if(uRow==2){ vec3 st=mix(vec3(.13,.16,.21),vec3(.60,.70,.80),d.b*d.b); c=st*(amb*.9+key*(.5+.8*max(dot(N,uL),0.))); float ed=smoothstep(.84,.90,v)*smoothstep(.985,.93,v); c+=(uFoe>.5?vec3(1.9,.65,1.15):vec3(.62,.72,.86))*ed*.42; al=a*(.62+.30*ed); } // gió xé theo lưỡi thép
   else if(uRow==3){ float h=d.b*(1.15-.45*uQ)+.20*smoothstep(.6,.95,v); c=fire(h)*(uFoe>.5?vec3(1.,.5,.95):vec3(1.))*.80; float sm=smoothstep(.30,.08,h); c=mix(c,vec3(.03,.022,.02),sm); al=a*mix(.72,.45,sm); } // lửa
@@ -199,7 +200,7 @@ export function createChung(A, T) {
   const scar = (id, p, r, life = 3.6, { foe = false, hot } = {}) => { if ((p.y ?? 0) > 0.6) return; const m = nen(0, r * 1.45, r * 1.45, hot ?? W.k?.nut ?? HOTS[id] ?? HOTS.son, foe); m.position.set(p.x, 0.052, p.z); m.rotation.y = rnd(6.3); temp(m, life, (_, k) => { set(m, 'uT', k * life); set(m, 'uFade', 1 - ease((k - 0.6) / 0.4)); }); };
   const rip = (id, p, dx, dz, len, w = 1.1, life = 3.2, delay = 0, { foe = false, hot } = {}) => { if ((p.y ?? 0) > 0.4) return; const m = nen(1, w * 1.5, len, hot ?? W.k?.nut ?? HOTS[id] ?? HOTS.son, foe); m.position.set(p.x, 0.055, p.z); m.rotation.y = Math.atan2(dx, dz); temp(m, life, (_, k) => { set(m, 'uT', k * life); set(m, 'uFade', 1 - ease((k - 0.6) / 0.4)); }, { delay }); };
   const REP = { arc: 0.55, wide: 0.7, ring: 1, fly: 0.5 };
-  const dai = (geo, id, foe, { fly = false, rep } = {}) => { const m = mesh(CUT_GEO[geo] ?? geo, DAI_V, DAI_F, PRE, { tV: { value: A.tex.dai }, uFly: { value: fly ? 1 : 0 }, uRep: { value: rep ?? REP[geo] ?? 1 }, uRow: { value: ROW[id] ?? 0 } }, 6); set(m, 'uFoe', foe ? 1 : 0); return m; };
+  const dai = (geo, id, foe, { fly = false, rep } = {}) => { const m = mesh(CUT_GEO[geo] ?? geo, DAI_V, DAI_F, PRE, { tV: { value: A.tex.dai }, uFly: { value: fly ? 1 : 0 }, uRep: { value: rep ?? REP[geo] ?? 1 }, uRow: { value: ROW[W.k?.dai ?? id] ?? 0 } }, 6); set(m, 'uFoe', foe ? 1 : 0); return m; };
   // Một nhát chém: một lưỡi chính, một lớp mỏng chạy sau. Cùng tham số với bản cũ
   const cut = (id, foe, p, yaw, { r = 3, tilt = 0, flip = 1, geo = 'arc', life = 0.44, sweep = 0.32, pitch = 0, y = 1.35, follow, delay = 0, grow = 0.12, echo = true } = {}) => {
     const g = new THREE.Group(), L = []; for (let i = 0; i < (echo ? 2 : 1); i++) { const o = dai(geo, id, foe, { rep: REP[geo] * (i ? 1.35 : 1) }), q = r * (1 - i * 0.18); lay(o, yaw, tilt + i * 0.15 * flip, q, pitch); o.scale.set(flip * q, q, q); g.add(o); L.push(o); }

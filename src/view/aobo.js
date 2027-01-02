@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 import { cape, choangDem } from './figures.js';
-import { figure } from './heroes.js';
+import { figure, stroke } from './heroes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const doiChu = (s, ...C) => C.reduce((q, [a, b]) => { if (!q.includes(a)) throw new Error('thiếu: ' + a.slice(0, 40)); return q.replace(a, b); }, s); // đổi vài câu trong shader có sẵn
@@ -47,4 +47,10 @@ export function nguyetMau(body, map) {
     ['c*=smoothstep(.150,.156,r); c+=vec3(2.8,1.25,.42)*exp(-abs(r-.166)*75.)+vec3(1.3,.42,.12)*exp(-abs(r-.17)*13.)*(.35+.9*pow(abs(cos(a*7.+.2*sin(uTime))),5.))*step(.15,r);', 'float tr=smoothstep(.205,.198,r),mr=fbm3(q*9.+3.),th=smoothstep(-.06,.07,length(q-vec2(.075,.060))-.185); c=mix(c,mix(vec3(.30,.008,.014),vec3(.95,.90,.94),th)*(.35+.95*mr),tr); c+=vec3(1.5,.13,.10)*exp(-max(r-.20,0.)*11.)*(1.-tr)*.55;'],
     ['c+=vec3(3.,1.15,.28)*smoothstep(.055,.0,e)+vec3(.55,.12,.30)*smoothstep(.20,.0,e);', 'c+=vec3(2.6,.95,.80)*smoothstep(.045,.0,e)+vec3(.75,.03,.05)*smoothstep(.22,.0,e);'])); cloak.userData.noShade = true;
   return Object.assign(F, { drape: (P) => { pose(P); tuan.rotation.y = -shared().uTime.value * 0.7; }, cloakU, grip: [0.13, 0.3], name: 'ho', bo: 'ho-nguyet' });
+}
+// Họa Sư mặc Tranh Đông Hồ: người như vừa in ra khỏi ván, mảng màu phẳng, viền nét than
+export function tranhDongHo(body, map) {
+  const F = figure({ hip: 0.92, neck: 0.6, shoulder: 0.2, shoulderY: 0.5, upper: 0.29, fore: 0.25, thigh: 0.44, shin: 0.42 }, body, map, { DIEP: 1, GHOST: 1 }, { uGhost: { value: 0 } });
+  const line = new THREE.SkinnedMesh(body.geo, stroke(0.0085)); line.frustumCulled = false; line.userData.noShade = true; F.mesh.parent.add(line); line.bind(F.mesh.skeleton, new THREE.Matrix4());
+  return Object.assign(F, { breeze: 0, brush: F.hold, ghost: (v) => { F.jade.uniforms.uGhost.value = v; line.visible = v < 0.01; }, grip: [-1.1, 0.6], name: 'hoa', bo: 'hoa-diep' });
 }

@@ -4,7 +4,7 @@ import { NOISE, shared } from './glsl.js';
 import { LIT, lit, tint } from './light.js';
 import { rig } from './flesh.js';
 import { STARS, cape, eclipse } from './figures.js';
-import { hoaDiemSon, nguyetMau, treNga } from './aobo.js';
+import { hoaDiemSon, nguyetMau, tranhDongHo, treNga } from './aobo.js';
 
 const G = () => new THREE.Group(), joint = (p, x, y, z) => { const g = G(); g.position.set(x, y, z); p.add(g); return g; };
 // Bộ khớp trống, cùng tên và cùng cỡ với bản cũ trong figures.js nên moves.js, cutscene và chiêu dùng lại được hết
@@ -54,6 +54,10 @@ vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix
         #endif
         #ifdef TRE
         { float di=pow(.5+.5*sin(vW.y*6.1-uTime*2.5+vW.x*1.7),6.),fr=pow(1.-max(dot(N,V),0.),2.4); c+=base*n3.z*(.3+2.3*di+1.3*uGlow); c+=vec3(.55,.95,.16)*di*fr*.35*m.x+vec3(1.1,.85,.22)*fr*uGlow*.5*(.5+.5*fbm3(vec2(vW.x*5.+vW.z*4.,vW.y*4.-uTime*2.4))); } // nhựa sáng chạy từ chân lên ngọn lá
+        #endif
+        #ifdef DIEP
+        { float k=smoothstep(.30,.42,(dot(N,uL)*.5+.5)*mix(.60,1.,sh)*(.55+.45*m.x)+.05*(fbm3(vT*60.)-.5)); vec3 t=uKeyC*.20+uSkyC*.44+uMidC*.10; t=mix(vec3(dot(t,vec3(.33))),t,.5); c=mix(c,base*mix(vec3(.52,.48,.56),vec3(1.16),k)*t,.80); // hai mảng sáng tối phẳng như in
+          vec2 o=floor(vT*620.),g=h22(o); float sp=pow(max(0.,sin(g.x*6.28+dot(V,vec3(9.,7.,11.))*(2.+g.y*3.))),24.)*smoothstep(.16,.24,m.z)*smoothstep(.40,.25,m.z); c+=vec3(1.5,1.35,1.1)*sp*(.5+.5*sh); c+=vec3(.9,.75,.5)*pow(1.-max(dot(N,V),0.),4.)*.14; } // bột vỏ sò lấp lánh khi đổi góc nhìn
         #endif
         #ifdef HEAT
         float hot=uGlow*smoothstep(.25,.45,m.z),lock=uGlow*smoothstep(.07,.10,m.z)*smoothstep(.22,.18,m.z); vec2 q=vec2(vW.x+vW.z*.8,vW.y);
@@ -130,7 +134,7 @@ export function hoDenMoi(body, map) {
   return Object.assign(F, { drape: (P) => { pose(P); sky.tick(); }, cloakU: sky.cloakU, grip: [0.13, 0.3], name: 'ho' });
 }
 // Viền nét bút: vỏ phình ra theo pháp tuyến, chỗ đậm chỗ thanh, chỉ vẽ mặt sau
-function stroke(w) {
+export function stroke(w) {
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: shared(), vertexShader: `#include <common>\n#include <skinning_pars_vertex>\n${NOISE}\nvoid main(){
 #include <skinbase_vertex>
 #include <beginnormal_vertex>
@@ -155,4 +159,4 @@ export const caoLoMoi = (body, map) => Object.assign(figure({ hip: 0.99, neck: 0
 // Hồ Ly Tinh: hai vuốt gắn cứng trên cẳng tay nên hướng vũ khí luôn đi theo cẳng tay
 export const hoLyMoi = (body, map) => Object.assign(figure({ hip: 0.95, neck: 0.62, shoulder: 0.205, shoulderY: 0.50, upper: 0.285, fore: 0.25, thigh: 0.455, shin: 0.435 }, body, map), { grip: [-0.05, 0.05], claw: true, name: 'ly', double: () => hoLyMoi(body, map) }); // double: bầy phân thân trong phim
 export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
-export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau };
+export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau, 'hoa-diep': tranhDongHo };

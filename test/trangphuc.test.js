@@ -31,6 +31,6 @@ test('phải có đồ mới mặc được, nhận rồi thì mặc được ng
   assert.equal(tu.mac('son', 'thuy-long'), false); assert.equal(tu.mac('thuy', 'thuy-long'), true); assert.equal(tu.on('thuy'), 'thuy-long'); tu.mac('thuy', ''); assert.equal(tu.on('thuy'), '');
 });
 test('màn ra sân và phim chiêu cuối dài đúng bằng bản thường, không thì online lệch nhịp', () => {
-  const num = (f, k) => +src(`view/${f}.js`).match(new RegExp(`\\b${k} = ([\\d.]+)`))[1]; for (const [a, b] of [['long', 'thuy'], ['nham', 'son'], ['nga', 'giong'], ['nguyet', 'ho']]) { assert.equal(num(`canh-${a}`, 'VAO'), num(`canh-${b}`, 'VAO')); assert.equal(num(`phim-${a}`, 'LEN'), num(`phim-${b}`, 'LEN')); }
+  const num = (f, k) => +src(`view/${f}.js`).match(new RegExp(`\\b${k} = ([\\d.]+)`))[1]; for (const [a, b] of [['long', 'thuy'], ['nham', 'son'], ['nga', 'giong'], ['nguyet', 'ho'], ['diep', 'hoa']]) { assert.equal(num(`canh-${a}`, 'VAO'), num(`canh-${b}`, 'VAO')); assert.equal(num(`phim-${a}`, 'LEN'), num(`phim-${b}`, 'LEN')); }
   assert.match(src('view/canh.js'), /KITS|CANH/); for (const k of Object.keys(RECIPES).filter((k) => k.includes('@'))) assert.ok(BO[k.split('@')[1]], `${k} là tiếng của bộ không có`);
 });

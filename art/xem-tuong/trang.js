@@ -127,6 +127,9 @@ HERO['giong-nga+'] = { name: 'Tre Ngà cưỡi ngựa', acts: { ...HERO['giong+'
 HERO['ho-nguyet'] = { name: 'Trăng Máu', acts: { ...HERO.ho.acts,
   atk: ['Đánh thường', 'Đại kiếm vành trăng, nhát cuối liềm đá trăng dựng lên.'], z: ['Trăng Khuyết', 'Ba vầng trăng máu quay quanh người.'], x: ['Miệng Vực', 'Hút hết vào rồi bắn cả vầng trăng ra.'], c: ['Lỗ Sâu', 'Tám tuần trăng sáng dọc đường độn thổ.'], v: ['Nhật Thực', 'Trăng máu treo trên đầu, nứt dần rồi vỡ đôi.'], phim: ['Phim chiêu cuối', 'Trăng sà xuống sát đất, một nhát chém đôi mặt trăng.'],
   vao: ['Ra sân', 'Tám tuần trăng chập lại thành trăng máu rồi vỡ.'], mung: ['Kết liễu', 'Hai nửa mặt trăng ập lại nhốt kẻ thua.'] } };
+HERO['hoa-diep'] = { name: 'Tranh Đông Hồ', acts: { ...HERO.hoa.acts,
+  atk: ['Đánh thường', 'Bút quệt ba màu son, vàng, lá; nhát cuối dập một bản in xuống sân.'], z: ['Song Hổ', 'Hổ vàng, hổ đỏ lao ra từ hai nét màu.'], x: ['Tranh Thế Thân', 'Hình nhân nổ thành bột màu và lông gà.'], c: ['Hóa Hạc', 'Hạc cánh ba màu bổ xuống, in cả vòng hoa cúc.'], v: ['Vẽ Rồng Điểm Mắt', 'Rồng in màu, điểm mắt thì nổ dọc thân.'], phim: ['Phim chiêu cuối', 'Ba ván màu rồi ván nét đập xuống, con gà gáy và bước ra khỏi tranh.'],
+  vao: ['Ra sân', 'Xé toạc chính bức tranh vừa in mà bước ra.'], mung: ['Kết liễu', 'Con gà đứng dậy khỏi bản in, mổ kẻ thua ba cái rồi gáy.'] } };
 const say = (k, text) => { $('bar').value = k; $('wait').textContent = `${text} ${Math.round(k * 100)}%`; };
 let done = 0, want = 1; { const raw = globalThis.fetch.bind(globalThis); globalThis.fetch = async (...a) => { const r = await raw(...a); done++; return r; }; }
 
