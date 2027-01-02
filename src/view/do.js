@@ -15,6 +15,7 @@ const GUARD = {
   son: { ...LOW, hy: -0.22, gx: -0.16, gy: -0.02, gz: 0.4, az: 60, el: 74, ro: 0, os: 0.3, ok: 1 }, // lưỡi rìu che mặt
   loi: { ...LOW, hy: -0.26, gx: -0.4, gy: 0.46, gz: 0.4, az: 86, el: 22, ro: 90, os: -0.4, ok: 1 }, // cán búa ngang ngực
   cao: { ...LOW, gx: -0.24, gy: 0.36, gz: 0.4, az: 62, el: 52, ro: 0, os: -0.44, ok: 1 }, // cánh nỏ xoè làm khiên
+  lac: { ...LOW, hw: -20, gx: -0.30, gy: 0.44, gz: 0.44, az: 82, el: 34, ro: 0, os: -0.3, ok: 1 }, // kiếm gác chéo, tay trái đỡ sống kiếm
   ly: { ...LOW, hy: -0.28, tp: 20, gx: 0.1, gy: 0.52, gz: 0.4, ok: 0, ox: -0.1, oy: 0.56, oz: 0.38 }, // hai vuốt bắt chéo
 };
 // g: { k: đã giơ lên tới đâu, hit: vừa bị nện, ok: vừa perfect }, run: đang đi nhanh cỡ nào (đi thì chân bước theo dáng đi)
@@ -26,7 +27,7 @@ export function braced(P, id, g, run, blend) {
 
 // ---------- Mặt trống che trước người ----------
 // Khắc sao mười bốn cánh, vành răng cưa và vành chim bay theo mặt trống Đông Sơn. Chỉ có nét sáng, ruột để trống cho khỏi che địch; tay càng mỏi thì càng nứt vỡ
-const HUE = { thuy: [0.18, 1.0, 0.92], hoa: [1.15, 1.05, 0.88], ho: [1.45, 0.62, 0.2], giong: [1.35, 0.95, 0.25], 'giong+': [1.6, 0.5, 0.12], son: [0.62, 1.2, 0.36], loi: [0.45, 0.85, 1.5], cao: [1.35, 0.48, 0.28], ly: [0.95, 0.62, 1.4] };
+const HUE = { thuy: [0.18, 1.0, 0.92], hoa: [1.15, 1.05, 0.88], ho: [1.45, 0.62, 0.2], giong: [1.35, 0.95, 0.25], 'giong+': [1.6, 0.5, 0.12], son: [0.62, 1.2, 0.36], loi: [0.45, 0.85, 1.5], cao: [1.35, 0.48, 0.28], ly: [0.95, 0.62, 1.4], lac: [1.7, 0.42, 0.10] };
 const VERT = /* glsl */`uniform float uHit; uniform vec2 uAt; varying vec2 vP; varying float vF;
 void main(){ vP=position.xy; float r=length(vP),d=length(vP-uAt); vec3 p=vec3(position.xy,-.30*r*r-.20*exp(-uHit*9.)*exp(-d*d*5.)); vec4 m=modelViewMatrix*vec4(p,1.); vF=smoothstep(.5,2.2,-m.z); gl_Position=projectionMatrix*m; }`;
 const FRAG = NOISE + /* glsl */`uniform float uTime,uK,uGrip,uHit,uOk,uSeed; uniform vec2 uAt; uniform vec3 uHue; varying vec2 vP; varying float vF;

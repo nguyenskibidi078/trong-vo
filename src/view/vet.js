@@ -43,7 +43,7 @@ function xeDuoc(F, geo) { // mỗi đỉnh: nằm ở đâu dọc vạt áo (0 g
   geo.setAttribute('aXe', new THREE.BufferAttribute(out, 4, true));
 }
 // Màu sáng lọt qua kẽ giáp lúc sắp gục
-const MAU = { thuy: [0.35, 2.1, 1.9], hoa: [1.5, 0.12, 0.05], ho: [2.2, 0.8, 0.25], giong: [2.3, 0.75, 0.12], son: [1.0, 1.9, 0.4], loi: [0.5, 1.2, 2.6], cao: [2.2, 0.8, 0.2], ly: [0.6, 1.8, 1.9] };
+const MAU = { thuy: [0.35, 2.1, 1.9], hoa: [1.5, 0.12, 0.05], ho: [2.2, 0.8, 0.25], giong: [2.3, 0.75, 0.12], son: [1.0, 1.9, 0.4], loi: [0.5, 1.2, 2.6], cao: [2.2, 0.8, 0.2], ly: [0.6, 1.8, 1.9], lac: [2.6, 0.55, 0.06] };
 export function khoac(F, id) {
   if (F.vet || !F.live || !vaDuoc(F)) return F; const m = F.jade; for (const [a, b] of MOC) m.vertexShader = m.vertexShader.replace(a, () => b); for (const [a, b] of MOC_F) m.fragmentShader = m.fragmentShader.replace(a, () => b); xeDuoc(F, F.mesh.geometry); 
   F.vet = { uVet: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uXe: { value: Array.from({ length: N }, () => V(0, 1, 0)) }, uThuong: { value: new THREE.Vector4() }, uCat: { value: new THREE.Vector4(0, 1, 0, 99) }, uHut: { value: new THREE.Vector4(0, 0, 0, 0) }, uTruc: { value: new THREE.Vector4(0, 1, 0, 0) }, uGoc: { value: new THREE.Vector4(0, 0, 0, 0) }, uDoc: { value: V(0, 1, 0) }, uPhai: { value: new THREE.Vector2() }, uMau: { value: V(...(MAU[id] ?? [1, 1, 1])) } }; Object.assign(m.uniforms, F.vet); F.vet.n = 0; if (F.cloakU?.uRach) F.vet.ao = F.cloakU.uRach;

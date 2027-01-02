@@ -180,5 +180,5 @@ export const lacLongQuanMoi = (body, map) => { const F = figure({ hip: 0.98, nec
 // Chằn Tinh: trùm, nặn theo khổ người rồi phóng to. Khớp và dáng dùng chung với tướng nên phim chiêu cuối cũng đánh nó được
 export const BIG = 3.1;
 export const chanTinh = (body, map) => Object.assign(figure({ hip: 0.86, neck: 0.64, shoulder: 0.4, shoulderY: 0.5, upper: 0.4, fore: 0.37, thigh: 0.37, shin: 0.37 }, body, map), { grip: [-0.2, 0.2], name: 'chan', vai: 1.75 }); // vai: đóng phim chiêu cuối thì to gấp mấy người. Phim quay cho địch cỡ người, to hơn nữa là tràn khung
-export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8 }; // tướng nặng thì đà trễ hơn
+export const HEFT = { thuy: 1, hoa: 0.9, ho: 1.12, giong: 1, son: 1.16, loi: 1.2, cao: 0.94, ly: 0.8, lac: 1.04 }; // tướng nặng thì đà trễ hơn
 export const MOI = { thuy: thuyTinhMoi, giong: thanhGiongMoi, son: sonTinhMoi, ho: hoDenMoi, hoa: hoaSuMoi, loi: thienLoiMoi, cao: caoLoMoi, ly: hoLyMoi, lac: lacLongQuanMoi, 'thuy-long': longVuongMoi, 'son-lua': hoaDiemSon, 'giong-nga': treNga, 'ho-nguyet': nguyetMau, 'hoa-diep': tranhDongHo, 'loi-trong': trongSam, 'cao-quy': ruaVang, 'ly-bach': bachHo };

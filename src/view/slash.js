@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE, shared } from './glsl.js';
 
-export const STYLE = { thuy: 0, hoa: 1, ho: 2, 'giong+': 3, son: 4, giong: 5, loi: 6, cao: 7, ly: 8 }; // giong+: Thánh Gióng lúc cưỡi ngựa cháy
+export const STYLE = { thuy: 0, hoa: 1, ho: 2, 'giong+': 3, son: 4, giong: 5, loi: 6, cao: 7, ly: 8, lac: 9 }; // giong+: Thánh Gióng lúc cưỡi ngựa cháy
 
 const VERT = /* glsl */`
 uniform float uA; uniform vec2 uS; uniform int uK; varying vec2 vT; varying float vF;
@@ -10,7 +10,7 @@ void main(){ vT=uv; vF=1.;
   vec4 w=modelMatrix*vec4(position,1.); vF=uK==2?smoothstep(3.,8.,distance(w.xyz,cameraPosition)):smoothstep(.5,2.6,distance(w.xyz,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*w; }`; // sát ống kính thì mờ đi, khỏi che màn hình; vết rách luôn bắt đầu ngay trước máy quay nên mờ từ xa hơn
 const FRAG = NOISE + /* glsl */`
 uniform float uTime,uQ,uFade,uFoe,uSeed,uFly,uStyle; uniform int uK; varying vec2 vT; varying float vF;
-vec3 hot(){ return uFoe>.5?vec3(2.3,.34,1.0):uStyle<.5?vec3(.20,1.75,1.55):uStyle<1.5?vec3(2.7,.15,.06):uStyle<2.5?vec3(2.4,.78,.14):uStyle<3.5?vec3(2.6,.98,.12):uStyle<4.5?vec3(1.15,1.75,.38):uStyle<5.5?vec3(.62,1.20,2.1):uStyle<6.5?vec3(.42,.92,2.9):uStyle<7.5?vec3(2.5,1.15,.24):vec3(.62,.70,1.70); }
+vec3 hot(){ return uFoe>.5?vec3(2.3,.34,1.0):uStyle<.5?vec3(.20,1.75,1.55):uStyle<1.5?vec3(2.7,.15,.06):uStyle<2.5?vec3(2.4,.78,.14):uStyle<3.5?vec3(2.6,.98,.12):uStyle<4.5?vec3(1.15,1.75,.38):uStyle<5.5?vec3(.62,1.20,2.1):uStyle<6.5?vec3(.42,.92,2.9):uStyle<7.5?vec3(2.5,1.15,.24):uStyle>8.5?vec3(2.9,.62,.06):vec3(.62,.70,1.70); }
 void main(){
   float u=vT.x,v=vT.y; vec3 c=vec3(0.); float a=0.;
   if(uK==0){ // lưỡi chém: u theo đường quét, v từ lưng ra mép
@@ -22,12 +22,13 @@ void main(){
     float rim=exp(-abs(v-.88)*16.)*live*seen, core=smoothstep(.055,.012,abs(v-.90))*live;
     if(uStyle<.5){ float s=smoothstep(.42,.72,st+.18*fi); c=mix(vec3(.001,.055,.066),vec3(.05,.95,.86),s*v)*body; c+=vec3(1.5,.86,.26)*step(.66,vn(vec2(u*44.-flow*4.,v*26.)))*smoothstep(.45,.8,v)*body*.8; a=body*.80; }
     else if(uStyle<1.5){ float dry=smoothstep(.26,.50,st*.8+fi*.30+v*.20-(1.-back)*.25); a=body*dry; c=vec3(.010,.011,.017)*a; c+=hot()*.62*smoothstep(.50,.74,fbm3(vec2(u*3.1-flow+uSeed*3.,v*23.)))*smoothstep(.25,.85,v)*a; float pap=smoothstep(.93,.965,v)*step(.30,vn(vec2(u*34.,uSeed)))*live*seen; c=mix(c,vec3(.95,.91,.82),pap); a=max(a,pap); rim*=mix(.5,.8,uFoe); core*=smoothstep(.25,.5,vn(vec2(u*20.+uSeed,3.))); }
-    else if(uStyle>7.5){ float w3=smoothstep(.16,.05,abs(fract((v-.90)*3.4+.5)-.5)*(1.4-.4*v))*step(.12,v); body*=w3; rim=rim*.6+w3*.35*live*seen*v; float s=smoothstep(.36,.70,st+.2*fi); c=mix(vec3(.10,.06,.26),vec3(.34,.62,.80),s*v)*body; a=body*.80; } // ba vuốt cào song song
+    else if(uStyle>7.5&&uStyle<8.5){ float w3=smoothstep(.16,.05,abs(fract((v-.90)*3.4+.5)-.5)*(1.4-.4*v))*step(.12,v); body*=w3; rim=rim*.6+w3*.35*live*seen*v; float s=smoothstep(.36,.70,st+.2*fi); c=mix(vec3(.10,.06,.26),vec3(.34,.62,.80),s*v)*body; a=body*.80; } // ba vuốt cào song song
+    else if(uStyle>8.5){ float h=v*v*.9+.35*(st-.4)+.15*fi; c=mix(vec3(.05,.008,.004),mix(vec3(1.9,.16,.01),vec3(3.0,1.5,.35),smoothstep(.55,.95,h)),smoothstep(.15,.7,h))*body; a=body*.85; } // sắt nung
     else if(uStyle>4.5){ float s=smoothstep(.40,.72,st+.2*fi); c=mix(vec3(.014,.024,.050),vec3(.26,.50,.86),s*v)*body; c+=vec3(1.5,.52,.08)*step(.72,vn(vec2(u*46.-flow*5.,v*24.)))*smoothstep(.5,.85,v)*body; a=body*.74; } // gió xanh theo mũi giáo
     else if(uStyle>3.5){ float r=smoothstep(.36,.62,st),v0=vn(vec2(u*30.-flow*2.,v*9.)); c=mix(vec3(.022,.034,.020),vec3(.36,.36,.29),r*v)*body; c+=vec3(.16,.46,.08)*smoothstep(.55,.8,fi)*v*body; c=mix(c,vec3(.012),smoothstep(.62,.70,v0)*.6*body); a=body*.90; } // đất đá bật theo lưỡi rìu
     else if(uStyle>2.5){ float f=smoothstep(.34,.74,st+.22*fi); c=mix(vec3(.018,.020,.026),vec3(.13,.14,.17),fi)*body; c+=mix(vec3(1.5,.13,.01),vec3(3.0,1.35,.22),f*v)*smoothstep(.30,.95,v+.45*(f-.5))*f*body; a=body*.86; } // lưỡi sắt nung kéo lửa
     else { float neb=smoothstep(.40,.75,st); c=mix(vec3(.006,.002,.016),vec3(.26,.05,.46),neb*v)*body; vec2 g=vec2(u*60.,v*13.),i=floor(g); c+=vec3(1.5,1.4,1.7)*step(.86,h21(i+uSeed))*smoothstep(.20,.0,length(fract(g)-.5))*body; c+=vec3(2.4,.62,.10)*smoothstep(.45,.86,v)*smoothstep(.40,.8,st+fi*.2)*body; a=body*.93; }
-    vec3 H=hot(); c+=H*rim*.7*(1.-core); c=mix(c,mix(H,vec3(2.3,2.2,2.0),uFoe>.5?.35:uStyle>.5&&uStyle<1.5?.0:uStyle>7.5?.22:.7),core); a=max(a,max(core,rim*.5));
+    vec3 H=hot(); c+=H*rim*.7*(1.-core); c=mix(c,mix(H,vec3(2.3,2.2,2.0),uFoe>.5?.35:uStyle>.5&&uStyle<1.5?.0:uStyle>7.5&&uStyle<8.5?.22:.7),core); a=max(a,max(core,rim*.5));
   } else if(uK==1){ // tia chém ngang người: mảnh, dài, loé lên rồi khép lại
     float x=abs(u-.5)*2.,y=abs(v-.5)*2.,w=(1.-x*x)*(1.-uQ*uQ); float d=y/max(w,.001); vec3 H=hot();
     if(uStyle>.5&&uStyle<1.5&&uFoe<.5){ a=smoothstep(1.,.75,d+.25*vn(vec2(u*18.+uSeed,v*8.))); c=mix(vec3(.01),vec3(.95,.91,.83),smoothstep(.62,.82,d))*a; c+=H*smoothstep(.20,.0,d)*a; }

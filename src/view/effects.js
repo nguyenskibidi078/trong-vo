@@ -213,7 +213,7 @@ export function buildEffects(scene) {
   let view = 0, lag = 0; // lag: giây từ lúc này lùi về nhịp vừa tính, để hình bám nhân vật không rung
   // Lưỡi chém ngửa mặt về phía máy quay, nếu không sẽ chỉ thấy cạnh mỏng; hạ xuống một nửa độ nhô để giữa cung nằm trước người mà hai đầu không chìm hết xuống đất
   const lay = (o, yaw, tilt, r, extra = 0) => { const P = 0.72 * Math.cos(yaw - view) - extra, h = r * S(P) * (0.5 + 0.34 * Math.abs(S(tilt))); o.rotation.set(-P, 0, tilt, 'ZXY'); o.position.set(h * S(tilt), -h * Math.cos(tilt), 0); };
-  const HOT = { thuy: SPRAY, hoa: FLICK, ho: SPARK, giong: GUST, 'giong+': SPARK, son: MOSS, loi: GUST, cao: SPARK, ly: SPRAY }, lean = [0, 0, 0, 0, 0]; // lean: độ nghiêng của nhát gần nhất, để tia chém trên người trúng đòn nằm đúng hướng
+  const HOT = { thuy: SPRAY, hoa: FLICK, ho: SPARK, giong: GUST, 'giong+': SPARK, son: MOSS, loi: GUST, cao: SPARK, ly: SPRAY, lac: SPARK }, lean = [0, 0, 0, 0, 0]; // lean: độ nghiêng của nhát gần nhất, để tia chém trên người trúng đòn nằm đúng hướng
   // Một nhát chém: hai lớp lưỡi khuyết lệch nhau. tilt nghiêng quanh hướng nhìn, flip -1 là quét từ phải sang trái
   function cut(id, foe, p, yaw, o = {}) { return art && (art.ROW[id] !== undefined || who.k?.luoi) ? art.cut(id, foe, p, yaw, o) : cutOld(id, foe, p, yaw, o); }
   function cutOld(id, foe, p, yaw, { r = 3, tilt = 0, flip = 1, geo = 'arc', life = 0.44, sweep = 0.32, pitch = 0, y = 1.35, follow, delay = 0, grow = 0.12, echo = true } = {}) {
@@ -279,7 +279,7 @@ export function buildEffects(scene) {
   // Một ngọn núi đùn lên khỏi mặt sân rồi lún xuống. low: cao tối đa sau khi đã hết đà, để khỏi che người
   const sprout = (x, z, r, h, foe, life, { delay = 0, tilt = 0 } = {}) => { if (mau('sprout')) return mau('sprout')(x, z, r, h, foe, life, { delay, tilt }); const o = fab('rock', { foe }); o.position.set(x, 0, z); o.rotation.set((Math.random() - 0.5) * tilt, Math.random() * 6.3, (Math.random() - 0.5) * tilt); temp(o, life, (_, k) => { const up = ease(k / 0.16) * (1 + 0.14 * S(PI * clamp(k / 0.3))), down = ease((k - 0.55) / 0.45); o.scale.set(r * (0.5 + 0.5 * up), Math.max(0.01, h * up), r * (0.5 + 0.5 * up)); o.position.y = -h * 1.05 * down; set(o, 'uHot', 1.6 * (1 - k)); }, { delay }); return o; };
 
-  const MATTER = { thuy: WATER, hoa: INK, ho: EMBER, giong: SHARD, 'giong+': EMBER, son: SHARD, loi: STAR, cao: SHARD, ly: STAR };
+  const MATTER = { thuy: WATER, hoa: INK, ho: EMBER, giong: SHARD, 'giong+': EMBER, son: SHARD, loi: STAR, cao: SHARD, ly: STAR, lac: EMBER };
 
   // Họa Sư hóa thành hạc: vỗ cánh theo đúng đường bay, bổ xuống thì chúi mỏ; đáp xong thì vút lên tan thành lông trắng
   const soar = (now, foe) => { const o = inkd('crane', { foe }), at = V(), q = now(); let t0 = 0, off = -1, yaw = q.yaw + PI, dip = 0; o.scale.setScalar(foe ? 1.8 : 2.2); o.rotation.order = 'YXZ';
